@@ -151,7 +151,7 @@ struct TourView: View {
             if let second { Rising(text: second, delay: 0.75, still: still, gap: size * 0.23).foregroundStyle(tint) }
         }
         .font(.system(size: size, weight: .semibold)).tracking(-0.8)
-        .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        .accessibilityElement(children: .ignore).accessibilityLabel([first, second].compactMap { $0 }.joined(separator: " ")).accessibilityAddTraits(.isHeader)
     }
 
     private func line(_ text: String) -> some View {
@@ -178,7 +178,7 @@ struct TourView: View {
 
     private func go(_ text: String, _ hint: String) -> some View {
         Button { tour.next() } label: {
-            HStack(spacing: 10) { Text(text).fontWeight(.semibold); Text(hint).opacity(0.6) }
+            HStack(spacing: 10) { Text(text).fontWeight(.semibold); Text(hint).opacity(0.6).accessibilityHidden(true) }
                 .font(.title3).foregroundStyle(.black).padding(.horizontal, 24).frame(height: 44)
                 .background(.white, in: Capsule()).contentShape(Capsule())
         }
@@ -226,7 +226,7 @@ struct TourView: View {
                 HStack(spacing: 10) {
                     ForEach(Array(work.agents.agents.prefix(5).enumerated()), id: \.element.id) { index, agent in
                         HStack(spacing: 8) {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(green)
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(green).accessibilityHidden(true)
                             Text(agent.name).fontWeight(.medium)
                         }
                         .padding(.horizontal, 15).frame(height: 38).background(.ultraThinMaterial, in: Capsule())
@@ -238,7 +238,7 @@ struct TourView: View {
             }
             HStack(spacing: 14) {
                 Button { leave { work.chooseFolder() } } label: {
-                    HStack(spacing: 10) { Text(L("Open a project…")).fontWeight(.semibold); Text(verbatim: "↩").opacity(0.6) }
+                    HStack(spacing: 10) { Text(L("Open a project…")).fontWeight(.semibold); Text(verbatim: "↩").opacity(0.6).accessibilityHidden(true) }
                         .font(.title3).foregroundStyle(.black).padding(.horizontal, 24).frame(height: 44).background(.white, in: Capsule())
                 }.buttonStyle(Pressed()).keyboardShortcut(.defaultAction)
                 Button { leave {} } label: {

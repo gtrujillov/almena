@@ -116,9 +116,9 @@
   }
 
   window.almenaScene = (canvas, shape, { dawn = 0, lit = 0, wait = 900 } = {}) => {
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
-    if (!gl) return canvas.classList.add("plain");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: still });
+    if (!gl) return canvas.classList.add("plain");
     const count = innerWidth < 700 || (navigator.hardwareConcurrency || 8) < 6 ? 16000 : 52000;
     function program(vertex, fragment, outputs) {
       const made = gl.createProgram();
