@@ -47,4 +47,5 @@ jobs:
         run: |
           # A release published by hand keeps its files, so its checksum stays valid.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "Already published"; exit 0; fi
-          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 --title "Almena ${GITHUB_REF_NAME#v}" --generate-notes
+          ./scripts/notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 --title "Almena ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
