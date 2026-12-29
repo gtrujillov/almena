@@ -4,6 +4,8 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.5.0 · 2026-12-29
+
 ### New
 - **A welcome worth seeing.** More than a hundred thousand points of light, drawn by the graphics chip of your Mac, build the story of Almena, and you learn its keys by pressing them. Move the pointer through it. Skip it with `esc`, or see it again from the Help menu. With Reduce Motion, it stays still.
 - **Safety you can check.** The welcome verifies the signature and the protection of the app on your Mac, instead of only promising it.
