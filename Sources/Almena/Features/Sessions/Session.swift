@@ -25,7 +25,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     let verification: Verification
     let history: History
     let talk: Talk
-    /// Shows the conversation instead of the terminal. Only for agents that report what they write.
+    /// Shows the readable console instead of the original terminal. Only for agents that report what they write.
     var friendly: Bool
     var talks: Bool { program.kind == .claude }
     /// An agent that uses several tools at once can ask for several permissions. They are answered in order.

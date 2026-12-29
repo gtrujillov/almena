@@ -94,8 +94,8 @@ private final class Forgetful: AgentStoring {
     session.stop()
 }
 
-/// The conversation, drawn from what the agent reports, and a permission answered from it.
-@MainActor @Test(.enabled(if: live)) func liveClaudeTalksAndAsksThroughTheConversation() async throws {
+/// The log, drawn from what the agent reports, and a permission answered from it.
+@MainActor @Test(.enabled(if: live)) func liveClaudeTalksAndAsksThroughTheConsole() async throws {
     let program = try await agent("claude", ["--model", "haiku", "--permission-mode", "default"])
     let mark = FileManager.default.temporaryDirectory.appendingPathComponent("almena-talk-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: mark) }

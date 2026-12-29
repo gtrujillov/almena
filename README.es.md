@@ -12,7 +12,7 @@ Una terminal nativa para Mac que te muestra qué agente te necesita y por qué, 
 
 Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · Español e inglés
 
-<img src="docs/assets/workspace-es-dark.png" alt="Almena con dos agentes en espera, una conversación y la revisión de cambios">
+<img src="docs/assets/workspace-es-dark.png" alt="Almena con dos agentes en espera, una terminal y la revisión de cambios">
 
 <sub>Proyecto de demostración con sesiones de ejemplo.</sub>
 
@@ -45,7 +45,7 @@ Cada versión incluye un archivo SHA-256 para comprobar la descarga.
 | Codex | Sí | Permisos, preguntas y fin de turno | Eliges en su lista |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code y cualquier otro programa | Insertas el prompt con un clic | Cuando envía una notificación o toca la campana | — |
 
-**Conversación o terminal, tú eliges.** Claude Code se abre como una conversación clara, con botones para sus permisos. Es la misma sesión que la terminal que hay debajo: pulsa `⌘E` para cambiar, o elige la terminal por defecto en Ajustes. Almena la dibuja con lo que el agente ya comunica, así que no gasta tokens extra. Los demás agentes usan la terminal.
+**La terminal, más fácil de leer.** Almena muestra Claude Code como un registro claro con la tipografía de tu terminal: tus órdenes, lo que ejecuta y cada cambio como un diff. Pulsa `y` o `n` para los permisos, `↑` para tus órdenes anteriores y `⌃C` para parar. Debajo sigue la vista original: pulsa `⌘E` para cambiar, o déjala por defecto en Ajustes. Almena la dibuja con lo que el agente ya comunica, así que no gasta tokens extra. Los demás agentes usan la vista original.
 
 Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al abrirlos y nunca modifica tus archivos.
 
@@ -59,7 +59,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Revisar cambios | `⌘R` |
 | Comprobar el trabajo | `⌘U` |
 | Volver atrás en el tiempo | `⌘Y` |
-| Conversación o terminal | `⌘E` |
+| Cambiar la vista de la terminal | `⌘E` |
 | Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |
 | Dividir a la derecha / abajo | `⌘D / ⇧⌘D` |

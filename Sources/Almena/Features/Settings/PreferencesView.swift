@@ -80,7 +80,7 @@ private struct AgentSettings: View {
                     }
                     if found == 0 { Text(L("Nothing new")).foregroundStyle(.secondary) }
                 }
-                Toggle(L("Open Claude Code as a conversation"), isOn: $conversations)
+                Toggle(L("Improve how Claude Code looks in the terminal"), isOn: $conversations)
                     .help(L("Both views show the same session. Change between them at any time."))
                 Toggle(L("Run the checks when an agent finishes"), isOn: $autoChecks)
                     .help(L("They run your commands on what the agent wrote, with your permissions."))

@@ -55,7 +55,7 @@ struct WorkspaceToolbar: ToolbarContent {
                 }
                 if let session = work.current, session.talks {
                     Button { work.perform(.conversation) } label: {
-                        Label(Command.conversation.title, systemImage: session.friendly ? "terminal" : "text.bubble")
+                        Label(Command.conversation.title, systemImage: session.friendly ? "terminal" : "text.alignleft")
                     }.help(tip(.conversation))
                 }
                 if work.current != nil {

@@ -6,7 +6,7 @@ struct RichText: View {
         case paragraph(String), heading(String), item(mark: String, depth: Int, String), code(String), quote(String), rule
     }
     let text: String
-    let palette: Palette
+    let style: TerminalStyle
 
     static func blocks(_ text: String) -> [Block] {
         var result: [Block] = [], paragraph: [String] = [], code: [String]?, table = false
@@ -45,56 +45,56 @@ struct RichText: View {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         var result = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
         for run in result.runs where run.inlinePresentationIntent?.contains(.code) == true {
-            result[run.range].font = .system(size: 13, design: .monospaced)
-            result[run.range].backgroundColor = Color.primary.opacity(0.07)
+            result[run.range].foregroundColor = style.ansi(6)
         }
         return result
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 9) {
             ForEach(Array(Self.blocks(text).enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .paragraph(let text): Text(inline(text))
-                case .heading(let text): Text(inline(text)).font(.system(size: 16, weight: .semibold)).padding(.top, 6)
-                case .quote(let text): Text(inline(text)).foregroundStyle(.secondary).padding(.leading, 12)
-                    .overlay(alignment: .leading) { Rectangle().fill(.quaternary).frame(width: 3) }
+                case .heading(let text): Text(inline(text)).fontWeight(.bold).foregroundStyle(style.palette.tint).padding(.top, 4)
+                case .quote(let text): Text(inline(text)).foregroundStyle(.secondary).padding(.leading, 14)
+                    .overlay(alignment: .leading) { Rectangle().fill(.quaternary).frame(width: 2) }
                 case .rule: Divider()
                 case .item(let mark, let depth, let text):
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(mark).foregroundStyle(.secondary).monospacedDigit()
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text(verbatim: String(repeating: "  ", count: depth) + mark + " ").foregroundStyle(style.palette.tint)
                         Text(inline(text))
-                    }.padding(.leading, CGFloat(depth) * 18)
-                case .code(let text): CodeBlock(text: text, palette: palette)
+                    }
+                case .code(let text): CodeBlock(text: text, style: style)
                 }
             }
         }
-        .font(.system(size: 14.5)).lineSpacing(3.5).textSelection(.enabled)
+        .lineSpacing(3).textSelection(.enabled)
+        // Longer lines are hard to follow.
+        .frame(maxWidth: 100 * ("M" as NSString).size(withAttributes: [.font: style.typeface.font(style.size)]).width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 struct CodeBlock: View {
     let text: String
-    let palette: Palette
+    let style: TerminalStyle
     @State private var hovered = false
     @State private var copied = false
 
     var body: some View {
         ScrollView(.horizontal) {
-            Text(verbatim: text).font(.system(size: 12.5, design: .monospaced)).lineSpacing(2).textSelection(.enabled)
-                .fixedSize().padding(12)
+            Text(verbatim: text).lineSpacing(2).textSelection(.enabled).fixedSize().padding(.leading, 14).padding(.vertical, 2)
         }
         .scrollIndicators(.never).frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.sidebar, in: RoundedRectangle(cornerRadius: 9))
+        .overlay(alignment: .leading) { Rectangle().fill(style.palette.tint.opacity(0.5)).frame(width: 2) }
         .overlay(alignment: .topTrailing) {
             if hovered {
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(text, forType: .string)
                     copied = true
-                } label: { Image(systemName: copied ? "checkmark" : "doc.on.doc").frame(width: 26, height: 24) }
-                    .buttonStyle(.borderless).padding(6).accessibilityLabel(L("Copy")).help(L("Copy"))
+                } label: { Text(copied ? "✓ \(L("Copied"))" : L("Copy")).padding(.horizontal, 6).background(style.palette.canvas) }
+                    .buttonStyle(.plain).foregroundStyle(style.palette.tint)
             }
         }
         .onHover { hovered = $0; if !$0 { copied = false } }

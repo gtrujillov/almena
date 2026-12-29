@@ -6,7 +6,7 @@ private func data(_ name: String, _ more: [String: Any] = [:]) throws -> Data {
     try JSONSerialization.data(withJSONObject: more.merging(["hook_event_name": name, "session_id": "abc"]) { old, _ in old })
 }
 
-@MainActor @Test func conversationIsDrawnFromTheReports() throws {
+@MainActor @Test func logIsDrawnFromTheReports() throws {
     let talk = Talk(folder: URL(fileURLWithPath: "/tmp/app"))
     func say(_ text: String, _ index: Int, _ message: String, _ key: String) throws {
         talk.receive(try data("MessageDisplay", ["delta": text, "index": index, "message_id": message, "prompt_id": key]))
@@ -18,7 +18,7 @@ private func data(_ name: String, _ more: [String: Any] = [:]) throws -> Data {
     talk.receive(try data("PreToolUse", ["tool_use_id": "a", "tool_name": "Edit", "tool_input": ["file_path": "/tmp/app/src/a.swift"]]))
     talk.receive(try data("PreToolUse", ["tool_use_id": "b", "tool_name": "Bash", "tool_input": ["command": "npm test"]]))
     talk.receive(try data("PreToolUse", ["tool_use_id": "z", "tool_name": "Bash", "tool_input": ["command": "x"], "agent_id": "helper"]))
-    talk.receive(try data("PostToolUse", ["tool_use_id": "a", "tool_response": ["filePath": "x"]]))
+    talk.receive(try data("PostToolUse", ["tool_use_id": "a", "tool_response": ["structuredPatch": [["oldStart": 4, "newStart": 4, "lines": [" a", "-b", "+c", "+d", " e"]]]]]))
     talk.receive(try data("PostToolUseFailure", ["tool_use_id": "b", "error": "exit 1"]))
     talk.receive(try data("PreToolUse", ["tool_use_id": "c", "tool_name": "Read", "tool_input": ["file_path": "/etc/hosts"]]))
     #expect(talk.turns.count == 1 && talk.turns[0].parts.count == 2)
@@ -26,6 +26,9 @@ private func data(_ name: String, _ more: [String: Any] = [:]) throws -> Data {
     #expect(talk.turns[0].steps.map(\.state) == [.done, .failed, .running])
     #expect(talk.turns[0].steps.map(\.detail) == ["src/a.swift", "npm test", "/etc/hosts"] && talk.turns[0].steps[1].output == "exit 1")
     #expect(talk.turns[0].edited == ["src/a.swift"])
+    #expect(talk.turns[0].steps[0].changes == [.init(number: 4, kind: .same, text: "a"), .init(number: 5, kind: .removed, text: "b"),
+        .init(number: 5, kind: .added, text: "c"), .init(number: 6, kind: .added, text: "d"), .init(number: 7, kind: .same, text: "e")])
+    #expect(Talk.changes(["type": "create", "content": "x\ny", "structuredPatch": [Any]()]).map(\.text) == ["x", "y"])
     talk.settle()
     #expect(talk.turns[0].steps[2].state == .stopped)
 

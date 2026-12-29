@@ -43,7 +43,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .review: return L("Review changes")
         case .check: return L("Check the work")
         case .history: return L("Go back in time…")
-        case .conversation: return L("Conversation or terminal")
+        case .conversation: return L("Change the terminal view")
         case .previousSession: return L("Previous session")
         case .nextSession: return L("Next session")
         case .rename: return L("Name and note…")
@@ -73,7 +73,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .review: return "plus.forwardslash.minus"
         case .check: return "checklist"
         case .history: return "clock.arrow.circlepath"
-        case .conversation: return "text.bubble"
+        case .conversation: return "text.alignleft"
         case .previousSession: return "arrow.left"
         case .nextSession: return "arrow.right"
         case .rename: return "note.text"

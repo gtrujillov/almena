@@ -36,8 +36,11 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
     var events = [start, first]
     events += tool("a", "Read", ["file_path": cart], "")
     events += tool("b", "Grep", ["pattern": "total()"], "")
-    events += tool("c", "Edit", ["file_path": cart], "")
-    events += tool("d", "Bash", ["command": "swift test"], "3 tests passed")
+    events += [["hook_event_name": "PreToolUse", "tool_use_id": "c", "tool_name": "Edit", "tool_input": ["file_path": cart]],
+               ["hook_event_name": "PostToolUse", "tool_use_id": "c", "tool_response": ["structuredPatch": [["oldStart": 2, "newStart": 2, "lines":
+                   ["     var items: [Item] = []", "+    var discount: Decimal = 0", " ", "     func total() -> Decimal {", "-        items.reduce(0) { $0 + $1.price }",
+                    "+        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }", "+        return max(0, sum - discount)", "     }"]]]]]]
+    events += tool("d", "Bash", ["command": "swift test"], "Building for debugging…\nBuild complete!\n3 tests passed")
     return events + [last]
 }
 
@@ -134,9 +137,10 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         let asking = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
         for event in talkExample(spanish, project).prefix(6) { asking.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
         asking.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "swift test --parallel"]]), ticket: "demo")
+        asking.active = true
         let views: [(String, CGSize, AnyView)] = [
-            ("permission", CGSize(width: 860, height: 620), AnyView(ConversationView(session: asking, work: work, style: style))),
-            ("conversation", CGSize(width: 860, height: 760), AnyView(ConversationView(session: example, work: work, style: style))),
+            ("permission", CGSize(width: 860, height: 620), AnyView(ConsoleView(session: asking, work: work, style: style))),
+            ("console", CGSize(width: 860, height: 760), AnyView(ConsoleView(session: example, work: work, style: style))),
             ("inbox", CGSize(width: 780, height: 460), AnyView(InboxView(work: work, style: style))),
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
             ("task", CGSize(width: 660, height: 520), AnyView(TaskComposer(work: work, draft: draft, style: style))),
@@ -154,6 +158,17 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             small.orderFrontRegardless()
             try await Task.sleep(for: .milliseconds(350))
             try save(small, to: folder.appendingPathComponent("\(name)-\(suffix).png"))
+            if name == "permission" {
+                // The real keyboard.
+                small.makeKey()
+                try await Task.sleep(for: .milliseconds(500))
+                NSApp.activate(ignoringOtherApps: true)
+                let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: small.windowNumber,
+                                                        context: nil, characters: "y", charactersIgnoringModifiers: "y", isARepeat: false, keyCode: 16))
+                small.sendEvent(key)
+                try await Task.sleep(for: .milliseconds(200))
+                #expect(asking.request == nil && asking.activity == .working)
+            }
             small.close()
         }
         work.sessions.forEach { $0.stop(); $0.history.forget() }

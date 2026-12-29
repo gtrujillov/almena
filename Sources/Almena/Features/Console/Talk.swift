@@ -5,11 +5,19 @@ import Observation
 struct Step: Identifiable, Equatable {
     enum Kind { case read, edit, run, search, web, agent, other }
     enum State { case running, done, failed, stopped }
+    struct Line: Equatable {
+        enum Kind { case same, added, removed }
+        let number: Int
+        let kind: Kind
+        let text: String
+    }
     let id: String
     let tool: String
     let detail: String
     var state = State.running
     var output = ""
+    /// What an edit changed.
+    var changes: [Line] = []
 
     var kind: Kind {
         switch tool {
@@ -44,6 +52,7 @@ struct Turn: Identifiable, Equatable {
     /// Identifies the message for the agent, so that late reports find their place.
     var key = ""
     let prompt: String
+    var date = Date.now
     var parts: [Part] = []
 
     var steps: [Step] { parts.flatMap { part in if case .steps(let steps) = part { return steps } else { return [] } } }
@@ -81,7 +90,7 @@ final class Talk {
             guard let index = body["index"] as? Int else { return }
             write(text("delta"), at: index, of: text("message_id"), in: text("prompt_id"))
         case "PreToolUse": begin(text("tool_use_id"), text("tool_name"), body["tool_input"] as? [String: Any] ?? [:])
-        case "PostToolUse": finish(text("tool_use_id"), .done, Self.output(body["tool_response"]))
+        case "PostToolUse": finish(text("tool_use_id"), .done, Self.output(body["tool_response"]), Self.changes(body["tool_response"]))
         case "PostToolUseFailure": finish(text("tool_use_id"), .failed, text("error"))
         case "Stop":
             // Some configurations do not report the text while it is written.
@@ -134,12 +143,13 @@ final class Talk {
         }
     }
 
-    private func finish(_ id: String, _ state: Step.State, _ output: String) {
+    private func finish(_ id: String, _ state: Step.State, _ output: String, _ changes: [Step.Line] = []) {
         for turn in turns.indices.reversed() {
             for part in turns[turn].parts.indices {
                 guard case .steps(var steps) = turns[turn].parts[part], let index = steps.firstIndex(where: { $0.id == id }) else { continue }
                 steps[index].state = state
                 steps[index].output = String(output.suffix(Self.kept))
+                steps[index].changes = changes
                 turns[turn].parts[part] = .steps(steps)
                 return
             }
@@ -154,6 +164,31 @@ final class Talk {
         }
         return ""
     }
+
+    static func changes(_ response: Any?) -> [Step.Line] {
+        guard let body = response as? [String: Any], let patch = body["structuredPatch"] as? [[String: Any]] else { return [] }
+        // A new file has no previous version to compare with.
+        if patch.isEmpty, body["type"] as? String == "create", let text = body["content"] as? String {
+            return text.split(separator: "\n", omittingEmptySubsequences: false).prefix(limit).enumerated()
+                .map { Step.Line(number: $0 + 1, kind: .added, text: String($1)) }
+        }
+        var result: [Step.Line] = []
+        for hunk in patch {
+            var old = hunk["oldStart"] as? Int ?? 1, new = hunk["newStart"] as? Int ?? 1
+            for line in hunk["lines"] as? [String] ?? [] {
+                let text = String(line.dropFirst())
+                switch line.first {
+                case "+": result.append(Step.Line(number: new, kind: .added, text: text)); new += 1
+                case "-": result.append(Step.Line(number: old, kind: .removed, text: text)); old += 1
+                case "\\": continue
+                default: result.append(Step.Line(number: new, kind: .same, text: text)); old += 1; new += 1
+                }
+                if result.count == limit { return result }
+            }
+        }
+        return result
+    }
+    private static let limit = 400
 
     static func output(_ response: Any?) -> String {
         if let text = response as? String { return text }

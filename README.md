@@ -14,7 +14,7 @@ Free beta · macOS 14 or later · Apple silicon and Intel · English and Spanish
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/workspace-en-dark.png">
-  <img src="docs/assets/workspace-en-light.png" alt="Almena with two agents waiting, a conversation and the review of changes">
+  <img src="docs/assets/workspace-en-light.png" alt="Almena with two agents waiting, a terminal and the review of changes">
 </picture>
 
 <sub>Demo project with sample sessions.</sub>
@@ -48,7 +48,7 @@ Each release includes a SHA-256 file to check the download.
 | Codex | Yes | Permissions, questions and end of turn | Choose from its list |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code and any other program | Insert the prompt with one click | When it sends a notification or rings the bell | — |
 
-**Conversation or terminal, you choose.** Claude Code opens as a clear conversation, with buttons for its permissions. It is the same session as the terminal underneath: press `⌘E` to change, or choose the terminal as the default in Settings. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the terminal.
+**The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: press `⌘E` to change, or make it the default in Settings. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
 
 Agents use your own account and configuration. Almena passes its settings when it starts each one and never edits your files.
 
@@ -62,7 +62,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Review changes | `⌘R` |
 | Check the work | `⌘U` |
 | Go back in time | `⌘Y` |
-| Conversation or terminal | `⌘E` |
+| Change the terminal view | `⌘E` |
 | Search or run anything | `⌘K` |
 | New terminal | `⌘T` |
 | Split right / down | `⌘D / ⇧⌘D` |
