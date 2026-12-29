@@ -4,50 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Almena · Your agents work. You decide.</title>
-<meta name="description" content="A native Mac terminal that shows which coding agent needs you, and why.">
-<meta property="og:title" content="Almena">
-<meta property="og:description" content="Your agents work. You decide.">
+<meta name="description" content="A native Mac terminal that shows which coding agent needs you, and why. Free beta.">
+<meta name="theme-color" content="#080b12">
+<link rel="canonical" href="https://gtrujillov.github.io/almena/">
+<meta property="og:title" content="Almena · Your agents work. You decide.">
+<meta property="og:description" content="A native Mac terminal that shows which coding agent needs you, and why.">
 <meta property="og:image" content="https://gtrujillov.github.io/almena/assets/workspace-en-dark.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.png">
-<style>
-:root{color-scheme:light dark;--paper:light-dark(#fbfbf9,#11161f);--ink:light-dark(#1e2633,#e4e8ef);--soft:light-dark(#566072,#9aa5b8);--line:light-dark(#dde0e6,#2a3342);--accent:light-dark(#2c55b8,#9dbbff);--signal:light-dark(#9c5300,#ffb547)}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main,header,footer{width:min(1080px,100% - 40px);margin:auto}header{display:flex;align-items:center;gap:12px;padding:22px 0}header img{width:38px}header b{margin-right:auto}
-button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
-a{color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-h1{font-size:clamp(42px,8vw,84px);line-height:1.02;letter-spacing:-.035em;margin:9vh 0 22px;max-width:11ch;text-wrap:balance}
-.lead{font-size:clamp(19px,2.4vw,24px);color:var(--soft);max-width:36em;margin:0 0 30px}
-.get{display:inline-block;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600;padding:13px 24px;border-radius:12px}
-.note{color:var(--soft);font-size:15px;margin:14px 0 56px}
-.shot{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 24px 70px rgb(0 0 0/.28)}
-ol{list-style:none;padding:0;margin:96px 0}li{display:grid;grid-template-columns:110px 1fr;gap:24px;padding:28px 0;border-top:1px solid var(--line)}
-kbd{font:600 30px/1.2 ui-monospace,monospace;color:var(--accent)}li.light kbd{color:var(--signal)}h2{font-size:24px;line-height:1.25;margin:0 0 6px}li p{margin:0;color:var(--soft);max-width:44em}
-footer{border-top:1px solid var(--line);padding:28px 0 60px;color:var(--soft);font-size:15px}
-[lang=es] .en,[lang=en] .es{display:none}
-@media(max-width:560px){li{grid-template-columns:1fr;gap:8px}}
-</style>
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<header><img src="assets/icon.png" alt=""><b>Almena</b><a href="https://github.com/gtrujillov/almena">GitHub</a><button id="lang" type="button">Español</button></header>
-<main>
-<h1><span class="en">Your agents work. You decide.</span><span class="es">Tus agentes trabajan. Tú decides.</span></h1>
-<p class="lead"><span class="en">A native Mac terminal that shows which coding agent needs you, why, and lets you answer without leaving the keyboard.</span><span class="es">Una terminal nativa para Mac que te muestra qué agente te necesita y por qué, y te deja responder sin soltar el teclado.</span></p>
-<a class="get" href="https://github.com/gtrujillov/almena/releases/latest"><span class="en">Download the free beta</span><span class="es">Descargar la beta gratuita</span></a>
-<p class="note"><span class="en">macOS 14 or later, Apple silicon and Intel. Not notarized yet: <a href="https://github.com/gtrujillov/almena#install">how to open it the first time</a>.</span><span class="es">macOS 14 o posterior, Apple silicon e Intel. Aún sin notarizar: <a href="https://github.com/gtrujillov/almena/blob/main/README.es.md#instalación">cómo abrirla la primera vez</a>.</span></p>
-<img class="shot en" src="assets/workspace-en-dark.png" width="2480" height="1560" alt="Almena with two agents waiting, a terminal and the review of changes">
-<img class="shot es" src="assets/workspace-es-dark.png" width="2480" height="1560" alt="Almena con dos agentes en espera, una terminal y la revisión de cambios">
-<ol>
-<li><kbd>⌘N</kbd><div><h2><span class="en">Hand over the task</span><span class="es">Encarga la tarea</span></h2><p><span class="en">Choose Claude Code, Codex or another agent. Give it its own Git worktree so nobody steps on anybody.</span><span class="es">Elige Claude Code, Codex u otro agente. Dale su propio worktree de Git para que nadie pise a nadie.</span></p></div></li>
-<li class="light"><kbd>⌘J</kbd><div><h2><span class="en">Go where the light is on</span><span class="es">Ve donde está la luz encendida</span></h2><p><span class="en">Permissions and questions come first, with the reason and how long they have been waiting.</span><span class="es">Primero van los permisos y las preguntas, con el motivo y el tiempo que llevan esperando.</span></p></div></li>
-<li><kbd>⌘R</kbd><div><h2><span class="en">Review by talking</span><span class="es">Revisa conversando</span></h2><p><span class="en">Click a line, say what you would change and send every comment back to the agent.</span><span class="es">Haz clic en una línea, di qué cambiarías y envía todos los comentarios al agente.</span></p></div></li>
-</ol>
+<nav aria-label="Almena"><div>
+<a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
+<a class="wide" href="#inbox"><span class="en" lang="en">Inbox</span><span class="es" lang="es">Bandeja</span></a><a class="wide" href="#review"><span class="en" lang="en">Review</span><span class="es" lang="es">Revisión</span></a><a class="wide" href="#keyboard"><span class="en" lang="en">Keyboard</span><span class="es" lang="es">Teclado</span></a>
+<button id="lang" type="button" lang="es">Español</button>
+<a class="pill small" href="#download"><span class="en" lang="en">Download</span><span class="es" lang="es">Descargar</span></a>
+</div></nav>
+
+<main id="top">
+<header class="hero">
+<div class="beacon"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg></div>
+<h1><span class="en" lang="en">Your agents work.<br>You decide.</span><span class="es" lang="es">Tus agentes trabajan.<br>Tú decides.</span></h1>
+<p class="lead"><span class="en" lang="en">The Mac terminal that lights up when a coding agent needs you.</span><span class="es" lang="es">La terminal para Mac que se enciende cuando un agente te necesita.</span></p>
+<p class="actions"><a class="pill" href="#download"><span class="en" lang="en">Download the free beta</span><span class="es" lang="es">Descargar la beta gratuita</span></a><a class="more" href="https://github.com/gtrujillov/almena"><span class="en" lang="en">View on GitHub</span><span class="es" lang="es">Ver en GitHub</span></a></p>
+<div class="stage"><img class="en " src="assets/workspace-en-dark.png" width="2480" height="1560" alt="Almena: two agents waiting on the left, a terminal in the center and the changes on the right"><img class="es " src="assets/workspace-es-dark.png" width="2480" height="1560" alt="Almena: dos agentes en espera a la izquierda, una terminal en el centro y los cambios a la derecha"></div>
+</header>
+
+<section class="try" aria-labelledby="try">
+<h2 id="try"><span class="en" lang="en">Four agents. One is stuck.<br>Which one?</span><span class="es" lang="es">Cuatro agentes. Uno está parado.<br>¿Cuál?</span></h2>
+<p class="lead"><span class="en" lang="en">In a row of tabs, you would have to look. Here, you see the light.</span><span class="es" lang="es">En una fila de pestañas tendrías que buscarlo. Aquí ves la luz.</span></p>
+<ul class="towers"><li class="tower" data-i="0"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b><span class="en" lang="en">Cart discount</span><span class="es" lang="es">Descuento del carrito</span></b><p></p></li><li class="tower" data-i="1"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b><span class="en" lang="en">Payment tests</span><span class="es" lang="es">Pruebas de pago</span></b><p></p></li><li class="tower" data-i="2"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b><span class="en" lang="en">Update the API</span><span class="es" lang="es">Actualizar la API</span></b><p></p></li><li class="tower" data-i="3"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b><span class="en" lang="en">Dark mode</span><span class="es" lang="es">Modo oscuro</span></b><p></p></li></ul>
+<button class="jump" id="jump" type="button"><kbd>J</kbd><span class="en" lang="en">Go to who needs you</span><span class="es" lang="es">Ir a quien te necesita</span></button>
+<p class="live" id="live" aria-live="polite"></p>
+</section>
+
+<section class="day" id="inbox">
+<div class="split"><div class="copy reveal"><h2><span class="en" lang="en">Know who. Know why.</span><span class="es" lang="es">Sabes quién. Sabes por qué.</span></h2>
+<p><span class="en" lang="en">“Something happened” is not enough. The inbox shows the exact command that needs permission, the question or the result, and how long it has been waiting.</span><span class="es" lang="es">«Ha pasado algo» no basta. La bandeja muestra el comando exacto que pide permiso, la pregunta o el resultado, y cuánto tiempo lleva esperando.</span></p>
+<p><span class="en" lang="en">Whoever is blocked goes first. Reply to the others without opening them.</span><span class="es" lang="es">Quien está bloqueado va primero. A los demás les respondes sin abrirlos.</span></p></div>
+<div class="picture reveal"><img class="en " src="assets/inbox-en-dark.png" width="1560" height="920" alt="Inbox with a permission request at the top" loading="lazy"><img class="es " src="assets/inbox-es-dark.png" width="1560" height="920" alt="Bandeja con una petición de permiso en primer lugar" loading="lazy"></div></div>
+</section>
+
+<section class="day alt">
+<div class="split flip"><div class="copy reveal"><h2><span class="en" lang="en">Hand it over.<br>Keep your branch clean.</span><span class="es" lang="es">Encárgalo.<br>Tu rama sigue limpia.</span></h2>
+<p><span class="en" lang="en">Write the task, choose the agent and press Start. Turn on a separate copy and it works in its own Git worktree, away from yours.</span><span class="es" lang="es">Escribe la tarea, elige el agente y pulsa Empezar. Activa la copia aparte y trabajará en su propio worktree de Git, lejos del tuyo.</span></p>
+<p><span class="en" lang="en">Almena never commits, merges or pushes for you.</span><span class="es" lang="es">Almena nunca hace commit, merge ni push por ti.</span></p></div>
+<div class="picture reveal"><img class="en " src="assets/task-en-dark.png" width="1320" height="880" alt="New task with the agent and the separate copy option" loading="lazy"><img class="es " src="assets/task-es-dark.png" width="1320" height="880" alt="Nueva tarea con el agente y la opción de copia aparte" loading="lazy"></div></div>
+</section>
+
+<section class="night" id="review">
+<div class="center reveal"><h2><span class="en" lang="en">Review is a conversation.</span><span class="es" lang="es">Revisar es conversar.</span></h2>
+<p class="lead"><span class="en" lang="en">Click a line. Say what you would change. Send every comment back at once.</span><span class="es" lang="es">Haz clic en una línea. Di qué cambiarías. Envía todos los comentarios a la vez.</span></p></div>
+<figure class="diff reveal" aria-label="Example · Ejemplo"><div class="file">Cart.swift <i>+2</i> <s>−1</s></div>
+<pre><span>  func total() -&gt; Decimal {</span><span class="del">−     items.reduce(0) { $0 + $1.price }</span><span class="add">+     let sum = items.reduce(0) { $0 + $1.price }</span><span class="add hot">+     return sum - discount</span></pre>
+<blockquote><span class="en" lang="en">This can go below zero. Limit it and add a test.</span><span class="es" lang="es">Esto puede quedar por debajo de cero. Limítalo y añade una prueba.</span></blockquote>
+<pre><span>  }</span></pre>
+<figcaption><span class="en" lang="en">Send 1 to the agent</span><span class="es" lang="es">Enviar 1 al agente</span></figcaption></figure>
+</section>
+
+<section class="night" id="keyboard">
+<div class="center reveal"><h2><span class="en" lang="en">Your hands stay put.</span><span class="es" lang="es">Tus manos no se mueven.</span></h2>
+<p class="lead"><span class="en" lang="en">Every action has a shortcut, and you can change every one.</span><span class="es" lang="es">Cada acción tiene un atajo, y puedes cambiarlos todos.</span></p></div>
+<div class="board"><ul class="keys reveal"><li><kbd class="">⌘N</kbd><span class="en" lang="en">New task</span><span class="es" lang="es">Nueva tarea</span></li><li><kbd class="">⌘J</kbd><span class="en" lang="en">Who needs you</span><span class="es" lang="es">Quien te necesita</span></li><li><kbd class="">⌘I</kbd><span class="en" lang="en">Inbox</span><span class="es" lang="es">Bandeja</span></li><li><kbd class="">⌘R</kbd><span class="en" lang="en">Review changes</span><span class="es" lang="es">Revisar cambios</span></li><li><kbd class="">⌘D</kbd><span class="en" lang="en">Split the window</span><span class="es" lang="es">Dividir la ventana</span></li><li><kbd class="">⌘K</kbd><span class="en" lang="en">Everything else</span><span class="es" lang="es">Todo lo demás</span></li></ul>
+<div class="picture reveal"><img class="en " src="assets/palette-en-dark.png" width="1200" height="920" alt="Search with sessions, agents and actions" loading="lazy"><img class="es " src="assets/palette-es-dark.png" width="1200" height="920" alt="Buscador con sesiones, agentes y acciones" loading="lazy"></div></div>
+</section>
+
+<section class="day facts">
+<h2 class="reveal"><span class="en" lang="en">Made for the Mac.<br>And for your trust.</span><span class="es" lang="es">Hecha para el Mac.<br>Y para que te fíes.</span></h2>
+<dl>
+<div class="reveal"><dt><span class="en" lang="en">Native</span><span class="es" lang="es">Nativa</span></dt><dd><span class="en" lang="en">Built with Swift, for Apple silicon and Intel. The download is about 5 MB.</span><span class="es" lang="es">Hecha con Swift, para Apple silicon e Intel. La descarga ocupa unos 5 MB.</span></dd></div>
+<div class="reveal"><dt><span class="en" lang="en">Private</span><span class="es" lang="es">Privada</span></dt><dd><span class="en" lang="en">No account and no analytics. It only asks GitHub for new versions, and you can turn that off.</span><span class="es" lang="es">Sin cuenta y sin analíticas. Solo pregunta a GitHub si hay versiones nuevas, y puedes desactivarlo.</span></dd></div>
+<div class="reveal"><dt><span class="en" lang="en">Your agents</span><span class="es" lang="es">Tus agentes</span></dt><dd><span class="en" lang="en">Detailed notices from Claude Code and Codex. Gemini CLI, OpenCode, Copilot and any other command line agent also run.</span><span class="es" lang="es">Avisos detallados de Claude Code y Codex. También funcionan Gemini CLI, OpenCode, Copilot y cualquier otro agente de línea de comandos.</span></dd></div>
+<div class="reveal"><dt><span class="en" lang="en">Your language</span><span class="es" lang="es">Tu idioma</span></dt><dd><span class="en" lang="en">English and Spanish, with room for more.</span><span class="es" lang="es">Español e inglés, con sitio para más.</span></dd></div>
+</dl>
+</section>
+
+<section class="get" id="download">
+<div class="beacon still"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg></div>
+<h2><span class="en" lang="en">Turn on the light.</span><span class="es" lang="es">Enciende la luz.</span></h2>
+<p class="actions"><a class="pill" href="https://github.com/gtrujillov/almena/releases/latest"><span class="en" lang="en">Download for Mac</span><span class="es" lang="es">Descargar para Mac</span></a></p>
+<p class="fine"><span class="en" lang="en">Free beta · macOS 14 or later</span><span class="es" lang="es">Beta gratuita · macOS 14 o posterior</span></p>
+<div class="first"><h3><span class="en" lang="en">The first time you open it</span><span class="es" lang="es">La primera vez que la abras</span></h3>
+<p><span class="en" lang="en">The beta is not notarized by Apple yet, so macOS will block it once. Go to System Settings → Privacy &amp; Security and click Open Anyway.</span><span class="es" lang="es">La beta aún no está notarizada por Apple, así que macOS la bloqueará una vez. Ve a Ajustes del Sistema → Privacidad y seguridad y pulsa Abrir igualmente.</span></p></div>
+</section>
 </main>
-<footer><span class="en">No account and no analytics. Sample sessions shown in the images.</span><span class="es">Sin cuenta y sin analíticas. Las imágenes muestran sesiones de ejemplo.</span></footer>
-<script>
-const root=document.documentElement,button=document.getElementById("lang");
-function show(code){root.lang=code;button.textContent=code==="es"?"English":"Español";document.title=code==="es"?"Almena · Tus agentes trabajan. Tú decides.":"Almena · Your agents work. You decide."}
-show(navigator.language.startsWith("es")?"es":"en");
-button.onclick=()=>show(root.lang==="es"?"en":"es");
-</script>
+<footer><p><span class="en" lang="en">The images show a demo project with sample sessions.</span><span class="es" lang="es">Las imágenes muestran un proyecto de demostración con sesiones de ejemplo.</span></p>
+<p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/issues/new/choose"><span class="en" lang="en">Report a problem</span><span class="es" lang="es">Avisar de un problema</span></a></p></footer>
+<script src="site.js"></script>
 </body>
 </html>
