@@ -10,6 +10,8 @@ struct ReviewPanel: View {
     @State private var closed: Set<String> = []
     @State private var target: Target?
     @State private var draft = ""
+    @State private var criteria: [Criterion] = []
+    @State private var unfinished = ""
     @FocusState private var writing: Bool
 
     struct Target: Equatable { let path: String; let line: FileChange.Line }
@@ -23,6 +25,15 @@ struct ReviewPanel: View {
             issue = nil
         } catch { issue = error.localizedDescription }
         loading = false
+    }
+
+    private func agree() {
+        var draft = TaskDraft(program: session.program, folder: session.folder)
+        draft.criteria = criteria
+        draft.pendingCriterion = unfinished
+        session.verification.replace(draft.agreed)
+        unfinished = ""
+        work.agreeing = false
     }
 
     private func comment() {
@@ -45,6 +56,13 @@ struct ReviewPanel: View {
                     Text("−\(changes.map(\.removed).reduce(0, +))").foregroundStyle(palette.removed)
                 }
                 Spacer()
+                Button { work.agreeing = true } label: { Image(systemName: "checklist") }
+                    .accessibilityLabel(L("Edit what done means")).help(L("Edit what done means"))
+                    .popover(isPresented: Binding(get: { work.agreeing }, set: { if !$0 { agree() } }), arrowEdge: .bottom) {
+                        AgreementEditor(criteria: $criteria, pending: $unfinished, folder: session.folder)
+                            .padding(16).frame(width: 420)
+                            .onAppear { criteria = session.verification.agreement.criteria }
+                    }
                 Button { Task { await refresh() } } label: { Image(systemName: "arrow.clockwise") }
                     .accessibilityLabel(L("Refresh")).help(L("Refresh"))
                 Button { work.perform(.review) } label: { Image(systemName: "xmark") }
@@ -52,6 +70,10 @@ struct ReviewPanel: View {
             }
             .buttonStyle(.plain).monospacedDigit().padding(.horizontal, 16).frame(height: 46)
             Divider()
+            if !session.verification.agreement.isEmpty {
+                AgreementSection(session: session, work: work, palette: palette)
+                Divider()
+            }
             if let issue {
                 ContentUnavailableView(L("No changes to show"), systemImage: "arrow.triangle.branch", description: Text(issue))
                     .frame(maxHeight: .infinity)
@@ -169,8 +191,8 @@ struct ReviewPanel: View {
                 }
             }.frame(maxHeight: 130).fixedSize(horizontal: false, vertical: true)
             HStack {
-                if !session.acceptsReply {
-                    Text(session.program.executable == nil ? L("Open an agent to send comments.") : L("Answer the agent first."))
+                if let obstacle = session.replyObstacle {
+                    Text(obstacle)
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()

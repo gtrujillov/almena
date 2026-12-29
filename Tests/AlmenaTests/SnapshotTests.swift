@@ -32,12 +32,21 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
     let git = Git()
     try "struct Cart {\n    var items: [Item] = []\n\n    func total() -> Decimal {\n        items.reduce(0) { $0 + $1.price }\n    }\n}\n"
         .write(to: file, atomically: true, encoding: .utf8)
+    try "sleep 1; echo '3 tests passed'\n".write(to: project.appendingPathComponent("test.sh"), atomically: true, encoding: .utf8)
+    try "echo 'Cart.swift:7: line too long'; exit 1\n".write(to: project.appendingPathComponent("lint.sh"), atomically: true, encoding: .utf8)
+    try "".write(to: project.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
+    ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
     for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"],
                     ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: project) }
     try "struct Cart {\n    var items: [Item] = []\n    var discount: Decimal = 0\n\n    func total() -> Decimal {\n        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }\n        return max(0, sum - discount)\n    }\n}\n"
         .write(to: file, atomically: true, encoding: .utf8)
 
-    // Stand-ins that never run: only their names appear.
+    // Stand-ins that only wait: their names and states are what appears.
+    for name in ["claude", "codex"] {
+        let file = root.appendingPathComponent(name)
+        try "#!/bin/sh\nstty -echo\nexec sleep 600\n".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+    }
     func agent(_ name: String, _ program: String) -> Program { Program(name: name, executable: root.appendingPathComponent(program)) }
     let defaults = UserDefaults(suiteName: "almena.snapshots")!
     for (language, scheme) in [("en", ColorScheme.dark), ("es", .dark), ("en", .light)] {
@@ -78,6 +87,11 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
             : ["Read Cart.swift and its tests", "Add discount and prevent negative totals", "Write three new tests"]
         work.sessions[0].terminal.feed(text: "\u{1b}[1m> \(request)\u{1b}[0m\r\n\r\n"
             + steps.enumerated().map { "\u{1b}[\($0 < 2 ? "32m✓" : "34m●")\u{1b}[0m \($1)\r\n" }.joined())
+        let proof = work.sessions[0].verification
+        proof.replace([Criterion("sh test.sh", runs: true), Criterion("sh lint.sh", runs: true),
+                       Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")])
+        await proof.check().value
+        proof.mark(proof.agreement.criteria[2], true)
         work.reviewing = true
         try await Task.sleep(for: .milliseconds(900))
         try save(window, to: folder.appendingPathComponent("workspace-\(suffix).png"))
@@ -85,10 +99,11 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
         let style = TerminalStyle(palette: palette, typeface: .system, size: 14, metaKey: false)
         var draft = TaskDraft(program: work.agents.agents.first ?? agent("Claude Code", "claude"), folder: project)
         draft.prompt = spanish ? "Añade un descuento al carrito y cubre los casos límite con pruebas." : "Add a discount to the cart and cover the edge cases with tests."
+        draft.criteria = [Criterion("npm test"), Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")]
         let views: [(String, CGSize, AnyView)] = [
             ("inbox", CGSize(width: 780, height: 460), AnyView(InboxView(work: work, style: style))),
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
-            ("task", CGSize(width: 660, height: 440), AnyView(TaskComposer(work: work, draft: draft, style: style))),
+            ("task", CGSize(width: 660, height: 520), AnyView(TaskComposer(work: work, draft: draft, style: style))),
             ("shortcuts", CGSize(width: 700, height: 590), AnyView(ShortcutSheet())),
             ("welcome", CGSize(width: 540, height: 500), AnyView(WelcomeView(work: work, palette: palette) {})),
             ("settings", CGSize(width: 540, height: 540), AnyView(PreferencesView(agents: work.agents, updates: UpdateChecker())))

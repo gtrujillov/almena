@@ -131,3 +131,72 @@ private let place = URL(fileURLWithPath: "/tmp")
     #expect(draft.title == "Login")
     #expect(TaskDraft(program: agent, folder: place).title == "Claude Code")
 }
+
+@MainActor @Test func finishedTasksAreCheckedBeforeAskingForAttention() async throws {
+    ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
+    let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let notices = Notices(), store = MemoryStore()
+    let work = workspace(store, notices)
+    func settle(_ done: () -> Bool) async throws {
+        for _ in 0..<100 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(done())
+    }
+    var draft = TaskDraft(program: agent, folder: folder, prompt: "Write ready.txt")
+    draft.criteria = [Criterion("test -f ready.txt", runs: true)]
+    draft.pendingCriterion = "It reads well"
+    try await work.start(draft)
+    let session = work.sessions[0], proof = session.verification
+    #expect(proof.agreement.criteria.map(\.runs) == [true, false])
+
+    session.receive(AgentEvent(activity: .finished, reason: "Done"), watched: false)
+    #expect(proof.busy && work.inbox.isEmpty && notices.posted.isEmpty)
+    try await settle { !notices.posted.isEmpty }
+    #expect(notices.posted.count == 1 && work.inbox.count == 1)
+    #expect(proof.score == .init(passed: 0, failed: 1, total: 2) && proof.failures?.contains("test -f ready.txt") == true)
+
+    // More work makes every result outdated, and the next turn checks again.
+    session.receive(AgentEvent(activity: .working, started: true))
+    await proof.refresh()
+    #expect(proof.score.failed == 0 && proof.failures == nil)
+    try "x".write(to: folder.appendingPathComponent("ready.txt"), atomically: true, encoding: .utf8)
+    session.receive(AgentEvent(activity: .finished, reason: "Done"), watched: false)
+    try await settle { notices.posted.count == 2 }
+    #expect(proof.score == .init(passed: 1, failed: 0, total: 2))
+    proof.mark(proof.agreement.criteria[1], true)
+    try await settle { proof.score.passed == 2 }
+    #expect(store.saved?.sessions[0].agreement == proof.agreement)
+
+    // Agreement and results come back when the app reopens.
+    #expect(workspace(store).sessions[0].verification.agreement == proof.agreement)
+    work.sessions.forEach { $0.stop() }
+}
+
+@Test func workspacesSavedByEarlierVersionsStillOpen() throws {
+    let old = """
+        {"sessions":[{"id":"\(UUID().uuidString)","name":"Login","note":"","folder":"file:///tmp/","programName":"Terminal"}]}
+        """
+    #expect(try JSONDecoder().decode(SavedWorkspace.self, from: Data(old.utf8)).sessions[0].agreement == nil)
+}
+
+@MainActor @Test func silentAgentsAreNotTakenForBusyOnes() async throws {
+    ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
+    let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("claude")
+    try "#!/bin/sh\nexec sleep 30\n".write(to: file, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+    let session = Session(Program(name: "Claude Code", executable: file), folder: folder, prompt: "Hello")
+    session.launch()
+    for _ in 0..<60 where session.activity != .working { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(session.activity == .working && !session.reply("too early"))
+    session.suspectQuestion(watched: false)
+    #expect(session.activity == .question && session.needsYou && !session.reply("too early"))
+    session.receive(AgentEvent(activity: .idle, conversation: "talk"))
+    #expect(!session.needsYou && session.acceptsReply)
+    session.suspectQuestion(watched: false)
+    #expect(session.activity == .idle)
+    session.stop()
+}

@@ -105,7 +105,7 @@ struct StateIcon: View {
     var body: some View {
         Group {
             if session.needsYou {
-                Image(systemName: session.activity.symbol).foregroundStyle(palette.signal)
+                Image(systemName: session.symbol).foregroundStyle(palette.signal)
             } else if session.ended {
                 Image(systemName: "stop.circle").foregroundStyle(.secondary)
             } else if session.activity == .working {

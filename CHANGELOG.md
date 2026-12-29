@@ -4,8 +4,18 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+### New
+- **Done when…** Write up to three things that a task must meet: a command that Almena runs, or a sentence that you check. The agent receives them too.
+- **Proof.** When the agent finishes, Almena runs the commands and tells you once, with the result. Each result belongs to the exact code it checked, and it is outdated as soon as a line changes.
+- Send a failed check back to the agent with one click.
+- `⌘U` checks the work again.
+
 ### Better
+- The review follows the files while they change.
 - A new website where you can try how the light works.
+
+### Fixed
+- When an agent asks whether you trust a folder before it starts, Almena turns on the light instead of saying that it is working, and it no longer writes over that question.
 
 ## 0.3.0 · 2026-12-29
 

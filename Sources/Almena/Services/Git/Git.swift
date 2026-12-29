@@ -19,18 +19,18 @@ struct Git: Sendable {
     private static let guards = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotepath=off"]
 
     @discardableResult
-    func run(_ arguments: [String], in folder: URL, limit: Int = 4_000_000) async throws -> String {
-        try await Task.detached(priority: .userInitiated) { try execute(arguments, in: folder, limit: limit) }.value
+    func run(_ arguments: [String], in folder: URL, limit: Int = 4_000_000, extra: [String: String] = [:]) async throws -> String {
+        try await Task.detached(priority: .userInitiated) { try execute(arguments, in: folder, limit: limit, extra: extra) }.value
     }
 
-    private func execute(_ arguments: [String], in folder: URL, limit: Int) throws -> String {
+    private func execute(_ arguments: [String], in folder: URL, limit: Int, extra: [String: String]) throws -> String {
         let process = Process(), output = Pipe(), errors = Pipe()
         process.executableURL = executable
         process.arguments = Self.guards + arguments
         process.currentDirectoryURL = folder
         process.environment = ProcessInfo.processInfo.environment.merging([
             "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"
-        ]) { _, new in new }
+        ]) { _, new in new }.merging(extra) { _, new in new }
         process.standardOutput = output
         process.standardError = errors
         process.standardInput = FileHandle.nullDevice
@@ -93,6 +93,30 @@ struct Git: Sendable {
                             base: head.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         throw Failure(message: L("Choose another name for the task."))
+    }
+
+    /// Identifies the content of the files, committed or not: a commit does not change it, one edited line does.
+    /// It works on copies, so neither the index nor the objects of the repository change.
+    func version(of folder: URL) async -> String? {
+        guard let root = await root(of: folder),
+              let paths = try? await run(["rev-parse", "--path-format=absolute", "--git-path", "index", "--git-path", "objects"], in: root)
+        else { return nil }
+        let lines = paths.split(separator: "\n").map(String.init)
+        guard lines.count == 2 else { return nil }
+        let files = FileManager.default
+        let copy = files.temporaryDirectory.appendingPathComponent("almena-version-\(UUID().uuidString)")
+        defer { try? files.removeItem(at: copy) }
+        do {
+            try files.createDirectory(at: copy.appendingPathComponent("objects"), withIntermediateDirectories: true,
+                                      attributes: [.posixPermissions: 0o700])
+            let index = copy.appendingPathComponent("index").path
+            // Starting from the real index avoids reading again the files that have not changed.
+            if files.fileExists(atPath: lines[0]) { try files.copyItem(atPath: lines[0], toPath: index) }
+            let extra = ["GIT_INDEX_FILE": index, "GIT_OBJECT_DIRECTORY": copy.appendingPathComponent("objects").path,
+                         "GIT_ALTERNATE_OBJECT_DIRECTORIES": lines[1]]
+            try await run(["-c", "advice.addEmbeddedRepo=false", "add", "-A", "--", "."], in: root, extra: extra)
+            return try await run(["write-tree"], in: root, extra: extra).trimmingCharacters(in: .whitespacesAndNewlines)
+        } catch { return nil }
     }
 
     func isClean(_ folder: URL) async -> Bool {

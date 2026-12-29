@@ -64,14 +64,14 @@ struct SessionList: View {
             ForEach(work.inbox) { session in
                 Button { work.select(session) } label: {
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: session.activity.symbol).foregroundStyle(palette.signal).frame(width: 20)
+                        Image(systemName: session.symbol).foregroundStyle(palette.signal).frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Text(session.name).fontWeight(.medium).lineLimit(1)
                                 Spacer(minLength: 4)
                                 WaitingTime(since: session.since).font(.caption).foregroundStyle(.secondary)
                             }
-                            Text(session.reason.isEmpty ? session.activity.title : session.reason)
+                            Text(session.reason.isEmpty || session.verification.score.failed > 0 ? session.headline : session.reason)
                                 .font(.callout).foregroundStyle(.secondary).lineLimit(2)
                         }
                     }
@@ -79,7 +79,7 @@ struct SessionList: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(session.name), \(session.activity.title)").accessibilityValue(session.reason)
+                .accessibilityLabel("\(session.name), \(session.headline)").accessibilityValue(session.reason)
             }
         }
     }
@@ -137,6 +137,7 @@ private struct SessionRow: View {
                     Text(session.name).lineLimit(1).truncationMode(.middle)
                         .fontWeight(selected ? .semibold : .regular)
                     Spacer(minLength: 2)
+                    if !session.verification.agreement.isEmpty { ScoreBadge(verification: session.verification, palette: palette) }
                     if selected && differentiate {
                         Image(systemName: "checkmark").foregroundStyle(palette.tint)
                     } else if session.worktree != nil && !hovered {

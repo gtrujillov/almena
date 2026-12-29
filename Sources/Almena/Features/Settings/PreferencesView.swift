@@ -58,6 +58,7 @@ private struct AgentSettings: View {
     let agents: AgentCatalog
     @State private var issue: String?
     @State private var found: Int?
+    @AppStorage("autoChecks") private var autoChecks = true
 
     var body: some View {
         Form {
@@ -78,6 +79,8 @@ private struct AgentSettings: View {
                     }
                     if found == 0 { Text(L("Nothing new")).foregroundStyle(.secondary) }
                 }
+                Toggle(L("Run the checks when an agent finishes"), isOn: $autoChecks)
+                    .help(L("They run your commands on what the agent wrote, with your permissions."))
             } footer: {
                 Text(L("Add only programs you trust: they run with your permissions. Options are added each time the agent starts, for example --model."))
             }

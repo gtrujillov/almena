@@ -22,10 +22,11 @@ Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · Español e ing
 
 Lanzar varios agentes es fácil. Saber cuál lleva diez minutos parado esperando un permiso, no tanto. Almena reúne todo el ciclo:
 
-1. **Empieza.** Pulsa `⌘N`, escribe la tarea y elige el agente. Si quieres, trabaja en su propio worktree de Git.
+1. **Acuerda.** Pulsa `⌘N`, escribe la tarea y, si quieres, qué significa terminado: un comando como `npm test` o una frase. El agente puede trabajar en su propio worktree de Git.
 2. **Entérate.** La luz se enciende cuando alguien te necesita. Primero van los permisos y las preguntas.
 3. **Responde.** Pulsa `⌘J` para ir allí o contesta desde la bandeja con `⌘I`.
-4. **Revisa.** Pulsa `⌘R`, haz clic en una línea, coméntala y envía todos los comentarios al agente.
+4. **Comprueba.** Cuando el agente termina, Almena ejecuta los comandos y te dice el resultado. Si cambia una sola línea de código, el resultado caduca.
+5. **Revisa.** Pulsa `⌘R`, haz clic en una línea, coméntala y envía todos los comentarios al agente.
 
 <div align="center"><img src="docs/assets/inbox-es-dark.png" width="720" alt="Bandeja con un agente que pide permiso"></div>
 
@@ -54,6 +55,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Bandeja | `⌘I` |
 | Ir a quien te necesita | `⌘J` |
 | Revisar cambios | `⌘R` |
+| Comprobar el trabajo | `⌘U` |
 | Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |
 | Dividir a la derecha / abajo | `⌘D / ⇧⌘D` |
@@ -68,6 +70,8 @@ Todos los atajos se pueden cambiar en Ajustes → Atajos.
 - Sin cuenta y sin analíticas. Una vez al día pregunta a GitHub si hay una versión nueva; puedes desactivarlo.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
+- Las comprobaciones ejecutan los comandos que escribiste sobre el código del agente, con tus permisos, como si los teclearas tú. Puedes evitar que se ejecuten solas.
+- Que una comprobación pase solo significa eso. No dice que el código esté bien.
 - Los programas de la terminal no pueden leer ni cambiar tu portapapeles. Los enlaces piden confirmación si ocultan su dirección.
 - Almena nunca hace commit, merge ni push. Solo quita un worktree si lo aceptas y todo está en commits.
 

@@ -20,7 +20,18 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     private(set) var since = Date.now
     /// Something happened that the user has not looked at yet.
     private(set) var unread = false
-    var needsYou: Bool { !ended && activity.blocks || unread }
+    /// While the checks run there is nothing to decide yet.
+    var needsYou: Bool { !ended && activity.blocks || unread && !verification.busy }
+    let verification: Verification
+    /// The state, with the result of the checks once the agent has finished.
+    var headline: String {
+        guard activity == .finished, !verification.agreement.isEmpty else { return activity.title }
+        if verification.busy { return L("Checking…") }
+        let score = verification.score
+        return score.failed > 0 ? L("Checks that fail: {0}", String(score.failed))
+            : L("Finished · {0} of {1} checks", String(score.passed), String(score.total))
+    }
+    var symbol: String { activity == .finished && verification.score.failed > 0 ? "xmark.circle.fill" : activity.symbol }
 
     /// Agent conversation that can be resumed after reopening the app.
     private(set) var conversation: String?
@@ -35,6 +46,9 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     @ObservationIgnored private let resumes: Bool
     @ObservationIgnored private var currentConversation = UUID().uuidString.lowercased()
     @ObservationIgnored private var spool: EventSpool?
+    /// Before its first event, an agent may be asking whether to trust the folder. Text sent then would answer that.
+    private(set) var greeted = false
+    static let patience = Duration.seconds(8)
 
     var status: String {
         if let launchIssue { return launchIssue }
@@ -43,11 +57,12 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             return L("Session ended")
         }
         if !started { return L("Paused. It starts when you open it.") }
-        return program.executable == nil && activity == .idle ? L("Terminal") : activity.title
+        return program.executable == nil && activity == .idle ? L("Terminal") : headline
     }
 
     init(_ program: Program, folder: URL, name: String? = nil, prompt: String? = nil, worktree: Worktree? = nil,
-         id: UUID = UUID(), conversation: String? = nil) {
+         id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil) {
+        self.verification = verification ?? Verification(folder: folder)
         self.id = id
         self.program = program
         self.folder = folder
@@ -94,9 +109,19 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             pendingPrompt = launch.pendingPrompt
             if prompt?.isEmpty == false, launch.pendingPrompt == nil { change(to: .working, reason: "") }
             prompt = nil
+            if program.kind == .claude { Task { [weak self] in
+                try? await Task.sleep(for: Self.patience)
+                self?.suspectQuestion()
+            } } else { greeted = true }
             terminal.run(target, arguments: launch.arguments,
                          environment: environment.forAgents(adding: launch.environment), in: folder)
         } catch { fail(error.localizedDescription) }
+    }
+
+    /// Agents only report once they have started, so silence means that something waits in the terminal.
+    func suspectQuestion(watched: Bool? = nil) {
+        guard started, !ended, !greeted, !activity.blocks else { return }
+        change(to: .question, reason: L("It asks something before it starts. Open the session to answer."), watched: watched ?? isWatched)
     }
 
     private func fail(_ message: String) {
@@ -109,6 +134,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         if started && !ended { terminal.terminate() }
         ended = true
         unread = false
+        verification.stop()
         spool?.stop()
     }
 
@@ -130,6 +156,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
 
     func receive(_ event: AgentEvent, watched: Bool? = nil) {
         guard !ended else { return }
+        greeted = true
         if let id = event.conversation {
             // A fresh conversation has nothing to resume until the first message.
             if id != currentConversation { conversation = nil }
@@ -153,12 +180,21 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         onEvent?(self, alert)
     }
 
+    /// The turn ended before; the news is the result of its checks.
+    func checksEnded(watched: Bool? = nil) -> Bool {
+        guard activity == .finished, !ended else { return false }
+        unread = !(watched ?? isWatched)
+        since = .now
+        return unread
+    }
+
     func seen() {
         if unread { unread = false }
     }
 
     private func userTyped(_ bytes: ArraySlice<UInt8>) {
         guard program.executable != nil, bytes.count == 1, let key = bytes.first else { return }
+        if key == 13 { greeted = true }
         if key == 13, let pendingPrompt, !pendingPrompt.isEmpty, activity == .working { self.pendingPrompt = nil }
         if activity.blocks {
             // The answer went through. The next event from the agent will confirm the state.
@@ -172,7 +208,14 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     }
 
     /// A pasted reply could accept a permission dialog, so those are only answered in the terminal.
-    var acceptsReply: Bool { started && !ended && program.executable != nil && !activity.blocks }
+    var acceptsReply: Bool { started && !ended && program.executable != nil && !activity.blocks && greeted }
+
+    /// Why a message cannot be sent now, if it cannot.
+    var replyObstacle: String? {
+        if acceptsReply { return nil }
+        if program.executable == nil { return L("Open an agent to send comments.") }
+        return ended ? L("Reopen the session first.") : started ? L("Answer the agent first.") : L("Open the session first.")
+    }
 
     @discardableResult
     func reply(_ text: String) -> Bool {
@@ -181,7 +224,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         terminal.pasteText(message)
         // Agents treat a Return that arrives with the paste as part of the text.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-            guard let self, !self.ended, !self.activity.blocks else { return }
+            guard let self, self.acceptsReply else { return }
             self.terminal.send([13])
             if self.program.kind != .other { self.change(to: .working, reason: "") }
         }

@@ -25,10 +25,11 @@ Free beta · macOS 14 or later · Apple silicon and Intel · English and Spanish
 
 Running several agents is easy. Knowing which one has been stuck for ten minutes on a permission is not. Almena puts the whole loop in one place:
 
-1. **Start.** Press `⌘N`, write the task and choose the agent. If you like, it works in its own Git worktree.
+1. **Agree.** Press `⌘N`, write the task and, if you like, what done means: a command such as `npm test`, or a sentence. The agent can work in its own Git worktree.
 2. **Notice.** The light turns on when someone needs you. Permissions and questions go first.
 3. **Answer.** Press `⌘J` to jump there, or reply from the inbox with `⌘I`.
-4. **Review.** Press `⌘R`, click a line, leave a comment and send them all back to the agent.
+4. **Prove.** When the agent finishes, Almena runs the commands itself and tells you the result. If one line of code changes, the result is outdated.
+5. **Review.** Press `⌘R`, click a line, leave a comment and send them all back to the agent.
 
 <div align="center"><img src="docs/assets/inbox-en-dark.png" width="720" alt="Inbox with an agent that asks for permission"></div>
 
@@ -57,6 +58,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Inbox | `⌘I` |
 | Go to who needs you | `⌘J` |
 | Review changes | `⌘R` |
+| Check the work | `⌘U` |
 | Search or run anything | `⌘K` |
 | New terminal | `⌘T` |
 | Split right / down | `⌘D / ⇧⌘D` |
@@ -71,6 +73,8 @@ Every shortcut can be changed in Settings → Shortcuts.
 - No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
 - Agents run with your permissions and can read files and send data as they normally do. Almena does not isolate them.
+- Checks run the commands you wrote on the code the agent wrote, with your permissions, as if you typed them. You can turn off that they run by themselves.
+- A check that passes only says that. It does not say that the code is right.
 - Programs in the terminal cannot read or change your clipboard. Links ask before opening when their address is hidden.
 - Almena never commits, merges or pushes. It only removes a worktree if you accept and everything is committed.
 

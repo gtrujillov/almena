@@ -36,7 +36,10 @@ struct TaskComposer: View {
                     .scrollContentBackground(.hidden).focused($writing)
                     .accessibilityLabel(L("What should the agent do?"))
             }
-            .font(.system(size: 15)).lineSpacing(3).frame(height: 170).padding(18)
+            .font(.system(size: 15)).lineSpacing(3).frame(height: 150).padding(18)
+            Divider()
+            AgreementEditor(criteria: $draft.criteria, pending: $draft.pendingCriterion, folder: draft.folder)
+                .padding(.horizontal, 18).padding(.vertical, 13)
             Divider()
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {

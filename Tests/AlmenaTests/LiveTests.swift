@@ -46,6 +46,46 @@ private let folder = URL(fileURLWithPath: FileManager.default.currentDirectoryPa
     resumed.stop()
 }
 
+private final class Forgetful: AgentStoring {
+    func load() -> [String]? { [] }
+    func save(_ paths: [String]) {}
+    func options() -> [String: String] { [:] }
+    func save(options: [String: String]) {}
+}
+
+/// The whole cycle: a check fails, the agent receives the failure, fixes it and Almena checks again by itself.
+@MainActor @Test(.enabled(if: live)) func liveClaudeFixesACheckThatFails() async throws {
+    let program = try await agent("claude", ["--model", "haiku", "--permission-mode", "acceptEdits", "--disallowedTools", "Bash"])
+    let place = folder.appendingPathComponent(".build/almena-live-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: place) }
+    try "no\n".write(to: place.appendingPathComponent("ready.txt"), atomically: true, encoding: .utf8)
+    try await Git().run(["init", "-q"], in: place)
+    let defaults = UserDefaults(suiteName: "almena.live")!
+    let work = Workspace(agents: AgentCatalog(store: Forgetful(), presets: []), library: PromptLibrary(defaults: defaults),
+                         interaction: MacWorkspaceInteraction(), defaults: defaults)
+    work.add(program, in: place, name: "Live", prompt: "Reply only with the word ready. Do not use tools.")
+    let session = work.sessions[0], proof = session.verification
+    session.launch()
+    // A folder that the agent does not know: it asks whether to trust it, and Almena must notice.
+    try #require(await wait(session, seconds: 25) { $0.activity == .question || $0.activity == .finished })
+    if session.activity == .question {
+        print("LIVE before starting:", session.reason)
+        #expect(!session.reply("must not be sent"))
+        session.terminal.send(txt: "\u{1b}[B")
+        try await Task.sleep(for: .milliseconds(400))
+        session.terminal.send(txt: "\r")
+    }
+    try #require(await wait(session, seconds: 40) { $0.activity == .finished })
+    proof.replace([Criterion("grep -x yes ready.txt || { echo 'ready.txt must contain only: yes'; exit 1; }", runs: true)])
+    #expect(await proof.check().value)
+    #expect(proof.score.failed == 1 && proof.failures?.contains("must contain only") == true)
+    work.sendFailures(session)
+    #expect(await wait(session, seconds: 60) { $0.activity == .finished && !$0.verification.busy && $0.verification.score.passed == 1 })
+    print("LIVE cycle:", session.headline, "·", session.reason.prefix(120))
+    session.stop()
+}
+
 @MainActor @Test(.enabled(if: live)) func liveCodexReportsItsTurn() async throws {
     let session = Session(try await agent("codex", ["-c", "features.hooks=false"] + (ProcessInfo.processInfo.environment["ALMENA_CODEX_MODEL"].map { ["-m", $0, "-c", "model_reasoning_effort=low"] } ?? [])), folder: folder, prompt: "Reply only with the word ready. Do not use tools.")
     session.launch()

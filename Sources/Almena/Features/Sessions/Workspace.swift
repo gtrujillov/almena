@@ -41,6 +41,10 @@ final class Workspace {
     var error: String?
     /// Changes whenever an agent finishes something, so the review can refresh.
     private(set) var pulse = 0
+    /// Shows the editor of the agreement in the review.
+    var agreeing = false
+    @ObservationIgnored private var watcher: FolderWatcher?
+    @ObservationIgnored private var watched: URL?
     @ObservationIgnored var pendingAction: (() -> Void)?
 
     var folder: URL { current?.folder ?? lastFolder }
@@ -99,9 +103,11 @@ final class Workspace {
                 agents.agents.first { $0.executable == url } ?? Program(name: item.programName, executable: url)
             } ?? .shell
             let session = Session(program, folder: item.folder, name: item.name, worktree: item.worktree,
-                                  id: item.id, conversation: item.conversation)
+                                  id: item.id, conversation: item.conversation,
+                                  verification: Verification(folder: item.folder, agreement: item.agreement ?? Agreement()))
             session.note = item.note
             adopt(session)
+            Task { await session.verification.refresh() }
         }
         let known = Set(sessions.map(\.id))
         layout = (saved.layout?.sessions ?? []).filter { !known.contains($0) }
@@ -112,7 +118,8 @@ final class Workspace {
     func save() {
         store?.save(SavedWorkspace(sessions: sessions.map {
             SavedSession(id: $0.id, name: $0.name, note: $0.note, folder: $0.folder, executable: $0.program.executable,
-                         programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree)
+                         programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree,
+                         agreement: $0.verification.agreement.isEmpty ? nil : $0.verification.agreement)
         }, selected: selected, layout: layout))
     }
 
@@ -122,16 +129,67 @@ final class Workspace {
             self.select($0)
         }
         session.onEvent = { [weak self] session, alert in self?.handle(session, alert: alert) }
+        session.verification.changed = { [weak self] in self?.save() }
         sessions.append(session)
     }
 
+    private func announce(_ session: Session) {
+        notifier?.post(session: session.id, title: "\(session.name) · \(session.headline)", body: session.reason)
+    }
+
     private func handle(_ session: Session, alert: Bool) {
-        if alert {
-            notifier?.post(session: session.id, title: "\(session.name) · \(session.activity.title)", body: session.reason)
-        } else if !session.needsYou { notifier?.clear(session: session.id) }
+        let proof = session.verification
+        if session.activity == .working { proof.workStarted() }
+        else if session.activity == .finished, !session.ended, !proof.agreement.commands.isEmpty, checksByThemselves {
+            check(session, onlyPending: true)
+            notifier?.badge(inbox.count)
+            pulse += 1
+            save()
+            return
+        } else { Task { await proof.refresh() } }
+        if alert { announce(session) } else if !session.needsYou { notifier?.clear(session: session.id) }
         notifier?.badge(inbox.count)
         if session.activity != .working { pulse += 1 }
         save()
+    }
+
+    // MARK: Checks
+
+    private var checksByThemselves: Bool { defaults.object(forKey: "autoChecks") as? Bool ?? true }
+
+    func check(_ session: Session, onlyPending: Bool = false) {
+        let checks = session.verification.check(onlyPending: onlyPending)
+        Task {
+            // One notice, with the result, instead of one when it ends and another when it is checked.
+            if await checks.value, session.checksEnded() { announce(session) }
+            notifier?.badge(inbox.count)
+            pulse += 1
+        }
+    }
+
+    func checkCurrent() {
+        guard let current else { return }
+        reviewing = true
+        if current.verification.agreement.commands.isEmpty { agreeing = true } else { check(current) }
+    }
+
+    func sendFailures(_ session: Session) {
+        guard let text = session.verification.failures, session.reply(text) else { return }
+        session.seen()
+        notifier?.badge(inbox.count)
+    }
+
+    /// Follows the files of the visible session, whoever edits them.
+    private func watch(_ session: Session) {
+        guard watched != session.folder else { return }
+        watched = session.folder
+        watcher = FolderWatcher(session.folder) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let current = self.current else { return }
+                if self.reviewing { self.pulse += 1 }
+                if !current.verification.busy { Task { await current.verification.refresh() } }
+            }
+        }
     }
 
     func seeCurrent() {
@@ -155,6 +213,7 @@ final class Workspace {
         seeCurrent()
         if lastFolder != session.folder { library.load(for: project(session)) }
         lastFolder = session.folder
+        watch(session)
         save()
         focusCurrent()
     }
@@ -227,7 +286,7 @@ final class Workspace {
     // MARK: Sessions
 
     private func make(_ program: Program, in directory: URL, name: String? = nil, prompt: String? = nil,
-                      worktree: Worktree? = nil) -> Session {
+                      worktree: Worktree? = nil, criteria: [Criterion] = []) -> Session {
         let base = name ?? program.name
         let names = Set(sessions.map(\.name))
         var title = base
@@ -236,12 +295,13 @@ final class Workspace {
             title = "\(base) \(index)"
             index += 1
         }
-        return Session(program, folder: directory, name: title, prompt: prompt, worktree: worktree)
+        return Session(program, folder: directory, name: title, prompt: prompt, worktree: worktree,
+                       verification: Verification(folder: directory, agreement: Agreement(criteria)))
     }
 
     func add(_ program: Program, in directory: URL? = nil, name: String? = nil, prompt: String? = nil,
-             worktree: Worktree? = nil) {
-        let session = make(program, in: directory ?? folder, name: name, prompt: prompt, worktree: worktree)
+             worktree: Worktree? = nil, criteria: [Criterion] = []) {
+        let session = make(program, in: directory ?? folder, name: name, prompt: prompt, worktree: worktree, criteria: criteria)
         adopt(session)
         if program.executable != nil { notifier?.requestAccess() }
         select(session)
@@ -251,7 +311,10 @@ final class Workspace {
         let text = draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = draft.title
         let worktree = draft.separate ? try await git.addWorktree(for: draft.folder, name: title) : nil
-        add(draft.program, in: worktree?.folder ?? draft.folder, name: title, prompt: text, worktree: worktree)
+        let criteria = draft.agreed
+        remember(criteria, for: draft.folder)
+        add(draft.program, in: worktree?.folder ?? draft.folder, name: title,
+            prompt: Agreement.request(text, criteria: criteria), worktree: worktree, criteria: criteria)
     }
 
     func compose(prompt: Prompt? = nil, in directory: URL? = nil) {
@@ -266,7 +329,18 @@ final class Workspace {
             catch { self.error = error.localizedDescription; return }
         }
         library.load(for: base)
+        draft.criteria = (rememberedChecks[base.path] ?? []).map { Criterion($0, runs: true) }
         sheet = .task(draft)
+    }
+
+    private var rememberedChecks: [String: [String]] { defaults.dictionary(forKey: "checks") as? [String: [String]] ?? [:] }
+
+    /// The commands of a project are usually the same. Sentences belong to one task.
+    private func remember(_ criteria: [Criterion], for project: URL) {
+        var all = rememberedChecks
+        let commands = criteria.filter(\.runs).map(\.text)
+        all[project.path] = commands.isEmpty ? nil : commands
+        defaults.set(all, forKey: "checks")
     }
 
     func remember(agent: Program) { defaults.set(agent.id, forKey: "lastAgent") }
@@ -274,7 +348,7 @@ final class Workspace {
     func reopen(_ session: Session) {
         guard session.ended, let index = sessions.firstIndex(where: { $0.id == session.id }) else { return }
         let fresh = Session(session.program, folder: session.folder, name: session.name, worktree: session.worktree,
-                            conversation: session.conversation)
+                            conversation: session.conversation, verification: session.verification)
         fresh.note = session.note
         fresh.comments = session.comments
         adopt(fresh)
