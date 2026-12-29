@@ -10,6 +10,11 @@ identity="${SIGN_IDENTITY:--}"
 flags=(-c release --product Almena --only-use-versions-from-resolved-file)
 archs=("$(uname -m)"); $release && archs=(arm64 x86_64)
 
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+# The program keeps the path where it was built: what people download must not name the folders of whoever builds it.
+$release && flags+=(--scratch-path "$stage/build")
+
 binaries=()
 for arch in "${archs[@]}"; do
     target=("${flags[@]}" --triple "$arch-apple-macosx14.0")
@@ -17,8 +22,6 @@ for arch in "${archs[@]}"; do
     products="$(swift build "${target[@]}" --show-bin-path)"
     binaries+=("$products/Almena")
 done
-stage="$(mktemp -d)"
-trap 'rm -rf "$stage"' EXIT
 app="$stage/Almena.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
 lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Almena"
