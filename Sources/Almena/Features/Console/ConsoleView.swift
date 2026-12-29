@@ -27,6 +27,12 @@ struct ConsoleView: View {
                             }
                         }
                         if session.activity.blocks { question }
+                        if session.activity.broken, !session.ended {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: "✗ \(session.activity.title)").fontWeight(.semibold).foregroundStyle(palette.removed)
+                                if !session.reason.isEmpty { Text(verbatim: session.reason).textSelection(.enabled) }
+                            }
+                        }
                         if session.activity == .working { Spinner(since: session.since, style: style, visible: visible) }
                         if !session.ended { prompt.onChange(of: draft) { reader.scrollTo(Self.bottom, anchor: .bottom) } }
                         Color.clear.frame(height: 1).id(Self.bottom)

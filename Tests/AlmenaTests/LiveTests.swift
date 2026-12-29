@@ -151,3 +151,24 @@ private final class Forgetful: AgentStoring {
     #expect(sessions.allSatisfy { !$0.ended })
     sessions.forEach { $0.stop() }
 }
+
+/// The real program without a server to talk to: it breaks without spending anything.
+@MainActor @Test(.enabled(if: live)) func liveClaudeTellsThatItsTurnBroke() async throws {
+    let real = try await agent("claude", [])
+    let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: place) }
+    let program = place.appendingPathComponent("claude")
+    try """
+        #!/bin/sh
+        export ANTHROPIC_BASE_URL=http://127.0.0.1:9 ANTHROPIC_AUTH_TOKEN=stand-in CLAUDE_CODE_MAX_RETRIES=0
+        exec "\(try #require(real.executable).path)" "$@"
+        """.write(to: program, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
+    let session = Session(Program(name: "Claude Code", executable: program), folder: folder, prompt: "hello")
+    session.launch()
+    #expect(await wait(session) { $0.activity.broken })
+    print("LIVE broke:", session.activity, session.reason)
+    session.history.forget()
+    session.stop()
+}

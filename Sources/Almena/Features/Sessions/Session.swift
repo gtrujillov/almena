@@ -59,6 +59,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     /// Before its first event, an agent may be asking whether to trust the folder. Text sent then would answer that.
     private(set) var greeted = false
     static let patience = Duration.seconds(8)
+    @ObservationIgnored private var lookout: Task<Void, Never>?
 
     var status: String {
         if let launchIssue { return launchIssue }
@@ -149,6 +150,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         if started && !ended { terminal.terminate() }
         ended = true
         unread = false
+        lookout?.cancel()
         verification.stop()
         spool?.stop()
     }
@@ -238,10 +240,28 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             requests = []
         }
         if next != .working, !next.blocks { talk.settle() }
+        if next != .working { lookout?.cancel(); lookout = nil } else if program.kind == .codex, lookout == nil { lookOut() }
         if !same { since = .now }
         let alert = next.urgency < Activity.working.urgency && !watched
         unread = alert
         onEvent?(self, alert)
+    }
+
+    /// Reads the screen while Codex works, because it does not tell when a turn breaks.
+    private func lookOut() {
+        lookout = Task { [weak self] in
+            var signs = 0
+            try? await Task.sleep(for: .seconds(2))
+            while !Task.isCancelled {
+                guard let session = self, !session.ended else { return }
+                if let event = AgentEvent.codex(screen: session.terminal.screen) {
+                    signs += 1
+                    // Twice, in case it was still drawing.
+                    if signs == 2 { session.receive(event); return }
+                } else { signs = 0 }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
     }
 
     /// The turn ended before; the news is the result of its checks.
