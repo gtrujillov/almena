@@ -5,6 +5,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ## Unreleased
 
 ### New
+- **A welcome worth seeing.** More than a hundred thousand points of light, drawn by the graphics chip of your Mac, build the story of Almena, and you learn its keys by pressing them. Move the pointer through it. Skip it with `esc`, or see it again from the Help menu. With Reduce Motion, it stays still.
+- **Safety you can check.** The welcome verifies the signature and the protection of the app on your Mac, instead of only promising it.
+- **Seven languages.** French, German, Portuguese, Japanese and Chinese join English and Spanish. Is something wrong in yours? Tell us.
 - **Limits in sight.** The sidebar shows how much of your Claude Code plan is used and when it renews, and each conversation shows how full its context is. It uses no tokens, and your own status line keeps working.
 - **Continue when the limit renews.** If you ask for it, Almena tells the agent to go on at that time. Never by itself.
 - **Copies ready to work.** A task in its own worktree takes the ignored files listed in `.worktreeinclude`, such as `.env`, and runs the command that you choose before the agent starts.

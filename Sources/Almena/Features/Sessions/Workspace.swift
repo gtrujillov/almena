@@ -4,7 +4,7 @@ import Observation
 @MainActor @Observable
 final class Workspace {
     enum Sheet: Identifiable {
-        case palette, inbox, shortcuts, welcome
+        case palette, inbox, shortcuts
         case task(TaskDraft)
         case details(Session)
         case project(URL)
@@ -15,7 +15,6 @@ final class Workspace {
             case .palette: return "palette"
             case .inbox: return "inbox"
             case .shortcuts: return "shortcuts"
-            case .welcome: return "welcome"
             case .task: return "task"
             case .details(let session): return "details/\(session.id)"
             case .project(let folder): return "project/\(folder.path)"
@@ -55,7 +54,9 @@ final class Workspace {
     @ObservationIgnored var pendingAction: (() -> Void)?
 
     var folder: URL { current?.folder ?? lastFolder }
-    var hasSheet: Bool { sheet != nil }
+    /// The welcome covers the window.
+    var touring = false
+    var hasSheet: Bool { sheet != nil || touring }
     var current: Session? { sessions.first { $0.id == selected } }
     var editing: Document? { if case .editor(let document) = sheet { return document } else { return nil } }
 

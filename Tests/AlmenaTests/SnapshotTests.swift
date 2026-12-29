@@ -187,7 +187,6 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
                 .defaultAppStorage(companions).font(style.font()))),
             ("looks", CGSize(width: 540, height: 620), AnyView(AppearanceSettings().defaultAppStorage(companions))),
             ("project", CGSize(width: 440, height: 480), AnyView(ProjectDetails(folder: project, work: work))),
-            ("welcome", CGSize(width: 540, height: 500), AnyView(WelcomeView(work: work, palette: palette) {})),
             ("settings", CGSize(width: 540, height: 540), AnyView(PreferencesView(agents: work.agents, updates: UpdateChecker())))
         ]
         for (name, size, view) in views {
@@ -219,7 +218,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
 
 /// An app may capture its own windows without screen recording permission. Drawing the view
 /// is not enough: the terminal and the toolbar are composed by the system.
-@MainActor private func save(_ window: NSWindow, to file: URL) throws {
+@MainActor func save(_ window: NSWindow, to file: URL) throws {
     typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
     let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
     let capture = unsafeBitCast(symbol, to: Capture.self)

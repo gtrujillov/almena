@@ -25,7 +25,10 @@ struct WorkspaceCommands: Commands {
             Actions(work: work, commands: [.splitRight, .splitDown, .nextPane, .previousPane, .zoomPane, .hidePane])
         }
         CommandGroup(after: .toolbar) { DisplayActions(work: work) }
-        CommandGroup(replacing: .help) { Actions(work: work, commands: [.shortcuts]) }
+        CommandGroup(replacing: .help) {
+            Actions(work: work, commands: [.shortcuts])
+            Button(L("See the welcome again")) { work.touring = true }.disabled(work.hasSheet)
+        }
     }
 }
 

@@ -31,7 +31,7 @@ private let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent(
 @Test func languageFollowsTheChoiceAndThenTheSystem() {
     let folder = sources.appendingPathComponent("Resources/Languages")
     #expect(Localizer(folder: folder, preferred: ["es-MX"], choice: nil).code == "es")
-    #expect(Localizer(folder: folder, preferred: ["ja-JP"], choice: nil).code == "en")
+    #expect(Localizer(folder: folder, preferred: ["ko-KR"], choice: nil).code == "en")
     #expect(Localizer(folder: folder, preferred: ["es-ES"], choice: "en").code == "en")
     #expect(Localizer(folder: folder, preferred: ["es-ES"], choice: "xx").code == "es")
 }
