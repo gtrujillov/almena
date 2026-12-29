@@ -221,7 +221,7 @@ extension Workspace {
         case .previousSession: cycle(-1)
         case .nextSession: cycle(1)
         case .rename: if let current { sheet = .details(current) }
-        case .find: current?.friendly = false; current?.find()
+        case .find: current?.find()
         case .splitRight: split(.horizontal)
         case .splitDown: split(.vertical)
         case .nextPane: cyclePane(1)

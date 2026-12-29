@@ -12,18 +12,25 @@ struct ConsoleView: View {
     /// Position in the previous messages while going through them with the arrows.
     @State private var recalled: Int?
     @FocusState private var writing: Bool
+    @State private var query = ""
+    @State private var found = 0
+    @FocusState private var looking: Bool
+    private var places: [Talk.Place] { session.searching ? session.talk.find(query) : [] }
+    private var place: Talk.Place? { places.indices.contains(found) ? places[found] : nil }
     private var palette: Palette { style.palette }
     private static let bottom = "bottom"
 
     var body: some View {
         VStack(spacing: 0) {
-            GeometryReader { area in ScrollViewReader { reader in
+            GeometryReader { area in ScrollViewReader { reader in VStack(spacing: 0) {
+                if session.searching { searchBar(reader) }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         LazyVStack(alignment: .leading, spacing: 18) {
                             banner
                             ForEach(session.talk.turns) { turn in
-                                TurnLog(turn: turn, last: turn.id == session.talk.turns.last?.id, session: session, work: work, style: style)
+                                TurnLog(turn: turn, last: turn.id == session.talk.turns.last?.id, session: session, work: work, style: style,
+                                        found: place?.turn == turn.id ? place : nil)
                             }
                         }
                         if session.activity.blocks { question }
@@ -48,12 +55,56 @@ struct ConsoleView: View {
                 .defaultScrollAnchor(.bottom)
                 .onChange(of: session.talk.turns.count) { reader.scrollTo(Self.bottom, anchor: .bottom) }
                 .onChange(of: session.activity) { if session.activity.blocks { reader.scrollTo(Self.bottom, anchor: .bottom) } }
-            } }
+            } } }
             StatusLine(session: session, style: style)
         }
         .font(style.font()).foregroundStyle(palette.text).tint(palette.tint).background(palette.canvas)
         .onChange(of: session.focusRequests, initial: true) { if session.active { writing = true } }
         .environment(\.openURL, OpenURLAction { url in TerminalPolicy.ask(toOpen: url.absoluteString); return .handled })
+    }
+
+    // MARK: Search
+
+    private func searchBar(_ reader: ScrollViewProxy) -> some View {
+        HStack(spacing: 10) {
+            Text(verbatim: "/").fontWeight(.bold).foregroundStyle(palette.tint).accessibilityHidden(true)
+            TextField(L("Find in this conversation"), text: $query).textFieldStyle(.plain).focused($looking)
+                .onSubmit { go(1, reader); looking = true }
+                .onKeyPress(phases: .down) { key in
+                    if key.key == .escape { close(); return .handled }
+                    if key.key == .return, key.modifiers.contains(.shift) { go(-1, reader); return .handled }
+                    return .ignored
+                }
+            if !query.isEmpty {
+                Text(places.isEmpty ? L("No results") : L("{0} of {1}", String(found + 1), String(places.count))).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Button { go(-1, reader) } label: { Image(systemName: "chevron.up") }.disabled(places.isEmpty).accessibilityLabel(L("Previous result")).help("⇧↩")
+            Button { go(1, reader) } label: { Image(systemName: "chevron.down") }.disabled(places.isEmpty).accessibilityLabel(L("Next result")).help("↩")
+            Button { close() } label: { Image(systemName: "xmark") }.accessibilityLabel(L("Close")).help("esc")
+        }
+        .buttonStyle(.plain).padding(.horizontal, 20).frame(height: 36).background(palette.sidebar)
+        .onAppear { looking = true }
+        .onChange(of: query) { found = max(0, places.count - 1); show(reader) }
+    }
+
+    private func go(_ step: Int, _ reader: ScrollViewProxy) {
+        let count = places.count
+        guard count > 0 else { return }
+        found = (found + step + count) % count
+        show(reader)
+    }
+
+    private func show(_ reader: ScrollViewProxy) {
+        guard let place else { return }
+        reader.scrollTo(place.turn, anchor: .top)
+        // The parts of a message only exist once it is on the screen.
+        if let part = place.part { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { reader.scrollTo(part, anchor: .center) } }
+    }
+
+    private func close() {
+        session.searching = false
+        query = ""
+        writing = true
     }
 
     private var banner: some View {
@@ -229,7 +280,9 @@ private struct TurnLog: View {
     let session: Session
     let work: Workspace
     let style: TerminalStyle
+    let found: Talk.Place?
     @State private var hovered = false
+    @State private var copied = false
     private var palette: Palette { style.palette }
 
     private var moment: Moment? {
@@ -243,6 +296,13 @@ private struct TurnLog: View {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text(verbatim: "❯ ").fontWeight(.bold).foregroundStyle(palette.tint)
                     Text(verbatim: turn.prompt).fontWeight(.semibold).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    if hovered, !turn.answer.isEmpty {
+                        Button(copied ? "✓ \(L("Copied"))" : L("Copy answer")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(turn.answer, forType: .string)
+                            copied = true
+                        }.buttonStyle(.plain).foregroundStyle(palette.tint).padding(.horizontal, 14)
+                    }
                     if hovered, let moment, session.activity != .working {
                         Button("↩ \(L("Go back to before"))") { work.goBack(session, to: moment) }
                             .buttonStyle(.plain).foregroundStyle(palette.tint).help(L("Leaves the files as they were before this message"))
@@ -250,12 +310,18 @@ private struct TurnLog: View {
                         Text(turn.date.formatted(date: .omitted, time: .shortened)).foregroundStyle(.tertiary)
                     }
                 }
-                .padding(.horizontal, 20).padding(.vertical, 6).background(palette.sidebar).padding(.horizontal, -20)
+                .padding(.horizontal, 20).padding(.vertical, 6)
+                .background(found.map { $0.part == nil } == true ? palette.tint.opacity(0.22) : palette.sidebar).padding(.horizontal, -20)
             }
             ForEach(turn.parts) { part in
-                switch part {
-                case .text: RichText(text: part.text, style: style)
-                case .steps(let steps): StepLog(steps: steps, style: style)
+                Group {
+                    switch part {
+                    case .text: RichText(text: part.text, style: style)
+                    case .steps(let steps): StepLog(steps: steps, style: style)
+                    }
+                }
+                .overlay(alignment: .leading) {
+                    if found?.part == part.id { Rectangle().fill(palette.tint).frame(width: 3).offset(x: -12) }
                 }
             }
             if !(last && session.activity == .working) {
@@ -263,7 +329,7 @@ private struct TurnLog: View {
                 if last { checks }
             }
         }
-        .onHover { hovered = $0 }
+        .onHover { hovered = $0; if !$0 { copied = false } }
     }
 
     private var summary: some View {

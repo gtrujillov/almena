@@ -6,6 +6,8 @@ struct TaskDraft {
     var prompt = ""
     var name = ""
     var separate = false
+    /// Leaves a separate copy ready to work: dependencies, for example.
+    var setup = ""
     var criteria: [Criterion] = []
     var pendingCriterion = ""
 

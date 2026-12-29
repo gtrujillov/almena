@@ -166,6 +166,10 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         stopped.receive(try JSONSerialization.data(withJSONObject: ["context_window": ["used_percentage": 71], "rate_limits": [
             "five_hour": ["used_percentage": 100, "resets_at": Date.now.timeIntervalSince1970 + 1_800]]]), ticket: nil)
         stopped.receive(AgentEvent(activity: .limited, reason: "You've hit your limit"), watched: true)
+        stopped.searching = true
+        var apart = draft
+        apart.separate = true
+        apart.setup = "npm install"
         let companions = UserDefaults(suiteName: "almena.snapshots.companion")!
         companions.set(Companion.skater.rawValue, forKey: Companion.key)
         let views: [(String, CGSize, AnyView)] = [
@@ -175,6 +179,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             ("inbox", CGSize(width: 780, height: 460), AnyView(InboxView(work: work, style: style))),
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
             ("task", CGSize(width: 660, height: 520), AnyView(TaskComposer(work: work, draft: draft, style: style))),
+            ("apart", CGSize(width: 660, height: 600), AnyView(TaskComposer(work: work, draft: apart, style: style))),
             ("moments", CGSize(width: 360, height: 220), AnyView(MomentList(history: work.sessions[0].history, chosen: .constant(work.sessions[0].history.moments[1])) {})),
             ("report", CGSize(width: 640, height: 460), AnyView(ReportView(session: work.sessions[0], work: work, style: style))),
             ("shortcuts", CGSize(width: 700, height: 590), AnyView(ShortcutSheet())),

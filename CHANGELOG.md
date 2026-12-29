@@ -7,6 +7,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ### New
 - **Limits in sight.** The sidebar shows how much of your Claude Code plan is used and when it renews, and each conversation shows how full its context is. It uses no tokens, and your own status line keeps working.
 - **Continue when the limit renews.** If you ask for it, Almena tells the agent to go on at that time. Never by itself.
+- **Copies ready to work.** A task in its own worktree takes the ignored files listed in `.worktreeinclude`, such as `.env`, and runs the command that you choose before the agent starts.
+- `⌘F` finds text in the readable terminal, with what the agent said, ran and changed.
+- Copy a whole answer as the agent wrote it, without extra spaces.
 
 ## 0.4.0 · 2026-12-29
 

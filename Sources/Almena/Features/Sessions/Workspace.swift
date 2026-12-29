@@ -368,12 +368,36 @@ final class Workspace {
     func start(_ draft: TaskDraft) async throws {
         let text = draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = draft.title
-        let worktree = draft.separate ? try await git.addWorktree(for: draft.folder, name: title) : nil
+        let worktree = draft.separate ? try await prepare(draft) : nil
         let criteria = draft.agreed
         remember(criteria, for: draft.folder)
         add(draft.program, in: worktree?.folder ?? draft.folder, name: title,
             prompt: Agreement.request(text, criteria: criteria), worktree: worktree, criteria: criteria)
     }
+
+    /// A new copy only has what Git keeps. This adds the files the project asks for and runs its command.
+    private func prepare(_ draft: TaskDraft) async throws -> Worktree {
+        let command = draft.setup.trimmingCharacters(in: .whitespacesAndNewlines)
+        var all = rememberedSetups
+        all[draft.folder.path] = command.isEmpty ? nil : command
+        defaults.set(all, forKey: "setups")
+        let worktree = try await git.addWorktree(for: draft.folder, name: draft.title)
+        do {
+            try await git.copy(await git.included(in: worktree.repository), from: worktree.repository, to: worktree.folder)
+            if !command.isEmpty {
+                let result = await CheckRunner().run(command, in: worktree.folder, environment: await ShellEnvironment.shared.forChecks())
+                try Task.checkCancellation()
+                if !result.passed { throw Git.Failure(message: L("“{0}” failed, so the task has not started.", command) + "\n" + String(result.output.suffix(400))) }
+            }
+            try Task.checkCancellation()
+            return worktree
+        } catch {
+            await git.discard(worktree)
+            throw error
+        }
+    }
+
+    private var rememberedSetups: [String: String] { defaults.dictionary(forKey: "setups") as? [String: String] ?? [:] }
 
     func compose(prompt: Prompt? = nil, in directory: URL? = nil) {
         guard let program = agents.agents.first(where: { $0.id == defaults.string(forKey: "lastAgent") }) ?? agents.agents.first else {
@@ -387,6 +411,7 @@ final class Workspace {
             catch { self.error = error.localizedDescription; return }
         }
         library.load(for: base)
+        draft.setup = rememberedSetups[base.path] ?? ""
         draft.criteria = (rememberedChecks[base.path] ?? []).map { Criterion($0, runs: true) }
         sheet = .task(draft)
     }

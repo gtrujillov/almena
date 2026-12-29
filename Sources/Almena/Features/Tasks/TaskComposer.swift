@@ -7,6 +7,8 @@ struct TaskComposer: View {
     @State private var working = false
     @State private var issue: String?
     @State private var repository = false
+    @State private var included: [String] = []
+    @State private var job: Task<Void, Never>?
     @FocusState private var writing: Bool
 
     private func launch() {
@@ -14,11 +16,11 @@ struct TaskComposer: View {
         working = true
         issue = nil
         work.remember(agent: draft.program)
-        Task {
+        job = Task {
             do {
                 try await work.start(draft)
                 work.sheet = nil
-            } catch { issue = error.localizedDescription }
+            } catch is CancellationError {} catch { issue = error.localizedDescription }
             working = false
         }
     }
@@ -64,6 +66,16 @@ struct TaskComposer: View {
                     Text(repository ? L("Creates a branch and a Git worktree, so several agents do not step on each other.")
                                     : L("Available in Git repositories."))
                 }.disabled(!repository)
+                if draft.separate {
+                    VStack(alignment: .leading, spacing: 5) {
+                        TextField(L("Command that prepares it, such as npm install"), text: $draft.setup)
+                            .textFieldStyle(.roundedBorder).font(.system(.body, design: .monospaced))
+                            .accessibilityLabel(L("Command that prepares it, such as npm install"))
+                        Text(included.isEmpty ? L("To take files that Git ignores, such as .env, list them in a .worktreeinclude file.")
+                                              : L("It also takes: {0}", included.prefix(4).joined(separator: ", ") + (included.count > 4 ? "…" : "")))
+                            .font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                    }.padding(.leading, 20)
+                }
                 if let issue {
                     Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(style.palette.removed)
                         .fixedSize(horizontal: false, vertical: true)
@@ -76,7 +88,7 @@ struct TaskComposer: View {
                     Button(action: launch) {
                         HStack(spacing: 6) {
                             if working { ProgressView().controlSize(.small) }
-                            Text(L("Start"))
+                            Text(working && draft.separate ? L("Preparing…") : L("Start"))
                             Text("⌘↩").opacity(0.7)
                         }
                     }
@@ -86,6 +98,12 @@ struct TaskComposer: View {
             }.padding(18)
         }
         .onAppear { writing = true }
-        .task { repository = await Git().root(of: draft.folder) != nil }
+        .task {
+            let root = await Git().root(of: draft.folder)
+            repository = root != nil
+            if let root { included = await Git().included(in: root) }
+        }
+        // Closing the sheet stops the preparation.
+        .onDisappear { job?.cancel() }
     }
 }

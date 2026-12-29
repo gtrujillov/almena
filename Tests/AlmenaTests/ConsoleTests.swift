@@ -139,3 +139,18 @@ private func data(_ name: String, _ more: [String: Any] = [:]) throws -> Data {
     #expect(abs(hypot(knee.x, knee.y) - 0.24) < 0.0001)
     #expect(Companion.allCases.allSatisfy { $0.length > 0 && !$0.name.isEmpty })
 }
+
+@MainActor @Test func theConversationCanBeSearched() throws {
+    let talk = Talk(folder: URL(fileURLWithPath: "/tmp"))
+    func tell(_ name: String, _ more: [String: Any]) throws {
+        talk.receive(try JSONSerialization.data(withJSONObject: more.merging(["hook_event_name": name]) { old, _ in old }))
+    }
+    try tell("UserPromptSubmit", ["prompt_id": "1", "prompt": "Añade el botón"])
+    try tell("PreToolUse", ["tool_use_id": "t", "tool_name": "Bash", "tool_input": ["command": "npm test"]])
+    try tell("MessageDisplay", ["prompt_id": "1", "message_id": "m", "index": 0, "delta": "The Button is ready"])
+    let turn = try #require(talk.turns.first)
+    #expect(talk.find("BOTON") == [Talk.Place(turn: turn.id)])
+    #expect(talk.find("npm") == [Talk.Place(turn: turn.id, part: "t")])
+    #expect(talk.find("button ").map(\.part) == ["m"] && talk.find(" ").isEmpty && talk.find("zzz").isEmpty)
+    #expect(turn.answer == "The Button is ready")
+}

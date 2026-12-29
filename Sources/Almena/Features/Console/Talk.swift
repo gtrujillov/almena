@@ -55,6 +55,8 @@ struct Turn: Identifiable, Equatable {
     var date = Date.now
     var parts: [Part] = []
 
+    /// What the agent said, as it wrote it.
+    var answer: String { parts.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n\n") }
     var steps: [Step] { parts.flatMap { part in if case .steps(let steps) = part { return steps } else { return [] } } }
     var edited: [String] {
         var seen = Set<String>()
@@ -97,6 +99,24 @@ final class Talk {
             let last = text("last_assistant_message")
             if let turn = turns.last, !last.isEmpty, !turn.parts.contains(where: { !$0.text.isEmpty }) { write(last, at: 0, of: Self.summary, in: turn.key) }
         default: break
+        }
+    }
+
+    struct Place: Equatable {
+        let turn: UUID
+        /// Nil if it is in the message of the user.
+        var part: String?
+    }
+
+    func find(_ query: String) -> [Place] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        func has(_ text: String) -> Bool { text.localizedStandardContains(query) }
+        return turns.flatMap { turn in
+            (has(turn.prompt) ? [Place(turn: turn.id)] : []) + turn.parts.filter { part in
+                guard case .steps(let steps) = part else { return has(part.text) }
+                return steps.contains { has($0.detail) || has($0.output) || $0.changes.contains { has($0.text) } }
+            }.map { Place(turn: turn.id, part: $0.id) }
         }
     }
 

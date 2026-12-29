@@ -175,7 +175,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         if window.firstResponder !== terminal { window.makeFirstResponder(terminal) }
     }
 
+    /// Shows the search of the readable console.
+    var searching = false
+
     func find() {
+        if friendly { searching = true; return }
         let item = NSMenuItem()
         item.tag = NSTextFinder.Action.showFindInterface.rawValue
         terminal.performTextFinderAction(item)

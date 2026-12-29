@@ -232,3 +232,29 @@ private let place = URL(fileURLWithPath: "/tmp")
     #expect(ProjectLook.emoji(in: "👩‍💻") == "👩‍💻" && ProjectLook.emoji(in: "🇪🇸") == "🇪🇸" && ProjectLook.emoji(in: "❤️") == "❤️")
     #expect(ProjectLook.emoji(in: "a1#") == "")
 }
+
+@MainActor @Test func aTaskStartsOnlyInAPreparedCopy() async throws {
+    let base = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    let root = base.appendingPathComponent("repo"), git = Git()
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: base) }
+    try await git.run(["init", "-q"], in: root)
+    try await git.run(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "start", "--allow-empty"], in: root)
+    ShellEnvironment.shared.load()
+    let work = workspace()
+    var draft = TaskDraft(program: agent, folder: root, prompt: "do it", separate: true, setup: "echo broken; exit 3")
+    do {
+        try await work.start(draft)
+        Issue.record("It started without being ready")
+    } catch { #expect(error.localizedDescription.contains("broken")) }
+    let copies = base.appendingPathComponent("repo-worktrees")
+    let left = try FileManager.default.contentsOfDirectory(atPath: copies.path)
+    #expect(work.sessions.isEmpty && left.isEmpty)
+
+    draft.setup = "echo ready > made.txt"
+    try await work.start(draft)
+    let session = try #require(work.sessions.first)
+    #expect(FileManager.default.fileExists(atPath: session.folder.appendingPathComponent("made.txt").path))
+    #expect(session.worktree?.branch == "almena/do-it" && work.project(session) == session.worktree?.repository)
+    session.stop()
+}
