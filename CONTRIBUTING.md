@@ -42,7 +42,7 @@ ALMENA_SNAPSHOTS=docs/assets swift test --filter snapshots   # documentation ima
 | `hotfix/0.3.1` | `main` | `main` | An urgent bug in a published version |
 
 - Nothing goes straight into `main` or `develop`. Every change has a pull request.
-- Use **Squash and merge** into `develop`, so each change is one line of the history. Use **Create a merge commit** into `main`, and when `main` goes back into `develop`.
+- Use **Squash and merge** into `develop`, so each change is one line of the history. If a branch already gathers several finished changes, use **Create a merge commit** to keep them. Also use it into `main`, and when `main` goes back into `develop`.
 - Titles say the kind of change and the area: `feat(review): …`, `fix(tasks): …`, `docs: …`, `chore: …`, `release: 0.4.0`.
 
 ## Changelog
