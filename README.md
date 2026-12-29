@@ -4,9 +4,11 @@
 
 # Almena
 
-**Your agents work. You decide.**
+**Your agent says it’s done. Almena checks.**
 
-A native Mac terminal that shows which coding agent needs you, why, and lets you answer without leaving the keyboard.
+The Mac terminal for working with coding agents. See what they do, prove what they did and know when they need you.
+
+[**Try the demo on the website**](https://gtrujillov.github.io/almena/)
 
 [**Download for Mac**](https://github.com/gtrujillov/almena/releases/latest) · [Español](README.es.md) · [Report a problem](https://github.com/gtrujillov/almena/issues/new/choose)
 
@@ -23,13 +25,16 @@ Free beta · macOS 14 or later · Apple silicon and Intel · English and Spanish
 
 ## Why
 
-Running several agents is easy. Knowing which one has been stuck for ten minutes on a permission is not. Almena puts the whole loop in one place:
+An agent that says “done” has not proven anything. And with several at once, one can be stuck for ten minutes on a permission. Almena puts the whole loop in one place:
 
 1. **Agree.** Press `⌘N`, write the task and, if you like, what done means: a command such as `npm test`, or a sentence. The agent can work in its own Git worktree.
 2. **Notice.** The light turns on when someone needs you. Permissions and questions go first.
 3. **Answer.** Press `⌘J` to jump there, or reply from the inbox with `⌘I`.
 4. **Prove.** When the agent finishes, Almena runs the commands itself and tells you the result. If one line of code changes, the result is outdated.
-5. **Review.** Press `⌘R`, click a line, leave a comment and send them all back to the agent.
+5. **Review.** Press `⌘R`. First you see what can hurt: removed tests, possible keys, dependencies. Click a line, leave a comment and send them all back to the agent.
+6. **Show it.** Press `⇧⌘C` for a report with what passed, what failed and what nobody checked. Paste it in your pull request.
+
+Did it take a wrong turn? `⌘Y` leaves the files as they were before any message.
 
 <div align="center"><img src="docs/assets/inbox-en-dark.png" width="720" alt="Inbox with an agent that asks for permission"></div>
 
@@ -48,7 +53,7 @@ Each release includes a SHA-256 file to check the download.
 | Codex | Yes | Permissions, questions and end of turn | Choose from its list |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code and any other program | Insert the prompt with one click | When it sends a notification or rings the bell | — |
 
-**The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: press `⌘E` to change, or make it the default in Settings. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
+**The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: press `⌘E` to change, or make it the default in Settings. You can also choose who keeps you company while it works, from discreet dots to a kickflip. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
 
 Agents use your own account and configuration. Almena passes its settings when it starts each one and never edits your files.
 

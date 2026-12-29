@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Almena · Your agents work. You decide.</title>
-<meta name="description" content="A native Mac terminal that shows which coding agent needs you, and why. Free beta.">
+<title>Almena · The Mac terminal that checks your agents</title>
+<meta name="description" content="Your coding agent says it is done. Almena runs the checks you agreed on, shows what changed and tells you when you are needed. Free beta for Mac.">
 <meta name="theme-color" content="#080b12">
 <link rel="canonical" href="https://gtrujillov.github.io/almena/">
-<meta property="og:title" content="Almena · Your agents work. You decide.">
-<meta property="og:description" content="A native Mac terminal that shows which coding agent needs you, and why.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gtrujillov.github.io/almena/">
+<meta property="og:title" content="Your agent says it is done. Almena checks.">
+<meta property="og:description" content="The Mac terminal for working with coding agents. Free beta.">
 <meta property="og:image" content="https://gtrujillov.github.io/almena/assets/workspace-en-dark.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.png">
@@ -18,19 +20,41 @@
 <body>
 <nav aria-label="Almena"><div>
 <a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
-<a class="wide" href="#inbox"><span class="en" lang="en">Inbox</span><span class="es" lang="es">Bandeja</span></a><a class="wide" href="#review"><span class="en" lang="en">Review</span><span class="es" lang="es">Revisión</span></a><a class="wide" href="#keyboard"><span class="en" lang="en">Keyboard</span><span class="es" lang="es">Teclado</span></a>
+<a class="wide" href="#terminal"><span class="en" lang="en">Terminal</span><span class="es" lang="es">Terminal</span></a><a class="wide" href="#review"><span class="en" lang="en">Review</span><span class="es" lang="es">Revisión</span></a><a class="wide" href="#questions"><span class="en" lang="en">Questions</span><span class="es" lang="es">Preguntas</span></a>
 <button id="lang" type="button" lang="es">Español</button>
 <a class="pill small" href="#download"><span class="en" lang="en">Download</span><span class="es" lang="es">Descargar</span></a>
 </div></nav>
 
 <main id="top">
 <header class="hero">
-<div class="beacon"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg></div>
-<h1><span class="en" lang="en">Your agents work.<br>You decide.</span><span class="es" lang="es">Tus agentes trabajan.<br>Tú decides.</span></h1>
-<p class="lead"><span class="en" lang="en">The Mac terminal that lights up when a coding agent needs you.</span><span class="es" lang="es">La terminal para Mac que se enciende cuando un agente te necesita.</span></p>
+<h1><span class="en" lang="en">Your agent says it’s done.<br>Almena checks.</span><span class="es" lang="es">Tu agente dice que ha terminado.<br>Almena lo comprueba.</span></h1>
+<p class="lead"><span class="en" lang="en">The Mac terminal for working with coding agents. See what they do, prove what they did and know when they need you.</span><span class="es" lang="es">La terminal para Mac pensada para trabajar con agentes. Mira qué hacen, comprueba lo que han hecho y entérate cuando te necesiten.</span></p>
 <p class="actions"><a class="pill" href="#download"><span class="en" lang="en">Download the free beta</span><span class="es" lang="es">Descargar la beta gratuita</span></a><a class="more" href="https://github.com/gtrujillov/almena"><span class="en" lang="en">View on GitHub</span><span class="es" lang="es">Ver en GitHub</span></a></p>
-<div class="stage"><img class="en " src="assets/workspace-en-dark.png" width="2480" height="1560" alt="Almena: two agents waiting on the left, a terminal in the center and the changes on the right"><img class="es " src="assets/workspace-es-dark.png" width="2480" height="1560" alt="Almena: dos agentes en espera a la izquierda, una terminal en el centro y los cambios a la derecha"></div>
+<div class="demo" role="group" aria-label="Demo">
+<div class="log" id="log"><p class="order"><b>❯</b> <span class="en" lang="en">Add a discount to the cart</span><span class="es" lang="es">Añade un descuento al carrito</span></p>
+<p><i class="ok">✓</i> <span class="edit"><span class="en" lang="en">edit</span><span class="es" lang="es">editar</span></span> Cart.swift <i class="ok">+3</i> <i class="bad">−1</i></p>
+<p><span class="en" lang="en">Done. Everything works.</span><span class="es" lang="es">Hecho. Todo funciona.</span></p></div>
+<div class="proof"><p class="agreed"><span class="en" lang="en">Done when…</span><span class="es" lang="es">Listo cuando…</span><output id="score"></output></p>
+<ul id="checks"><li><i>○</i> npm test</li><li><i>○</i> npm run lint</li><li><i>○</i> <span class="en" lang="en">The total never goes below zero</span><span class="es" lang="es">El total nunca baja de cero</span></li></ul>
+<button class="act" id="act" type="button"><span class="en" lang="en">Check it</span><span class="es" lang="es">Compruébalo</span></button></div>
+</div>
+<p class="live" id="told" aria-live="polite"></p>
 </header>
+
+<section class="night first-look" id="terminal">
+<div class="center reveal"><h2><span class="en" lang="en">Still a terminal.<br>Finally readable.</span><span class="es" lang="es">Sigue siendo una terminal.<br>Por fin se lee.</span></h2>
+<p class="lead"><span class="en" lang="en">Your typeface, your prompt and your keys. Claude Code’s work becomes a clear log, with every change as a diff.</span><span class="es" lang="es">Tu tipografía, tu prompt y tus teclas. El trabajo de Claude Code se convierte en un registro claro, con cada cambio como un diff.</span></p></div>
+<div class="stage reveal"><img class="en" src="assets/workspace-en-dark.png" width="2480" height="1560" alt="Almena: two agents waiting on the left, the log of the work in the center and the review on the right" loading="lazy"><img class="es" src="assets/workspace-es-dark.png" width="2480" height="1560" alt="Almena: dos agentes en espera a la izquierda, el registro del trabajo en el centro y la revisión a la derecha" loading="lazy"></div>
+<ul class="strip reveal"><li><kbd>y</kbd><span class="en" lang="en">Allow once</span><span class="es" lang="es">Permitir una vez</span></li><li><kbd>n</kbd><span class="en" lang="en">Deny</span><span class="es" lang="es">Denegar</span></li><li><kbd>↑</kbd><span class="en" lang="en">Previous order</span><span class="es" lang="es">Orden anterior</span></li><li><kbd>⌃C</kbd><span class="en" lang="en">Stop</span><span class="es" lang="es">Parar</span></li><li><kbd>⌘E</kbd><span class="en" lang="en">The original view</span><span class="es" lang="es">La vista original</span></li></ul>
+<p class="fine center"><span class="en" lang="en">The readable log is for Claude Code. Codex and the others keep their own view.</span><span class="es" lang="es">El registro legible es para Claude Code. Codex y los demás conservan su propia vista.</span></p>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy reveal"><h2><span class="en" lang="en">Agree first.<br>Argue less.</span><span class="es" lang="es">Acordad antes.<br>Discutid menos.</span></h2>
+<p><span class="en" lang="en">Say what done means when you hand over the task: a command or a plain sentence. Three at most. It is an agreement, not a document.</span><span class="es" lang="es">Di qué significa terminado al encargar la tarea: un comando o una frase normal. Tres como mucho. Es un acuerdo, no un documento.</span></p>
+<p><span class="en" lang="en">The agent can work in its own Git worktree, away from your files. Almena never commits, merges or pushes for you.</span><span class="es" lang="es">El agente puede trabajar en su propio worktree de Git, lejos de tus archivos. Almena nunca hace commit, merge ni push por ti.</span></p></div>
+<div class="picture reveal"><img class="en" src="assets/task-en-dark.png" width="1320" height="1040" alt="New task with the agent, what done means and the separate copy option" loading="lazy"><img class="es" src="assets/task-es-dark.png" width="1320" height="1040" alt="Nueva tarea con el agente, qué significa terminado y la opción de copia aparte" loading="lazy"></div></div>
+</section>
 
 <section class="try" aria-labelledby="try">
 <h2 id="try"><span class="en" lang="en">Four agents. One is stuck.<br>Which one?</span><span class="es" lang="es">Cuatro agentes. Uno está parado.<br>¿Cuál?</span></h2>
@@ -40,58 +64,64 @@
 <p class="live" id="live" aria-live="polite"></p>
 </section>
 
-<section class="day" id="inbox">
-<div class="split"><div class="copy reveal"><h2><span class="en" lang="en">Know who. Know why.</span><span class="es" lang="es">Sabes quién. Sabes por qué.</span></h2>
-<p><span class="en" lang="en">“Something happened” is not enough. The inbox shows the exact command that needs permission, the question or the result, and how long it has been waiting.</span><span class="es" lang="es">«Ha pasado algo» no basta. La bandeja muestra el comando exacto que pide permiso, la pregunta o el resultado, y cuánto tiempo lleva esperando.</span></p>
-<p><span class="en" lang="en">Whoever is blocked goes first. Reply to the others without opening them.</span><span class="es" lang="es">Quien está bloqueado va primero. A los demás les respondes sin abrirlos.</span></p></div>
-<div class="picture reveal"><img class="en " src="assets/inbox-en-dark.png" width="1560" height="920" alt="Inbox with a permission request at the top" loading="lazy"><img class="es " src="assets/inbox-es-dark.png" width="1560" height="920" alt="Bandeja con una petición de permiso en primer lugar" loading="lazy"></div></div>
-</section>
-
-<section class="day alt">
-<div class="split flip"><div class="copy reveal"><h2><span class="en" lang="en">Hand it over.<br>Keep your branch clean.</span><span class="es" lang="es">Encárgalo.<br>Tu rama sigue limpia.</span></h2>
-<p><span class="en" lang="en">Write the task, choose the agent and press Start. Turn on a separate copy and it works in its own Git worktree, away from yours.</span><span class="es" lang="es">Escribe la tarea, elige el agente y pulsa Empezar. Activa la copia aparte y trabajará en su propio worktree de Git, lejos del tuyo.</span></p>
-<p><span class="en" lang="en">Almena never commits, merges or pushes for you.</span><span class="es" lang="es">Almena nunca hace commit, merge ni push por ti.</span></p></div>
-<div class="picture reveal"><img class="en " src="assets/task-en-dark.png" width="1320" height="880" alt="New task with the agent and the separate copy option" loading="lazy"><img class="es " src="assets/task-es-dark.png" width="1320" height="880" alt="Nueva tarea con el agente y la opción de copia aparte" loading="lazy"></div></div>
-</section>
-
 <section class="night" id="review">
-<div class="center reveal"><h2><span class="en" lang="en">Review is a conversation.</span><span class="es" lang="es">Revisar es conversar.</span></h2>
-<p class="lead"><span class="en" lang="en">Click a line. Say what you would change. Send every comment back at once.</span><span class="es" lang="es">Haz clic en una línea. Di qué cambiarías. Envía todos los comentarios a la vez.</span></p></div>
-<figure class="diff reveal" aria-label="Example · Ejemplo"><div class="file">Cart.swift <i>+2</i> <s>−1</s></div>
-<pre><span>  func total() -&gt; Decimal {</span><span class="del">−     items.reduce(0) { $0 + $1.price }</span><span class="add">+     let sum = items.reduce(0) { $0 + $1.price }</span><span class="add hot">+     return sum - discount</span></pre>
-<blockquote><span class="en" lang="en">This can go below zero. Limit it and add a test.</span><span class="es" lang="es">Esto puede quedar por debajo de cero. Limítalo y añade una prueba.</span></blockquote>
+<div class="center reveal"><h2><span class="en" lang="en">Look first at<br>what can hurt.</span><span class="es" lang="es">Mira primero<br>lo que puede doler.</span></h2>
+<p class="lead"><span class="en" lang="en">A removed test. A key in the code. A new dependency. Almena puts them on top and says why.</span><span class="es" lang="es">Una prueba borrada. Una clave en el código. Una dependencia nueva. Almena lo pone arriba y te dice por qué.</span></p></div>
+<figure class="diff reveal" aria-label="Example · Ejemplo"><div class="file"><span>CartTests.swift</span><em><span class="en" lang="en">Removes or skips tests</span><span class="es" lang="es">Quita o salta pruebas</span></em><s>−1</s></div>
+<pre><span>  @Test func total() {</span><span>      #expect(cart.total() == 30)</span><span class="del hot">−     #expect(Cart().total() == 0)</span></pre>
+<blockquote><span class="en" lang="en">Why did this test go? Put it back.</span><span class="es" lang="es">¿Por qué ya no está esta prueba? Vuelve a ponerla.</span></blockquote>
 <pre><span>  }</span></pre>
 <figcaption><span class="en" lang="en">Send 1 to the agent</span><span class="es" lang="es">Enviar 1 al agente</span></figcaption></figure>
 </section>
 
-<section class="night" id="keyboard">
-<div class="center reveal"><h2><span class="en" lang="en">Your hands stay put.</span><span class="es" lang="es">Tus manos no se mueven.</span></h2>
-<p class="lead"><span class="en" lang="en">Every action has a shortcut, and you can change every one.</span><span class="es" lang="es">Cada acción tiene un atajo, y puedes cambiarlos todos.</span></p></div>
-<div class="board"><ul class="keys reveal"><li><kbd class="">⌘N</kbd><span class="en" lang="en">New task</span><span class="es" lang="es">Nueva tarea</span></li><li><kbd class="">⌘J</kbd><span class="en" lang="en">Who needs you</span><span class="es" lang="es">Quien te necesita</span></li><li><kbd class="">⌘I</kbd><span class="en" lang="en">Inbox</span><span class="es" lang="es">Bandeja</span></li><li><kbd class="">⌘R</kbd><span class="en" lang="en">Review changes</span><span class="es" lang="es">Revisar cambios</span></li><li><kbd class="">⌘D</kbd><span class="en" lang="en">Split the window</span><span class="es" lang="es">Dividir la ventana</span></li><li><kbd class="">⌘K</kbd><span class="en" lang="en">Everything else</span><span class="es" lang="es">Todo lo demás</span></li></ul>
-<div class="picture reveal"><img class="en " src="assets/palette-en-dark.png" width="1200" height="920" alt="Search with sessions, agents and actions" loading="lazy"><img class="es " src="assets/palette-es-dark.png" width="1200" height="920" alt="Buscador con sesiones, agentes y acciones" loading="lazy"></div></div>
+<section class="day alt">
+<div class="split flip"><div class="copy reveal"><h2><span class="en" lang="en">Every message<br>is a way back.</span><span class="es" lang="es">Cada mensaje<br>es un camino de vuelta.</span></h2>
+<p><span class="en" lang="en">Did it take a wrong turn? Choose the message and your files return to how they were before it. Your commits stay where they are.</span><span class="es" lang="es">¿Se ha torcido? Elige el mensaje y tus archivos vuelven a estar como antes. Tus commits se quedan donde están.</span></p>
+<p><span class="en" lang="en">And if you regret it, you can also undo going back.</span><span class="es" lang="es">Y si te arrepientes, volver atrás también se deshace.</span></p></div>
+<ol class="moments reveal"><li><span><span class="en" lang="en">Write the tests</span><span class="es" lang="es">Escribe las pruebas</span></span><time>17:14</time></li><li class="now"><span><span class="en" lang="en">Rewrite the whole cart</span><span class="es" lang="es">Reescribe todo el carrito</span></span><b><span class="en" lang="en">Go back to before</span><span class="es" lang="es">Volver a antes</span></b></li><li><span><span class="en" lang="en">Add a discount to the cart</span><span class="es" lang="es">Añade un descuento al carrito</span></span><time>16:58</time></li></ol></div>
 </section>
 
-<section class="day facts">
+<section class="day">
+<div class="split"><div class="copy reveal"><h2><span class="en" lang="en">Proof your team<br>can read.</span><span class="es" lang="es">Una prueba que<br>tu equipo entiende.</span></h2>
+<p><span class="en" lang="en">One shortcut writes the report for your pull request: what passed, what failed and what nobody checked. With the exact commit.</span><span class="es" lang="es">Un atajo escribe el informe para tu pull request: qué ha pasado, qué ha fallado y qué no ha comprobado nadie. Con el commit exacto.</span></p>
+<p><span class="en" lang="en">You edit it and you paste it. Almena does not send it anywhere.</span><span class="es" lang="es">Tú lo corriges y tú lo pegas. Almena no lo envía a ningún sitio.</span></p></div>
+<div class="report reveal"><h3><span class="en" lang="en">Checks</span><span class="es" lang="es">Comprobaciones</span></h3><p><b><span class="en" lang="en">2 of 3 checks</span><span class="es" lang="es">2 de 3 comprobaciones</span></b> · Commit <code>51ec677</code></p>
+<h4><span class="en" lang="en">Passed when run</span><span class="es" lang="es">Superadas al ejecutarlas</span></h4><ul><li><code>npm test</code> · 12 s</li><li><code>npm run lint</code> · 2 s</li></ul>
+<h4><span class="en" lang="en">Not checked</span><span class="es" lang="es">Sin comprobar</span></h4><ul><li><span class="en" lang="en">The total never goes below zero</span><span class="es" lang="es">El total nunca baja de cero</span></li></ul></div></div>
+</section>
+
+<section class="day alt facts">
 <h2 class="reveal"><span class="en" lang="en">Made for the Mac.<br>And for your trust.</span><span class="es" lang="es">Hecha para el Mac.<br>Y para que te fíes.</span></h2>
 <dl>
 <div class="reveal"><dt><span class="en" lang="en">Native</span><span class="es" lang="es">Nativa</span></dt><dd><span class="en" lang="en">Built with Swift, for Apple silicon and Intel. The download is about 5 MB.</span><span class="es" lang="es">Hecha con Swift, para Apple silicon e Intel. La descarga ocupa unos 5 MB.</span></dd></div>
 <div class="reveal"><dt><span class="en" lang="en">Private</span><span class="es" lang="es">Privada</span></dt><dd><span class="en" lang="en">No account and no analytics. It only asks GitHub for new versions, and you can turn that off.</span><span class="es" lang="es">Sin cuenta y sin analíticas. Solo pregunta a GitHub si hay versiones nuevas, y puedes desactivarlo.</span></dd></div>
 <div class="reveal"><dt><span class="en" lang="en">Your agents</span><span class="es" lang="es">Tus agentes</span></dt><dd><span class="en" lang="en">Detailed notices from Claude Code and Codex. Gemini CLI, OpenCode, Copilot and any other command line agent also run.</span><span class="es" lang="es">Avisos detallados de Claude Code y Codex. También funcionan Gemini CLI, OpenCode, Copilot y cualquier otro agente de línea de comandos.</span></dd></div>
-<div class="reveal"><dt><span class="en" lang="en">Your language</span><span class="es" lang="es">Tu idioma</span></dt><dd><span class="en" lang="en">English and Spanish, with room for more.</span><span class="es" lang="es">Español e inglés, con sitio para más.</span></dd></div>
+<div class="reveal"><dt><span class="en" lang="en">Your keyboard</span><span class="es" lang="es">Tu teclado</span></dt><dd><span class="en" lang="en">Every action has a shortcut, and you can change them all. In English and Spanish.</span><span class="es" lang="es">Cada acción tiene un atajo, y puedes cambiarlos todos. En español y en inglés.</span></dd></div>
 </dl>
+</section>
+
+<section class="night questions" id="questions">
+<h2><span class="en" lang="en">Fair questions.</span><span class="es" lang="es">Preguntas razonables.</span></h2>
+<div>
+<details><summary><span class="en" lang="en">Does it spend more tokens?</span><span class="es" lang="es">¿Gasta más tokens?</span></summary><p><span class="en" lang="en">Almena never calls a model on its own. What you write in “Done when” travels with your request, and a failed check is sent only if you press the button.</span><span class="es" lang="es">Almena nunca llama a un modelo por su cuenta. Lo que escribes en «Listo cuando» viaja con tu petición, y un fallo solo se envía si pulsas el botón.</span></p></details>
+<details><summary><span class="en" lang="en">Do I have to leave Claude Code or Codex?</span><span class="es" lang="es">¿Tengo que dejar Claude Code o Codex?</span></summary><p><span class="en" lang="en">No. Almena opens the one you already have, with your account and your settings, and does not edit them.</span><span class="es" lang="es">No. Almena abre el que ya tienes, con tu cuenta y tu configuración, y no la modifica.</span></p></details>
+<details><summary><span class="en" lang="en">If the checks pass, is the code right?</span><span class="es" lang="es">Si pasan las comprobaciones, ¿el código está bien?</span></summary><p><span class="en" lang="en">Not necessarily. It means that those checks passed with that exact code. That is why you will read “2 of 3 checks” and never “correct”.</span><span class="es" lang="es">No necesariamente. Significa que esas comprobaciones han pasado con ese código exacto. Por eso leerás «2 de 3 comprobaciones» y nunca «correcto».</span></p></details>
+<details><summary><span class="en" lang="en">Where does my code go?</span><span class="es" lang="es">¿Adónde va mi código?</span></summary><p><span class="en" lang="en">Almena does not send it anywhere. Your agent still talks to its own provider, as it does in any terminal.</span><span class="es" lang="es">Almena no lo envía a ningún sitio. Tu agente sigue hablando con su proveedor, como en cualquier terminal.</span></p></details>
+<details><summary><span class="en" lang="en">Who is it not for?</span><span class="es" lang="es">¿Para quién no es?</span></summary><p><span class="en" lang="en">If you do not work with agents, a good classic terminal will serve you better.</span><span class="es" lang="es">Si no trabajas con agentes, te servirá más una buena terminal clásica.</span></p></details>
+</div>
 </section>
 
 <section class="get" id="download">
 <div class="beacon still"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg></div>
-<h2><span class="en" lang="en">Turn on the light.</span><span class="es" lang="es">Enciende la luz.</span></h2>
+<h2><span class="en" lang="en">Your agents work.<br>You decide.</span><span class="es" lang="es">Tus agentes trabajan.<br>Tú decides.</span></h2>
 <p class="actions"><a class="pill" href="https://github.com/gtrujillov/almena/releases/latest"><span class="en" lang="en">Download for Mac</span><span class="es" lang="es">Descargar para Mac</span></a></p>
 <p class="fine"><span class="en" lang="en">Free beta · macOS 14 or later</span><span class="es" lang="es">Beta gratuita · macOS 14 o posterior</span></p>
 <div class="first"><h3><span class="en" lang="en">The first time you open it</span><span class="es" lang="es">La primera vez que la abras</span></h3>
 <p><span class="en" lang="en">The beta is not notarized by Apple yet, so macOS will block it once. Go to System Settings → Privacy &amp; Security and click Open Anyway.</span><span class="es" lang="es">La beta aún no está notarizada por Apple, así que macOS la bloqueará una vez. Ve a Ajustes del Sistema → Privacidad y seguridad y pulsa Abrir igualmente.</span></p></div>
 </section>
 </main>
-<footer><p><span class="en" lang="en">The images show a demo project with sample sessions.</span><span class="es" lang="es">Las imágenes muestran un proyecto de demostración con sesiones de ejemplo.</span></p>
-<p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/issues/new/choose"><span class="en" lang="en">Report a problem</span><span class="es" lang="es">Avisar de un problema</span></a></p></footer>
+<footer><p><span class="en" lang="en">The images and examples show a demo project.</span><span class="es" lang="es">Las imágenes y los ejemplos muestran un proyecto de demostración.</span></p>
+<p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/blob/main/CHANGELOG.md"><span class="en" lang="en">What’s new</span><span class="es" lang="es">Novedades</span></a><a href="https://github.com/gtrujillov/almena/issues/new/choose"><span class="en" lang="en">Report a problem</span><span class="es" lang="es">Avisar de un problema</span></a></p></footer>
 <script src="site.js"></script>
 </body>
 </html>
