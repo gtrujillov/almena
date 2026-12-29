@@ -4,6 +4,8 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.4.0 · 2026-12-29
+
 ### New
 - **Done when…** Write up to three things that a task must meet: a command that Almena runs, or a sentence that you check. The agent receives them too.
 - **Proof.** When the agent finishes, Almena runs the commands and tells you once, with the result. Each result belongs to the exact code it checked, and it is outdated as soon as a line changes.
