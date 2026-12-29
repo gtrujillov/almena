@@ -1,0 +1,184 @@
+import SwiftUI
+
+struct ReviewPanel: View {
+    let session: Session
+    let work: Workspace
+    let style: TerminalStyle
+    @State private var changes: [FileChange] = []
+    @State private var issue: String?
+    @State private var loading = true
+    @State private var closed: Set<String> = []
+    @State private var target: Target?
+    @State private var draft = ""
+    @FocusState private var writing: Bool
+
+    struct Target: Equatable { let path: String; let line: FileChange.Line }
+    private var palette: Palette { style.palette }
+    private static let maxLines = 1500
+
+    private func refresh() async {
+        do {
+            let next = try await Git().changes(in: session.folder, since: session.worktree?.base)
+            if next != changes { changes = next }
+            issue = nil
+        } catch { issue = error.localizedDescription }
+        loading = false
+    }
+
+    private func comment() {
+        guard let target else { return }
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty {
+            session.comments.append(ReviewComment(path: target.path, line: target.line.new ?? target.line.old,
+                                                  code: target.line.text, text: text))
+        }
+        draft = ""
+        self.target = nil
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Text(L("Changes")).font(.headline).accessibilityAddTraits(.isHeader)
+                if !changes.isEmpty {
+                    Text("+\(changes.map(\.added).reduce(0, +))").foregroundStyle(palette.added)
+                    Text("−\(changes.map(\.removed).reduce(0, +))").foregroundStyle(palette.removed)
+                }
+                Spacer()
+                Button { Task { await refresh() } } label: { Image(systemName: "arrow.clockwise") }
+                    .accessibilityLabel(L("Refresh")).help(L("Refresh"))
+                Button { work.perform(.review) } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel(L("Close")).help("\(L("Close")) · \(ShortcutStore.shared[.review].label)")
+            }
+            .buttonStyle(.plain).monospacedDigit().padding(.horizontal, 16).frame(height: 46)
+            Divider()
+            if let issue {
+                ContentUnavailableView(L("No changes to show"), systemImage: "arrow.triangle.branch", description: Text(issue))
+                    .frame(maxHeight: .infinity)
+            } else if changes.isEmpty {
+                ContentUnavailableView(loading ? L("Looking for changes…") : L("No changes yet"), systemImage: "checkmark.circle",
+                                       description: Text(loading ? "" : L("What the agent edits will appear here.")))
+                    .frame(maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                        ForEach(changes) { file in
+                            Section { if !closed.contains(file.id) { lines(file) } } header: { heading(file) }
+                        }
+                    }
+                }
+            }
+            if !session.comments.isEmpty { pending }
+        }
+        .task(id: work.pulse) { await refresh() }
+    }
+
+    private func heading(_ file: FileChange) -> some View {
+        Button { closed.formSymmetricDifference([file.id]) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                    .rotationEffect(.degrees(closed.contains(file.id) ? 0 : 90)).foregroundStyle(.secondary)
+                Text(file.path).fontWeight(.medium).lineLimit(1).truncationMode(.head)
+                    .strikethrough(file.kind == .deleted)
+                Spacer(minLength: 4)
+                if file.kind == .added { Text(L("New")).foregroundStyle(palette.added) }
+                Text("+\(file.added)").foregroundStyle(palette.added)
+                Text("−\(file.removed)").foregroundStyle(palette.removed)
+            }
+            .font(.callout).monospacedDigit().padding(.horizontal, 14).frame(height: 34)
+            .background(palette.sidebar).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(file.path)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    @ViewBuilder private func lines(_ file: FileChange) -> some View {
+        if file.binary {
+            Text(L("Binary or very large file")).foregroundStyle(.secondary).padding(14)
+        }
+        ForEach(file.lines.prefix(Self.maxLines)) { line in
+            let place = Target(path: file.path, line: line)
+            Button {
+                guard line.kind != .section else { return }
+                target = target == place ? nil : place
+                draft = ""
+                writing = true
+            } label: {
+                HStack(alignment: .top, spacing: 8) {
+                    Text((line.new ?? line.old).map(String.init) ?? "").foregroundStyle(.secondary)
+                        .frame(width: 38, alignment: .trailing)
+                    Text(line.kind == .added ? "+" : (line.kind == .removed ? "−" : " "))
+                    Text(verbatim: line.text.isEmpty ? " " : line.text).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(color(line)).padding(.vertical, 1.5).padding(.trailing, 10)
+                .background(background(line, active: target == place)).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(line.kind == .section ? "" : L("Click to comment"))
+            if target == place {
+                HStack(spacing: 8) {
+                    TextField(L("Comment on this line…"), text: $draft, axis: .vertical).textFieldStyle(.plain)
+                        .focused($writing).onSubmit(comment).onExitCommand { target = nil }
+                    Button(L("Add"), action: comment).disabled(draft.isEmpty)
+                }
+                .padding(10).background(palette.canvas, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.tint)).padding(8)
+            }
+        }
+        if file.lines.count > Self.maxLines {
+            Text(L("{0} more lines", String(file.lines.count - Self.maxLines))).foregroundStyle(.secondary).padding(14)
+        }
+    }
+
+    private func color(_ line: FileChange.Line) -> Color {
+        switch line.kind {
+        case .added: return palette.added
+        case .removed: return palette.removed
+        case .section: return .secondary
+        case .context: return palette.text
+        }
+    }
+
+    private func background(_ line: FileChange.Line, active: Bool) -> Color {
+        if active { return palette.tint.opacity(0.2) }
+        switch line.kind {
+        case .added: return palette.added.opacity(0.09)
+        case .removed: return palette.removed.opacity(0.09)
+        case .section: return Color.primary.opacity(0.04)
+        case .context: return .clear
+        }
+    }
+
+    private var pending: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(session.comments) { item in
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("\((item.path as NSString).lastPathComponent):\(item.line ?? 0)").font(.caption).foregroundStyle(.secondary)
+                                Text(item.text)
+                            }
+                            Spacer()
+                            Button { session.comments.removeAll { $0.id == item.id } } label: { Image(systemName: "xmark.circle.fill") }
+                                .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(L("Delete comment"))
+                        }
+                    }
+                }
+            }.frame(maxHeight: 130).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                if !session.acceptsReply {
+                    Text(session.program.executable == nil ? L("Open an agent to send comments.") : L("Answer the agent first."))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(L("Send {0} to the agent", String(session.comments.count))) {
+                    if session.reply(ReviewComment.message(session.comments)) { session.comments = []; work.focusCurrent() }
+                }
+                .buttonStyle(.borderedProminent).disabled(!session.acceptsReply)
+            }
+        }.padding(.horizontal, 14).padding(.bottom, 14)
+    }
+}

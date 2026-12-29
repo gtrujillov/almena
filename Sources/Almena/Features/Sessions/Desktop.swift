@@ -1,0 +1,118 @@
+import SwiftUI
+
+struct Desktop: View {
+    @Bindable var work: Workspace
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.openSettings) private var openSettings
+    @Environment(\.accessibilityReduceMotion) private var still
+    @AppStorage("theme") private var theme = Theme.almena
+    @AppStorage("typeSize") private var size = 14
+    @AppStorage("typeface") private var typeface = Typeface.system
+    @AppStorage("sidebarMode") private var sidebar = SidebarMode.automatic
+    @AppStorage("metaKey") private var metaKey = false
+    @AppStorage("compact") private var compact = false
+    @AppStorage("welcomed") private var welcomed = false
+
+    private var palette: Palette { theme.palette(scheme) }
+    private var style: TerminalStyle {
+        TerminalStyle(palette: palette, typeface: typeface, size: size, metaKey: metaKey)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let sheet = WorkspaceLayout.sheetSize(in: proxy.size)
+            HStack(spacing: 0) {
+                if work.showsSidebar(sidebar) {
+                    SessionList(work: work, palette: palette)
+                        .frame(width: WorkspaceLayout.sidebarWidth)
+                        .background(palette.sidebar)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    Divider()
+                }
+                ZStack {
+                    if work.sessions.isEmpty { EmptyDesk(work: work, palette: palette) }
+                    PaneArea(work: work, style: style, compact: compact)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(palette.canvas)
+                if work.reviewing, let session = work.current {
+                    Divider()
+                    ReviewPanel(session: session, work: work, style: style)
+                        .id(session.id)
+                        .frame(width: min(WorkspaceLayout.reviewWidth, proxy.size.width * 0.5))
+                        .background(palette.sidebar)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .animation(still ? nil : .snappy(duration: 0.2), value: work.showsSidebar(sidebar))
+            .animation(still ? nil : .snappy(duration: 0.2), value: work.reviewing)
+            .onChange(of: style.fitsSidebar(in: proxy.size.width, compact: compact), initial: true) {
+                work.sidebarFits = style.fitsSidebar(in: proxy.size.width, compact: compact)
+            }
+            .toolbar { WorkspaceToolbar(work: work, palette: palette, narrow: proxy.size.width < 900) }
+            .toolbarBackground(palette.canvas, for: .windowToolbar)
+            .sheet(item: $work.sheet, onDismiss: work.finishSheet) { item in
+                content(item, size: sheet)
+                    .background(palette.canvas).tint(palette.tint)
+                    .environment(\.locale, Localizer.shared.locale)
+            }
+        }
+        .tint(palette.tint)
+        .onAppear {
+            work.library.load(for: work.folder)
+            if !welcomed { work.sheet = .welcome }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            work.library.load(for: work.folder)
+            work.seeCurrent()
+        }
+        .alert("Almena", isPresented: Binding(get: { work.error != nil }, set: { if !$0 { work.error = nil } })) {
+            Button(L("OK")) { work.error = nil }
+        } message: { Text(work.error ?? "") }
+    }
+
+    @ViewBuilder private func content(_ item: Workspace.Sheet, size: CGSize) -> some View {
+        switch item {
+        case .palette:
+            CommandPalette(work: work, palette: palette).frame(width: min(600, size.width), height: min(460, size.height))
+        case .inbox:
+            InboxView(work: work, style: style).frame(width: size.width, height: min(520, size.height))
+        case .task(let draft):
+            TaskComposer(work: work, draft: draft, style: style).frame(width: min(660, size.width))
+        case .shortcuts:
+            ShortcutSheet().frame(width: min(700, size.width), height: size.height)
+        case .welcome:
+            WelcomeView(work: work, palette: palette) { welcomed = true }.frame(width: 540)
+        case .details(let session):
+            SessionDetails(session: session, save: work.save)
+        case .editor(let document):
+            Editor(document: document, style: style).frame(width: size.width, height: size.height)
+        }
+    }
+}
+
+private struct EmptyDesk: View {
+    let work: Workspace
+    let palette: Palette
+
+    var body: some View {
+        VStack(spacing: 20) {
+            AlmenaMark(color: palette.tint).frame(width: 72, height: 72)
+            Text(L("What are we working on?")).font(.title.weight(.semibold))
+            VStack(spacing: 4) {
+                ForEach([Command.newTask, .openFolder, .newTerminal, .palette]) { command in
+                    Button { work.perform(command) } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: command.symbol).frame(width: 20).foregroundStyle(.tint)
+                            Text(command.title)
+                            Spacer()
+                            ShortcutHint(ShortcutStore.shared[command].label)
+                        }
+                        .padding(.horizontal, 12).frame(width: 300, height: 36).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+        .zIndex(1)
+    }
+}

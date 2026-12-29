@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almena · Your agents work. You decide.</title>
+<meta name="description" content="A native Mac terminal that shows which coding agent needs you, and why.">
+<meta property="og:title" content="Almena">
+<meta property="og:description" content="Your agents work. You decide.">
+<meta property="og:image" content="https://gtrujillov.github.io/almena/assets/workspace-en-dark.png">
+<link rel="icon" href="assets/icon.png">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#fbfbf9,#11161f);--ink:light-dark(#1e2633,#e4e8ef);--soft:light-dark(#566072,#9aa5b8);--line:light-dark(#dde0e6,#2a3342);--accent:light-dark(#2c55b8,#9dbbff);--signal:light-dark(#9c5300,#ffb547)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,header,footer{width:min(1080px,100% - 40px);margin:auto}header{display:flex;align-items:center;gap:12px;padding:22px 0}header img{width:38px}header b{margin-right:auto}
+button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+a{color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+h1{font-size:clamp(42px,8vw,84px);line-height:1.02;letter-spacing:-.035em;margin:9vh 0 22px;max-width:11ch;text-wrap:balance}
+.lead{font-size:clamp(19px,2.4vw,24px);color:var(--soft);max-width:36em;margin:0 0 30px}
+.get{display:inline-block;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600;padding:13px 24px;border-radius:12px}
+.note{color:var(--soft);font-size:15px;margin:14px 0 56px}
+.shot{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 24px 70px rgb(0 0 0/.28)}
+ol{list-style:none;padding:0;margin:96px 0}li{display:grid;grid-template-columns:110px 1fr;gap:24px;padding:28px 0;border-top:1px solid var(--line)}
+kbd{font:600 30px/1.2 ui-monospace,monospace;color:var(--accent)}li.light kbd{color:var(--signal)}h2{font-size:24px;line-height:1.25;margin:0 0 6px}li p{margin:0;color:var(--soft);max-width:44em}
+footer{border-top:1px solid var(--line);padding:28px 0 60px;color:var(--soft);font-size:15px}
+[lang=es] .en,[lang=en] .es{display:none}
+@media(max-width:560px){li{grid-template-columns:1fr;gap:8px}}
+</style>
+</head>
+<body>
+<header><img src="assets/icon.png" alt=""><b>Almena</b><a href="https://github.com/gtrujillov/almena">GitHub</a><button id="lang" type="button">Español</button></header>
+<main>
+<h1><span class="en">Your agents work. You decide.</span><span class="es">Tus agentes trabajan. Tú decides.</span></h1>
+<p class="lead"><span class="en">A native Mac terminal that shows which coding agent needs you, why, and lets you answer without leaving the keyboard.</span><span class="es">Una terminal nativa para Mac que te muestra qué agente te necesita y por qué, y te deja responder sin soltar el teclado.</span></p>
+<a class="get" href="https://github.com/gtrujillov/almena/releases/latest"><span class="en">Download the free beta</span><span class="es">Descargar la beta gratuita</span></a>
+<p class="note"><span class="en">macOS 14 or later, Apple silicon and Intel. Not notarized yet: <a href="https://github.com/gtrujillov/almena#install">how to open it the first time</a>.</span><span class="es">macOS 14 o posterior, Apple silicon e Intel. Aún sin notarizar: <a href="https://github.com/gtrujillov/almena/blob/main/README.es.md#instalación">cómo abrirla la primera vez</a>.</span></p>
+<img class="shot en" src="assets/workspace-en-dark.png" width="2480" height="1560" alt="Almena with two agents waiting, a terminal and the review of changes">
+<img class="shot es" src="assets/workspace-es-dark.png" width="2480" height="1560" alt="Almena con dos agentes en espera, una terminal y la revisión de cambios">
+<ol>
+<li><kbd>⌘N</kbd><div><h2><span class="en">Hand over the task</span><span class="es">Encarga la tarea</span></h2><p><span class="en">Choose Claude Code, Codex or another agent. Give it its own Git worktree so nobody steps on anybody.</span><span class="es">Elige Claude Code, Codex u otro agente. Dale su propio worktree de Git para que nadie pise a nadie.</span></p></div></li>
+<li class="light"><kbd>⌘J</kbd><div><h2><span class="en">Go where the light is on</span><span class="es">Ve donde está la luz encendida</span></h2><p><span class="en">Permissions and questions come first, with the reason and how long they have been waiting.</span><span class="es">Primero van los permisos y las preguntas, con el motivo y el tiempo que llevan esperando.</span></p></div></li>
+<li><kbd>⌘R</kbd><div><h2><span class="en">Review by talking</span><span class="es">Revisa conversando</span></h2><p><span class="en">Click a line, say what you would change and send every comment back to the agent.</span><span class="es">Haz clic en una línea, di qué cambiarías y envía todos los comentarios al agente.</span></p></div></li>
+</ol>
+</main>
+<footer><span class="en">No account and no analytics. Sample sessions shown in the images.</span><span class="es">Sin cuenta y sin analíticas. Las imágenes muestran sesiones de ejemplo.</span></footer>
+<script>
+const root=document.documentElement,button=document.getElementById("lang");
+function show(code){root.lang=code;button.textContent=code==="es"?"English":"Español";document.title=code==="es"?"Almena · Tus agentes trabajan. Tú decides.":"Almena · Your agents work. You decide."}
+show(navigator.language.startsWith("es")?"es":"en");
+button.onclick=()=>show(root.lang==="es"?"en":"es");
+</script>
+</body>
+</html>

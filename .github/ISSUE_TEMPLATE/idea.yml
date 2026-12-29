@@ -1,0 +1,7 @@
+name: Idea
+description: What slows you down when you work with agents? English or Spanish.
+labels: [idea]
+body:
+  - type: textarea
+    attributes: { label: "What slows you down? · ¿Qué te frena?" }
+    validations: { required: true }

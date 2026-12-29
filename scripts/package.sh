@@ -1,0 +1,62 @@
+#!/bin/bash
+# Builds dist/Almena.app and, with --release, a universal app and its DMG.
+#   SIGN_IDENTITY   "Developer ID Application: …". Without it, the signature is local (ad hoc).
+#   NOTARY_PROFILE  notarytool profile. Notarizes and staples the app and the DMG.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+release=false; [[ "${1:-}" == "--release" ]] && release=true
+version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Packaging/Info.plist)"
+identity="${SIGN_IDENTITY:--}"
+flags=(-c release --product Almena --only-use-versions-from-resolved-file)
+archs=("$(uname -m)"); $release && archs=(arm64 x86_64)
+
+binaries=()
+for arch in "${archs[@]}"; do
+    target=("${flags[@]}" --triple "$arch-apple-macosx14.0")
+    swift build "${target[@]}"
+    products="$(swift build "${target[@]}" --show-bin-path)"
+    binaries+=("$products/Almena")
+done
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+app="$stage/Almena.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
+lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Almena"
+chmod 755 "$app/Contents/MacOS/Almena"
+strip -x "$app/Contents/MacOS/Almena"
+install -m 644 Packaging/Info.plist "$app/Contents/Info.plist"
+install -m 644 Packaging/Almena.icns THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
+cp -R Sources/Almena/Resources/. "$app/Contents/Resources/"
+for language in Sources/Almena/Resources/Languages/*.json; do
+    mkdir -p "$app/Contents/Resources/$(basename "$language" .json).lproj"
+done
+find "$products" -maxdepth 1 -name 'SwiftTerm_*.bundle' -exec cp -R {} "$app/Contents/Resources/" \;
+find "$app" -name .DS_Store -delete
+xattr -cr "$app"
+
+sign=(--force --options runtime --sign "$identity")
+if [[ "$identity" == "-" ]]; then sign+=(--timestamp=none); else sign+=(--timestamp); fi
+codesign "${sign[@]}" "$app"
+codesign --verify --strict --deep "$app"
+
+notarize() { xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait; }
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+    ditto -c -k --keepParent "$app" "$stage/app.zip"
+    notarize "$stage/app.zip"
+    xcrun stapler staple "$app"
+fi
+rm -rf dist/Almena.app
+cp -R "$app" dist/Almena.app
+echo "dist/Almena.app · $version · $(lipo -archs dist/Almena.app/Contents/MacOS/Almena)"
+
+if $release; then
+    dmg="dist/Almena-$version.dmg"
+    mkdir "$stage/dmg"
+    cp -R "$app" "$stage/dmg/"
+    ln -s /Applications "$stage/dmg/Applications"
+    hdiutil create -quiet -ov -volname Almena -srcfolder "$stage/dmg" -format UDZO "$dmg"
+    if [[ "$identity" != "-" ]]; then codesign --force --sign "$identity" --timestamp "$dmg"; fi
+    if [[ -n "${NOTARY_PROFILE:-}" ]]; then notarize "$dmg"; xcrun stapler staple "$dmg"; fi
+    (cd dist && shasum -a 256 "Almena-$version.dmg" > "Almena-$version.dmg.sha256")
+    echo "$dmg"
+fi

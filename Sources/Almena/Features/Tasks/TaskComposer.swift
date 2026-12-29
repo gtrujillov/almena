@@ -1,0 +1,88 @@
+import SwiftUI
+
+struct TaskComposer: View {
+    let work: Workspace
+    @State var draft: TaskDraft
+    let style: TerminalStyle
+    @State private var working = false
+    @State private var issue: String?
+    @State private var repository = false
+    @FocusState private var writing: Bool
+
+    private func launch() {
+        guard !working else { return }
+        working = true
+        issue = nil
+        work.remember(agent: draft.program)
+        Task {
+            do {
+                try await work.start(draft)
+                work.sheet = nil
+            } catch { issue = error.localizedDescription }
+            working = false
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHeading(title: L("New task"), symbol: Command.newTask.symbol, detail: work.projectName(draft.folder))
+            Divider()
+            ZStack(alignment: .topLeading) {
+                if draft.prompt.isEmpty {
+                    Text(L("What should the agent do?")).foregroundStyle(.secondary)
+                        .padding(.leading, 5).accessibilityHidden(true)
+                }
+                TextEditor(text: $draft.prompt)
+                    .scrollContentBackground(.hidden).focused($writing)
+                    .accessibilityLabel(L("What should the agent do?"))
+            }
+            .font(.system(size: 15)).lineSpacing(3).frame(height: 170).padding(18)
+            Divider()
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    Picker(L("Agent"), selection: $draft.program) {
+                        ForEach(work.agents.agents) { Text($0.name).tag($0) }
+                    }.fixedSize()
+                    if !work.library.prompts.isEmpty {
+                        Menu(L("Use a prompt")) {
+                            ForEach(work.library.prompts) { prompt in
+                                Button(prompt.name) {
+                                    do { draft.prompt = try work.library.text(for: prompt) } catch { issue = error.localizedDescription }
+                                }
+                            }
+                        }.fixedSize()
+                    }
+                    Spacer()
+                    TextField(draft.title, text: $draft.name).textFieldStyle(.roundedBorder).frame(width: 190)
+                        .accessibilityLabel(L("Session name"))
+                }
+                Toggle(isOn: $draft.separate) {
+                    Text(L("Work in a separate copy"))
+                    Text(repository ? L("Creates a branch and a Git worktree, so several agents do not step on each other.")
+                                    : L("Available in Git repositories."))
+                }.disabled(!repository)
+                if let issue {
+                    Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(style.palette.removed)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    if draft.program.kind == .other && !draft.prompt.isEmpty {
+                        Text(L("This agent opens first. Then insert the prompt from the toolbar.")).font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(action: launch) {
+                        HStack(spacing: 6) {
+                            if working { ProgressView().controlSize(.small) }
+                            Text(L("Start"))
+                            Text("⌘↩").opacity(0.7)
+                        }
+                    }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .keyboardShortcut(.return, modifiers: .command).disabled(working)
+                }
+            }.padding(18)
+        }
+        .onAppear { writing = true }
+        .task { repository = await Git().root(of: draft.folder) != nil }
+    }
+}

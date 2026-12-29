@@ -1,0 +1,121 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import Almena
+
+private let destination = ProcessInfo.processInfo.environment["ALMENA_SNAPSHOTS"]
+
+private final class Nothing: AgentStoring, WorkspaceStoring {
+    func load() -> [String]? { nil }
+    func save(_ paths: [String]) {}
+    func options() -> [String: String] { [:] }
+    func save(options: [String: String]) {}
+    func load() -> SavedWorkspace? { nil }
+    func save(_ workspace: SavedWorkspace) {}
+}
+
+@MainActor private struct Silent: WorkspaceInteraction {
+    func selectFolder(startingAt folder: URL) -> URL? { nil }
+    func selectDocument(startingAt folder: URL) -> URL? { nil }
+    func confirm(_ title: String, _ detail: String, action: String) -> Bool { true }
+}
+
+/// Draws the documentation images: ALMENA_SNAPSHOTS=docs/assets swift test --filter snapshots
+@MainActor @Test(.enabled(if: destination != nil)) func snapshots() async throws {
+    let folder = URL(fileURLWithPath: try #require(destination))
+    NSApplication.shared.setActivationPolicy(.accessory)
+    let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    let project = root.appendingPathComponent("aurora")
+    try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let file = project.appendingPathComponent("Cart.swift")
+    let git = Git()
+    try "struct Cart {\n    var items: [Item] = []\n\n    func total() -> Decimal {\n        items.reduce(0) { $0 + $1.price }\n    }\n}\n"
+        .write(to: file, atomically: true, encoding: .utf8)
+    for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"],
+                    ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: project) }
+    try "struct Cart {\n    var items: [Item] = []\n    var discount: Decimal = 0\n\n    func total() -> Decimal {\n        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }\n        return max(0, sum - discount)\n    }\n}\n"
+        .write(to: file, atomically: true, encoding: .utf8)
+
+    // Stand-ins that never run: only their names appear.
+    func agent(_ name: String, _ program: String) -> Program { Program(name: name, executable: root.appendingPathComponent(program)) }
+    let defaults = UserDefaults(suiteName: "almena.snapshots")!
+    for (language, scheme) in [("en", ColorScheme.dark), ("es", .dark), ("en", .light)] {
+        Localizer.shared.use(language)
+        let work = Workspace(agents: AgentCatalog(store: Nothing(), presets: AgentPreset.bundled()), library: PromptLibrary(defaults: defaults),
+                             interaction: Silent(), defaults: defaults, store: Nothing())
+        UserDefaults.standard.set(true, forKey: "welcomed")
+        let spanish = language == "es"
+        let names = spanish ? ["Descuento del carrito", "Pruebas de pago", "Actualizar la API"] : ["Cart discount", "Payment tests", "Update the API"]
+        for (index, name) in names.enumerated() {
+            work.add(index == 1 ? agent("Codex", "codex") : agent("Claude Code", "claude"), in: project, name: name)
+        }
+        work.add(.shell, in: project)
+        work.select(work.sessions[0])
+        let suffix = "\(language)-\(scheme == .dark ? "dark" : "light")"
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 780),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        let host = NSHostingController(rootView: Desktop(work: work).environment(\.colorScheme, scheme)
+            .environment(\.locale, Localizer.shared.locale).frame(width: 1240, height: 740))
+        host.sceneBridgingOptions = [.toolbars]
+        window.contentViewController = host
+        window.toolbarStyle = .unifiedCompact
+        window.titleVisibility = .hidden
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        try await Task.sleep(for: .milliseconds(700))
+        work.sessions[1].receive(AgentEvent(activity: .permission, reason: "Bash: npm run test:payments"), watched: false)
+        work.sessions[2].receive(AgentEvent(activity: .finished, reason: spanish
+            ? "He migrado los 14 puntos de acceso a la versión 3. Las pruebas pasan. ¿Quito también el cliente antiguo?"
+            : "I moved the 14 endpoints to version 3. The tests pass. Should I remove the old client too?"), watched: false)
+        work.sessions[0].receive(AgentEvent(activity: .working), watched: true)
+        let request = spanish ? "Añade un descuento al carrito y cubre los casos límite con pruebas."
+            : "Add a discount to the cart and cover the edge cases with tests."
+        let steps = spanish ? ["Leo Cart.swift y sus pruebas", "Añado discount y evito totales negativos", "Escribo tres pruebas nuevas"]
+            : ["Read Cart.swift and its tests", "Add discount and prevent negative totals", "Write three new tests"]
+        work.sessions[0].terminal.feed(text: "\u{1b}[1m> \(request)\u{1b}[0m\r\n\r\n"
+            + steps.enumerated().map { "\u{1b}[\($0 < 2 ? "32m✓" : "34m●")\u{1b}[0m \($1)\r\n" }.joined())
+        work.reviewing = true
+        try await Task.sleep(for: .milliseconds(900))
+        try save(window, to: folder.appendingPathComponent("workspace-\(suffix).png"))
+        let palette = Theme.almena.palette(scheme)
+        let style = TerminalStyle(palette: palette, typeface: .system, size: 14, metaKey: false)
+        var draft = TaskDraft(program: work.agents.agents.first ?? agent("Claude Code", "claude"), folder: project)
+        draft.prompt = spanish ? "Añade un descuento al carrito y cubre los casos límite con pruebas." : "Add a discount to the cart and cover the edge cases with tests."
+        let views: [(String, CGSize, AnyView)] = [
+            ("inbox", CGSize(width: 780, height: 460), AnyView(InboxView(work: work, style: style))),
+            ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
+            ("task", CGSize(width: 660, height: 440), AnyView(TaskComposer(work: work, draft: draft, style: style))),
+            ("shortcuts", CGSize(width: 700, height: 590), AnyView(ShortcutSheet())),
+            ("welcome", CGSize(width: 540, height: 500), AnyView(WelcomeView(work: work, palette: palette) {})),
+            ("settings", CGSize(width: 540, height: 540), AnyView(PreferencesView(agents: work.agents, updates: UpdateChecker())))
+        ]
+        for (name, size, view) in views {
+            let small = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+            small.appearance = window.appearance
+            small.isReleasedWhenClosed = false
+            small.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height).background(palette.canvas)
+                .tint(palette.tint).environment(\.colorScheme, scheme).environment(\.locale, Localizer.shared.locale))
+            small.orderFrontRegardless()
+            try await Task.sleep(for: .milliseconds(350))
+            try save(small, to: folder.appendingPathComponent("\(name)-\(suffix).png"))
+            small.close()
+        }
+        work.sessions.forEach { $0.stop() }
+        window.close()
+    }
+}
+
+/// An app may capture its own windows without screen recording permission. Drawing the view
+/// is not enough: the terminal and the toolbar are composed by the system.
+@MainActor private func save(_ window: NSWindow, to file: URL) throws {
+    typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+    let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
+    let capture = unsafeBitCast(symbol, to: Capture.self)
+    // Only this window, without its shadow, at full resolution.
+    let image = try #require(capture(.null, 1 << 3, UInt32(window.windowNumber), 1 | 1 << 3)?.takeRetainedValue())
+    try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])).write(to: file)
+}

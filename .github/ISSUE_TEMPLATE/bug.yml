@@ -1,0 +1,10 @@
+name: Something does not work · Algo no funciona
+description: Tell us what happened. English or Spanish.
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: "What happened? · ¿Qué ha pasado?", description: "Steps, what you expected and what you saw. Remove anything private." }
+    validations: { required: true }
+  - type: input
+    attributes: { label: "Almena, macOS and agent versions · Versiones", placeholder: "Almena 0.3.0, macOS 26.1, Claude Code 2.1" }
+    validations: { required: true }

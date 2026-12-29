@@ -1,0 +1,11 @@
+[
+  { "name": "Claude Code", "executable": "claude" },
+  { "name": "Codex", "executable": "codex" },
+  { "name": "Gemini CLI", "executable": "gemini" },
+  { "name": "OpenCode", "executable": "opencode" },
+  { "name": "Cursor Agent", "executable": "cursor-agent" },
+  { "name": "GitHub Copilot", "executable": "copilot" },
+  { "name": "Amp", "executable": "amp" },
+  { "name": "Aider", "executable": "aider" },
+  { "name": "Qwen Code", "executable": "qwen" }
+]

@@ -1,0 +1,330 @@
+import Foundation
+import Observation
+
+@MainActor @Observable
+final class Workspace {
+    enum Sheet: Identifiable {
+        case palette, inbox, shortcuts, welcome
+        case task(TaskDraft)
+        case details(Session)
+        case editor(Document)
+        var id: String {
+            switch self {
+            case .palette: return "palette"
+            case .inbox: return "inbox"
+            case .shortcuts: return "shortcuts"
+            case .welcome: return "welcome"
+            case .task: return "task"
+            case .details(let session): return "details/\(session.id)"
+            case .editor(let document): return "editor/\(document.id)"
+            }
+        }
+    }
+
+    let interaction: any WorkspaceInteraction
+    let agents: AgentCatalog
+    let library: PromptLibrary
+    let notifier: (any Notifying)?
+    private let defaults: UserDefaults
+    private let store: (any WorkspaceStoring)?
+    private let git = Git()
+    private var lastFolder: URL
+
+    private(set) var sessions: [Session] = []
+    private(set) var selected: UUID?
+    private(set) var layout: PaneLayout?
+    var zoomed = false
+    var concentrating = false
+    var reviewing = false
+    var sidebarFits = true
+    var sheet: Sheet?
+    var error: String?
+    /// Changes whenever an agent finishes something, so the review can refresh.
+    private(set) var pulse = 0
+    @ObservationIgnored var pendingAction: (() -> Void)?
+
+    var folder: URL { current?.folder ?? lastFolder }
+    var hasSheet: Bool { sheet != nil }
+    var current: Session? { sessions.first { $0.id == selected } }
+    var editing: Document? { if case .editor(let document) = sheet { return document } else { return nil } }
+
+    /// Who needs an answer, most urgent first and then who has waited longest.
+    var inbox: [Session] {
+        sessions.filter(\.needsYou).sorted {
+            ($0.activity.urgency, $0.since) < ($1.activity.urgency, $1.since)
+        }
+    }
+
+    var projects: [URL] {
+        var seen = Set<URL>()
+        return sessions.map(project).filter { seen.insert($0).inserted }
+    }
+
+    /// Worktrees stay under the project they came from.
+    func project(_ session: Session) -> URL { session.worktree?.repository ?? session.folder }
+
+    func projectName(_ url: URL) -> String {
+        let name = url.lastPathComponent
+        let duplicate = projects.contains { $0 != url && $0.lastPathComponent == name }
+        return duplicate ? (url.path as NSString).abbreviatingWithTildeInPath : name
+    }
+
+    init(agents: AgentCatalog, library: PromptLibrary, interaction: any WorkspaceInteraction,
+         defaults: UserDefaults = .standard, store: (any WorkspaceStoring)? = nil, notifier: (any Notifying)? = nil) {
+        self.interaction = interaction
+        self.defaults = defaults
+        self.agents = agents
+        self.library = library
+        self.store = store
+        self.notifier = notifier
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let proposed = defaults.url(forKey: "workspace") ?? home
+        var directory: ObjCBool = false
+        lastFolder = FileManager.default.fileExists(atPath: proposed.path, isDirectory: &directory)
+            && directory.boolValue ? proposed : home
+        notifier?.open = { [weak self] id in
+            guard let self, let session = self.sessions.first(where: { $0.id == id }) else { return }
+            self.sheet = nil
+            self.select(session)
+        }
+        restore()
+    }
+
+    // MARK: Saving
+
+    private func restore() {
+        guard let saved = store?.load() else { return }
+        for item in saved.sessions {
+            let program = item.executable.map { url in
+                agents.agents.first { $0.executable == url } ?? Program(name: item.programName, executable: url)
+            } ?? .shell
+            let session = Session(program, folder: item.folder, name: item.name, worktree: item.worktree,
+                                  id: item.id, conversation: item.conversation)
+            session.note = item.note
+            adopt(session)
+        }
+        let known = Set(sessions.map(\.id))
+        layout = (saved.layout?.sessions ?? []).filter { !known.contains($0) }
+            .reduce(saved.layout) { $0?.removing($1) }
+        if let session = sessions.first(where: { $0.id == saved.selected }) ?? sessions.first { select(session) }
+    }
+
+    func save() {
+        store?.save(SavedWorkspace(sessions: sessions.map {
+            SavedSession(id: $0.id, name: $0.name, note: $0.note, folder: $0.folder, executable: $0.program.executable,
+                         programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree)
+        }, selected: selected, layout: layout))
+    }
+
+    private func adopt(_ session: Session) {
+        session.onFocus = { [weak self] in
+            guard let self, self.selected != $0.id else { return }
+            self.select($0)
+        }
+        session.onEvent = { [weak self] session, alert in self?.handle(session, alert: alert) }
+        sessions.append(session)
+    }
+
+    private func handle(_ session: Session, alert: Bool) {
+        if alert {
+            notifier?.post(session: session.id, title: "\(session.name) · \(session.activity.title)", body: session.reason)
+        } else if !session.needsYou { notifier?.clear(session: session.id) }
+        notifier?.badge(inbox.count)
+        if session.activity != .working { pulse += 1 }
+        save()
+    }
+
+    func seeCurrent() {
+        guard let current, current.unread else { return }
+        current.seen()
+        notifier?.clear(session: current.id)
+        notifier?.badge(inbox.count)
+    }
+
+    // MARK: Moving around
+
+    func select(_ session: Session) {
+        if let current, current.id != session.id { current.active = false }
+        session.active = true
+        if let layout {
+            if !layout.sessions.contains(session.id) {
+                self.layout = selected.map { layout.replacing($0, with: session.id) } ?? .leaf(session.id)
+            }
+        } else { layout = .leaf(session.id) }
+        selected = session.id
+        seeCurrent()
+        if lastFolder != session.folder { library.load(for: project(session)) }
+        lastFolder = session.folder
+        save()
+        focusCurrent()
+    }
+
+    func cycle(_ offset: Int) {
+        guard let index = sessions.firstIndex(where: { $0.id == selected }) else { return }
+        select(sessions[(index + offset + sessions.count) % sessions.count])
+    }
+
+    func cyclePane(_ offset: Int) {
+        guard let panes = layout?.sessions, let index = panes.firstIndex(where: { $0 == selected }),
+              let next = sessions.first(where: { $0.id == panes[(index + offset + panes.count) % panes.count] }) else { return }
+        select(next)
+    }
+
+    /// Goes to the most urgent one. Pressing again moves on to the next.
+    func answerNext() {
+        let waiting = inbox
+        guard !waiting.isEmpty else { return }
+        let index = waiting.firstIndex { $0.id == selected }
+        select(waiting[index.map { ($0 + 1) % waiting.count } ?? 0])
+    }
+
+    func focusCurrent() {
+        DispatchQueue.main.async { [weak self] in self?.current?.focus() }
+    }
+
+    func finishSheet() {
+        let action = pendingAction
+        pendingAction = nil
+        if let action { action() } else { seeCurrent(); focusCurrent() }
+    }
+
+    /// Closes the open sheet first: macOS shows one at a time.
+    func afterSheet(_ action: @escaping () -> Void) {
+        if sheet == nil { action() } else { pendingAction = action; sheet = nil }
+    }
+
+    func showsSidebar(_ mode: SidebarMode) -> Bool {
+        !concentrating && (mode == .visible || (mode == .automatic && sidebarFits && sessions.count > 1))
+    }
+
+    // MARK: Panes
+
+    var visiblePanes: PaneLayout? {
+        if zoomed || concentrating, let selected { return .leaf(selected) }
+        return layout
+    }
+
+    func split(_ axis: PaneLayout.Axis) {
+        guard let selected, let layout else { add(.shell); return }
+        let session = make(.shell, in: folder)
+        adopt(session)
+        zoomed = false
+        concentrating = false
+        self.layout = layout.splitting(selected, axis: axis, adding: session.id)
+        select(session)
+    }
+
+    /// Hides the pane. Its session keeps running.
+    func hidePane() {
+        guard let selected, let layout, layout.sessions.count > 1, let rest = layout.removing(selected),
+              let next = sessions.first(where: { $0.id == rest.sessions.last }) else { return }
+        self.layout = rest
+        select(next)
+    }
+
+    func resize(_ divider: UUID, to ratio: Double) { layout = layout?.resizing(divider, to: ratio) }
+
+    // MARK: Sessions
+
+    private func make(_ program: Program, in directory: URL, name: String? = nil, prompt: String? = nil,
+                      worktree: Worktree? = nil) -> Session {
+        let base = name ?? program.name
+        let names = Set(sessions.map(\.name))
+        var title = base
+        var index = 2
+        while names.contains(title) {
+            title = "\(base) \(index)"
+            index += 1
+        }
+        return Session(program, folder: directory, name: title, prompt: prompt, worktree: worktree)
+    }
+
+    func add(_ program: Program, in directory: URL? = nil, name: String? = nil, prompt: String? = nil,
+             worktree: Worktree? = nil) {
+        let session = make(program, in: directory ?? folder, name: name, prompt: prompt, worktree: worktree)
+        adopt(session)
+        if program.executable != nil { notifier?.requestAccess() }
+        select(session)
+    }
+
+    func start(_ draft: TaskDraft) async throws {
+        let text = draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = draft.title
+        let worktree = draft.separate ? try await git.addWorktree(for: draft.folder, name: title) : nil
+        add(draft.program, in: worktree?.folder ?? draft.folder, name: title, prompt: text, worktree: worktree)
+    }
+
+    func compose(prompt: Prompt? = nil, in directory: URL? = nil) {
+        guard let program = agents.agents.first(where: { $0.id == defaults.string(forKey: "lastAgent") }) ?? agents.agents.first else {
+            error = L("Install an agent, or add one in Settings → Agents.")
+            return
+        }
+        let base = directory ?? current.map(project) ?? lastFolder
+        var draft = TaskDraft(program: program, folder: base)
+        if let prompt {
+            do { draft.prompt = try library.text(for: prompt) }
+            catch { self.error = error.localizedDescription; return }
+        }
+        library.load(for: base)
+        sheet = .task(draft)
+    }
+
+    func remember(agent: Program) { defaults.set(agent.id, forKey: "lastAgent") }
+
+    func reopen(_ session: Session) {
+        guard session.ended, let index = sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        let fresh = Session(session.program, folder: session.folder, name: session.name, worktree: session.worktree,
+                            conversation: session.conversation)
+        fresh.note = session.note
+        fresh.comments = session.comments
+        adopt(fresh)
+        sessions.removeLast()
+        sessions[index] = fresh
+        layout = layout?.replacing(session.id, with: fresh.id)
+        if selected == session.id { selected = fresh.id }
+        select(fresh)
+    }
+
+    func close(_ session: Session) {
+        guard let index = sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        guard session.ended || !session.started
+            || interaction.confirm(L("Close {0}?", session.name), L("Its process will stop."), action: L("Close"))
+        else { return }
+        session.stop()
+        sessions.remove(at: index)
+        let rest = layout?.removing(session.id)
+        layout = rest
+        notifier?.clear(session: session.id)
+        notifier?.badge(inbox.count)
+        if selected == session.id {
+            selected = nil
+            let sibling = rest.flatMap { rest in sessions.first { $0.id == rest.sessions.last } }
+            if let next = sibling ?? (sessions.isEmpty ? nil : sessions[min(index, sessions.count - 1)]) { select(next) }
+        }
+        save()
+        if let worktree = session.worktree, !sessions.contains(where: { $0.folder == session.folder }) {
+            Task { await offerRemoval(of: worktree) }
+        }
+    }
+
+    private func offerRemoval(of worktree: Worktree) async {
+        guard await git.isClean(worktree.folder),
+              interaction.confirm(L("Remove the worktree too?"),
+                                  L("Everything is committed. The branch {0} stays in the repository, but files ignored by Git in {1} will be deleted.",
+                                    worktree.branch, (worktree.folder.path as NSString).abbreviatingWithTildeInPath),
+                                  action: L("Remove worktree")) else { return }
+        do { try await git.remove(worktree) } catch { self.error = error.localizedDescription }
+    }
+
+    func chooseFolder() {
+        guard let url = interaction.selectFolder(startingAt: folder) else { return }
+        defaults.set(url, forKey: "workspace")
+        add(.shell, in: url)
+    }
+
+    func chooseFile() {
+        guard sheet == nil, let url = interaction.selectDocument(startingAt: folder) else { return }
+        do { sheet = .editor(try Document(url: url)) }
+        catch { self.error = error.localizedDescription }
+    }
+}

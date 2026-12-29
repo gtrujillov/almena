@@ -1,0 +1,91 @@
+<div align="center">
+
+<img src="docs/assets/icon.png" width="128" alt="Almena icon: a battlement with a lit cursor">
+
+# Almena
+
+**Your agents work. You decide.**
+
+A native Mac terminal that shows which coding agent needs you, why, and lets you answer without leaving the keyboard.
+
+[**Download for Mac**](https://github.com/gtrujillov/almena/releases/latest) · [Español](README.es.md) · [Report a problem](https://github.com/gtrujillov/almena/issues/new/choose)
+
+Free beta · macOS 14 or later · Apple silicon and Intel · English and Spanish
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/workspace-en-dark.png">
+  <img src="docs/assets/workspace-en-light.png" alt="Almena with two agents waiting, a terminal and the review of changes">
+</picture>
+
+<sub>Demo project with sample sessions.</sub>
+
+</div>
+
+## Why
+
+Running several agents is easy. Knowing which one has been stuck for ten minutes on a permission is not. Almena puts the whole loop in one place:
+
+1. **Start.** Press `⌘N`, write the task and choose the agent. If you like, it works in its own Git worktree.
+2. **Notice.** The light turns on when someone needs you. Permissions and questions go first.
+3. **Answer.** Press `⌘J` to jump there, or reply from the inbox with `⌘I`.
+4. **Review.** Press `⌘R`, click a line, leave a comment and send them all back to the agent.
+
+<div align="center"><img src="docs/assets/inbox-en-dark.png" width="720" alt="Inbox with an agent that asks for permission"></div>
+
+## Install
+
+1. Download the `.dmg` from [Releases](https://github.com/gtrujillov/almena/releases/latest) and drag Almena to Applications.
+2. Open it. **The beta is not notarized by Apple yet**, so macOS will block it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
+
+Each release includes a SHA-256 file to check the download.
+
+## Agents
+
+| Agent | Start with a task | Knows when it needs you | Resume |
+| --- | --- | --- | --- |
+| Claude Code | Yes | Permissions, questions and end of turn | The same conversation |
+| Codex | Yes | Permissions, questions and end of turn | Choose from its list |
+| Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code and any other program | Insert the prompt with one click | When it sends a notification or rings the bell | — |
+
+Agents use your own account and configuration. Almena passes its settings when it starts each one and never edits your files.
+
+## Keyboard
+
+| Action | Keys |
+| --- | --- |
+| New task | `⌘N` |
+| Inbox | `⌘I` |
+| Go to who needs you | `⌘J` |
+| Review changes | `⌘R` |
+| Search or run anything | `⌘K` |
+| New terminal | `⌘T` |
+| Split right / down | `⌘D / ⇧⌘D` |
+| Next / previous pane | `⌘] / ⌘[` |
+| Go to session | `⌘1–9` |
+| All shortcuts | `⌘/` |
+
+Every shortcut can be changed in Settings → Shortcuts.
+
+## Privacy and limits
+
+- No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
+- Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
+- Agents run with your permissions and can read files and send data as they normally do. Almena does not isolate them.
+- Programs in the terminal cannot read or change your clipboard. Links ask before opening when their address is hidden.
+- Almena never commits, merges or pushes. It only removes a worktree if you accept and everything is committed.
+
+## Build it
+
+You need Xcode 26 or later.
+
+```sh
+swift test
+./scripts/package.sh            # dist/Almena.app for this Mac
+./scripts/package.sh --release  # universal app and DMG
+```
+
+To add a language or help in another way, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Thanks
+
+The terminal is powered by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). See the [third-party notices](THIRD_PARTY_NOTICES.md).
