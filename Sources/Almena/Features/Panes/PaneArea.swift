@@ -41,9 +41,13 @@ struct PaneArea: View {
                 .background(selected ? style.palette.tint.opacity(0.1) : .clear)
                 .contentShape(Rectangle()).onTapGesture { work.select(session) }
             }
-            TerminalPane(session: session, visible: visible, selected: selected, style: style)
-                .padding(.horizontal, compact ? 8 : (several ? 12 : 20))
-                .padding(.vertical, compact ? 6 : (several ? 8 : 14))
+            ZStack {
+                TerminalPane(session: session, visible: visible, selected: selected, style: style)
+                    .padding(.horizontal, compact ? 8 : (several ? 12 : 20))
+                    .padding(.vertical, compact ? 6 : (several ? 8 : 14))
+                    .opacity(session.friendly ? 0 : 1).allowsHitTesting(!session.friendly).accessibilityHidden(session.friendly)
+                if session.friendly { ConversationView(session: session, work: work, style: style) }
+            }
             if session.ended { EndedBar(session: session, work: work) }
         }
     }

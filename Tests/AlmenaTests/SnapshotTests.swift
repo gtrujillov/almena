@@ -20,6 +20,27 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
     func confirm(_ title: String, _ detail: String, action: String) -> Bool { true }
 }
 
+private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
+    func tool(_ id: String, _ name: String, _ input: [String: Any], _ output: String) -> [[String: Any]] {
+        [["hook_event_name": "PreToolUse", "tool_use_id": id, "tool_name": name, "tool_input": input],
+         ["hook_event_name": "PostToolUse", "tool_use_id": id, "tool_name": name, "tool_response": ["stdout": output]]]
+    }
+    let cart = project.appendingPathComponent("Cart.swift").path
+    let start: [String: Any] = ["hook_event_name": "UserPromptSubmit", "prompt": spanish ? "Añade un descuento al carrito y evita los totales negativos."
+        : "Add a discount to the cart and prevent negative totals."]
+    let first: [String: Any] = ["hook_event_name": "MessageDisplay", "message_id": "1", "index": 0,
+        "delta": spanish ? "Miro cómo se calcula el total antes de cambiarlo." : "I will look at how the total is calculated before changing it."]
+    let last: [String: Any] = ["hook_event_name": "MessageDisplay", "message_id": "2", "index": 0, "delta": spanish
+        ? "El carrito ya admite un descuento y el total **nunca baja de cero**.\n\n- `total()` multiplica cada precio por su cantidad\n- El descuento se resta al final\n\n```swift\nreturn max(0, sum - discount)\n```\n\n¿Quieres que el descuento también pueda ser un porcentaje?"
+        : "The cart now accepts a discount and the total **never goes below zero**.\n\n- `total()` multiplies each price by its quantity\n- The discount is subtracted at the end\n\n```swift\nreturn max(0, sum - discount)\n```\n\nShould the discount also accept a percentage?"]
+    var events = [start, first]
+    events += tool("a", "Read", ["file_path": cart], "")
+    events += tool("b", "Grep", ["pattern": "total()"], "")
+    events += tool("c", "Edit", ["file_path": cart], "")
+    events += tool("d", "Bash", ["command": "swift test"], "3 tests passed")
+    return events + [last]
+}
+
 /// Draws the documentation images: ALMENA_SNAPSHOTS=docs/assets swift test --filter snapshots
 @MainActor @Test(.enabled(if: destination != nil)) func snapshots() async throws {
     let folder = URL(fileURLWithPath: try #require(destination))
@@ -87,6 +108,7 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
             : ["Read Cart.swift and its tests", "Add discount and prevent negative totals", "Write three new tests"]
         work.sessions[0].terminal.feed(text: "\u{1b}[1m> \(request)\u{1b}[0m\r\n\r\n"
             + steps.enumerated().map { "\u{1b}[\($0 < 2 ? "32m✓" : "34m●")\u{1b}[0m \($1)\r\n" }.joined())
+        for event in talkExample(spanish, project).dropLast() { work.sessions[0].talk.receive(try JSONSerialization.data(withJSONObject: event)) }
         let proof = work.sessions[0].verification
         proof.replace([Criterion("sh test.sh", runs: true), Criterion("sh lint.sh", runs: true),
                        Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")])
@@ -107,7 +129,14 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
         var draft = TaskDraft(program: work.agents.agents.first ?? agent("Claude Code", "claude"), folder: project)
         draft.prompt = spanish ? "Añade un descuento al carrito y cubre los casos límite con pruebas." : "Add a discount to the cart and cover the edge cases with tests."
         draft.criteria = [Criterion("npm test"), Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")]
+        let example = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
+        for event in talkExample(spanish, project) { example.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        let asking = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
+        for event in talkExample(spanish, project).prefix(6) { asking.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        asking.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "swift test --parallel"]]), ticket: "demo")
         let views: [(String, CGSize, AnyView)] = [
+            ("permission", CGSize(width: 860, height: 620), AnyView(ConversationView(session: asking, work: work, style: style))),
+            ("conversation", CGSize(width: 860, height: 760), AnyView(ConversationView(session: example, work: work, style: style))),
             ("inbox", CGSize(width: 780, height: 460), AnyView(InboxView(work: work, style: style))),
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
             ("task", CGSize(width: 660, height: 520), AnyView(TaskComposer(work: work, draft: draft, style: style))),

@@ -24,6 +24,15 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     var needsYou: Bool { !ended && activity.blocks || unread && !verification.busy }
     let verification: Verification
     let history: History
+    let talk: Talk
+    /// Shows the conversation instead of the terminal. Only for agents that report what they write.
+    var friendly: Bool
+    var talks: Bool { program.kind == .claude }
+    /// An agent that uses several tools at once can ask for several permissions. They are answered in order.
+    private(set) var requests: [PermissionRequest] = []
+    var request: PermissionRequest? { requests.first }
+    /// Moves the keyboard to the message field.
+    private(set) var focusRequests = 0
     /// The state, with the result of the checks once the agent has finished.
     var headline: String {
         guard activity == .finished, !verification.agreement.isEmpty else { return activity.title }
@@ -64,6 +73,8 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     init(_ program: Program, folder: URL, name: String? = nil, prompt: String? = nil, worktree: Worktree? = nil,
          id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil, history: History? = nil) {
         self.history = history ?? History(folder: folder)
+        talk = Talk(folder: folder)
+        friendly = program.kind == .claude && UserDefaults.standard.object(forKey: "conversations") as? Bool ?? true
         self.verification = verification ?? Verification(folder: folder)
         self.id = id
         self.program = program
@@ -101,9 +112,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
                 return
             }
             let target = try ExecutablePolicy.checked(agent)
-            let spool = EventSpool(id: id) { [weak self] in
-                if let event = AgentEvent.claude($0) { self?.receive(event) }
-            }
+            let spool = EventSpool(id: id) { [weak self] in self?.receive($0, ticket: $1) }
             if program.kind == .claude { try spool.start() }
             self.spool = spool
             let launch = AgentLaunch.make(kind: program.kind, options: program.options, prompt: prompt,
@@ -147,6 +156,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     func focus() {
         guard active, let window = terminal.window, window.attachedSheet == nil else { return }
         launch()
+        if friendly { focusRequests += 1; return }
         if window.firstResponder !== terminal { window.makeFirstResponder(terminal) }
     }
 
@@ -159,6 +169,48 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     // MARK: Activity
 
     private var isWatched: Bool { active && NSApp?.isActive == true && terminal.window?.isKeyWindow == true }
+
+    func receive(_ data: Data, ticket: String?) {
+        talk.receive(data)
+        if ticket == nil, let place = requests.firstIndex(where: { $0.ended(with: data) }) {
+            // It was answered in the terminal.
+            let over = requests.remove(at: place)
+            spool?.release(over.ticket)
+        }
+        // Another tool ended, but the agent still waits for this answer.
+        if ticket == nil, !requests.isEmpty, PermissionRequest.isResult(data) { return }
+        if let event = AgentEvent.claude(data) { receive(event) }
+        guard let ticket else { return }
+        if activity == .permission, let next = PermissionRequest(data, ticket: ticket) { requests.append(next) } else { spool?.release(ticket) }
+    }
+
+    func decide(allow: Bool) {
+        guard let request, activity == .permission else { return }
+        // The sender removes the ticket once it has read the answer.
+        spool?.answer(request.ticket, with: PermissionRequest.answer(allow: allow))
+        requests.removeFirst()
+        next()
+    }
+
+    /// The first request is over. If there are more, the agent still waits.
+    private func answered() {
+        if let over = request {
+            requests.removeFirst()
+            spool?.release(over.ticket)
+        }
+        next()
+    }
+
+    private func next() {
+        if let next = request { change(to: .permission, reason: next.summary) } else { change(to: .working, reason: "") }
+    }
+
+    /// The same as Esc in the terminal.
+    func interrupt() {
+        guard started, !ended, activity == .working else { return }
+        terminal.send([27])
+        change(to: .idle, reason: "")
+    }
 
     func receive(_ event: AgentEvent, watched: Bool? = nil) {
         guard !ended else { return }
@@ -181,6 +233,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         let same = next == activity && reason == self.reason
         activity = next
         self.reason = reason
+        if next != .permission {
+            requests.forEach { spool?.release($0.ticket) }
+            requests = []
+        }
+        if next != .working, !next.blocks { talk.settle() }
         if !same { since = .now }
         let alert = next.urgency < Activity.working.urgency && !watched
         unread = alert
@@ -208,7 +265,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         if key == 13, let pendingPrompt, !pendingPrompt.isEmpty, activity == .working { self.pendingPrompt = nil }
         if activity.blocks {
             // The answer went through. The next event from the agent will confirm the state.
-            if key == 13 || (49...57).contains(key) || key == 121 { change(to: .working, reason: "") }
+            if key == 13 || (49...57).contains(key) || key == 121 { answered() }
             else if key == 27 || key == 3 { change(to: .idle, reason: "") }
         } else if program.kind == .codex, key == 13, activity != .working {
             change(to: .working, reason: "")
@@ -237,7 +294,8 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
             guard let self, self.acceptsReply else { return }
             self.terminal.send([13])
-            if self.program.kind != .other { self.change(to: .working, reason: "") }
+            // The commands of the agent do not always start a turn. If they do, it tells.
+            if self.program.kind == .codex || self.program.kind == .claude && !message.hasPrefix("/") { self.change(to: .working, reason: "") }
         }
         return true
     }

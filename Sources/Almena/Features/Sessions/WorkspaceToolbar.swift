@@ -53,6 +53,11 @@ struct WorkspaceToolbar: ToolbarContent {
                         Label(L("Insert the prompt"), systemImage: "text.insert").labelStyle(.titleAndIcon)
                     }.help(L("Writes the prompt in the terminal without sending it"))
                 }
+                if let session = work.current, session.talks {
+                    Button { work.perform(.conversation) } label: {
+                        Label(Command.conversation.title, systemImage: session.friendly ? "terminal" : "text.bubble")
+                    }.help(tip(.conversation))
+                }
                 if work.current != nil {
                     Button { work.perform(.review) } label: { Label(Command.review.title, systemImage: Command.review.symbol) }
                         .help(tip(.review))

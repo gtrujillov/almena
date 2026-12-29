@@ -46,7 +46,7 @@ private func hook(_ name: String, _ more: [String: Any] = [:]) throws -> AgentEv
     let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     var received: [String] = []
-    let spool = EventSpool(id: UUID(), root: root) { received.append(String(decoding: $0, as: UTF8.self)) }
+    let spool = EventSpool(id: UUID(), root: root) { data, _ in received.append(String(decoding: data, as: UTF8.self)) }
     try spool.start()
     for text in ["one", "two"] {
         let process = Process(), input = Pipe(), output = Pipe()

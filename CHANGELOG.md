@@ -9,6 +9,7 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 - **Proof.** When the agent finishes, Almena runs the commands and tells you once, with the result. Each result belongs to the exact code it checked, and it is outdated as soon as a line changes.
 - Send a failed check back to the agent with one click.
 - `⌘U` checks the work again.
+- **A conversation you can read.** Claude Code opens as a clear conversation: your messages, its answers and what it did, folded. Answer permissions with a button. The real terminal is one key away, with `⌘E`, and it uses no extra tokens.
 - **Go back in time.** Each message to an agent is a place to return to, with `⌘Y`. You see what that message changed and can leave the files as they were before it. Going back can be undone too.
 
 ### Better

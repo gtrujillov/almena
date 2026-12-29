@@ -42,8 +42,8 @@ private let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent(
     let store = ShortcutStore(defaults: UserDefaults(suiteName: "almena.tests.\(UUID().uuidString)")!)
     #expect(store.set(Shortcut("k"), for: .review) == .used(.palette))
     #expect(store.set(Shortcut("q"), for: .review) == .reserved)
-    #expect(store.set(Shortcut("e"), for: .review) == nil)
-    #expect(store[.review].label == "⌘E")
+    #expect(store.set(Shortcut("g"), for: .review) == nil)
+    #expect(store[.review].label == "⌘G")
     store.reset()
     #expect(store[.review] == Command.review.standard)
 }

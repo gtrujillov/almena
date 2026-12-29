@@ -40,10 +40,22 @@ struct AgentLaunch: Equatable {
         && mv "$f" "$\(eventsVariable)/e${f##*/}"; exit 0
         """
 
+    /// A permission waits for an answer from Almena while the terminal shows its own dialog. The first one wins.
+    /// It ends when Almena removes the ticket, and a crash cannot leave it waiting longer than the timeout.
+    static let permissionCommand = """
+        d="$\(eventsVariable)"; [ -d "$d" ] || exit 0; f=$(mktemp "$d/.XXXXXX") || exit 0; n=${f##*/.}; : > "$d/.w$n"; \
+        cat > "$f" && mv "$f" "$d/q$n"; while [ -e "$d/.w$n" ]; do \
+        if [ -e "$d/.a$n" ]; then cat "$d/.a$n"; rm -f "$d/.a$n" "$d/.w$n"; fi; sleep 0.2; done; exit 0
+        """
+
     static let hooks: String = {
-        let handler: [String: Any] = ["hooks": [["type": "command", "command": hookCommand, "timeout": 5]]]
-        let names = ["SessionStart", "UserPromptSubmit", "PostToolUse", "PermissionRequest", "Notification", "Stop"]
-        let settings = ["hooks": Dictionary(uniqueKeysWithValues: names.map { ($0, [handler]) })]
+        func handler(_ command: String, _ timeout: Int) -> [[String: Any]] {
+            [["hooks": [["type": "command", "command": command, "timeout": timeout]]]]
+        }
+        let names = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "MessageDisplay", "Notification", "Stop"]
+        var events = Dictionary(uniqueKeysWithValues: names.map { ($0, handler(hookCommand, 5)) })
+        events["PermissionRequest"] = handler(permissionCommand, 600)
+        let settings = ["hooks": events]
         let data = try? JSONSerialization.data(withJSONObject: settings, options: [.sortedKeys, .withoutEscapingSlashes])
         return String(decoding: data ?? Data("{}".utf8), as: UTF8.self)
     }()

@@ -94,6 +94,36 @@ private final class Forgetful: AgentStoring {
     session.stop()
 }
 
+/// The conversation, drawn from what the agent reports, and a permission answered from it.
+@MainActor @Test(.enabled(if: live)) func liveClaudeTalksAndAsksThroughTheConversation() async throws {
+    let program = try await agent("claude", ["--model", "haiku", "--permission-mode", "default"])
+    let mark = FileManager.default.temporaryDirectory.appendingPathComponent("almena-talk-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: mark) }
+    let session = Session(program, folder: folder, prompt: "Read Package.swift with the Read tool. Then use the Bash tool to run exactly: mkdir \(mark.path) . Then reply only with the word ready.")
+    session.launch()
+    try #require(await wait(session) { $0.request != nil })
+    #expect(session.request?.tool == "Bash" && session.request?.detail.contains(mark.path) == true)
+    #expect(!FileManager.default.fileExists(atPath: mark.path))
+    let asked = Date.now
+    session.decide(allow: true)
+    try #require(await wait(session) { $0.activity == .finished })
+    #expect(FileManager.default.fileExists(atPath: mark.path))
+    try await Task.sleep(for: .seconds(1))
+    let turn = try #require(session.talk.turns.first)
+    #expect(session.talk.turns.count == 1 && turn.steps.map(\.kind) == [.read, .run] && turn.steps.allSatisfy { $0.state == .done })
+    #expect(turn.parts.last?.text.lowercased().contains("ready") == true)
+    print("LIVE talk:", turn.parts.map { $0.text.isEmpty ? "[steps]" : $0.text }, "after the answer:", Date.now.timeIntervalSince(asked))
+
+    #expect(session.reply("Use the Bash tool to run exactly: mkdir \(mark.path)-no"))
+    try #require(await wait(session) { $0.request != nil })
+    session.decide(allow: false)
+    #expect(await wait(session, seconds: 30) { $0.activity == .finished || $0.activity == .idle })
+    #expect(!FileManager.default.fileExists(atPath: mark.path + "-no"))
+    print("LIVE denied:", session.activity, session.talk.turns.last?.steps.map(\.state) ?? [], session.reason.prefix(100))
+    session.history.forget()
+    session.stop()
+}
+
 @MainActor @Test(.enabled(if: live)) func liveCodexReportsItsTurn() async throws {
     let session = Session(try await agent("codex", ["-c", "features.hooks=false"] + (ProcessInfo.processInfo.environment["ALMENA_CODEX_MODEL"].map { ["-m", $0, "-c", "model_reasoning_effort=low"] } ?? [])), folder: folder, prompt: "Reply only with the word ready. Do not use tools.")
     session.launch()
