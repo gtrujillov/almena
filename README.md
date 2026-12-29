@@ -76,7 +76,7 @@ Every shortcut can be changed in Settings → Shortcuts.
 
 ## Build it
 
-You need Xcode 26 or later.
+You need Xcode 26. Use 26.0.1 to package the app: the compiler in 26.6 crashes when it optimizes it.
 
 ```sh
 swift test
