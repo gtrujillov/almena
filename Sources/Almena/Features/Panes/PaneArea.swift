@@ -46,7 +46,7 @@ struct PaneArea: View {
                     .padding(.horizontal, compact ? 8 : (several ? 12 : 20))
                     .padding(.vertical, compact ? 6 : (several ? 8 : 14))
                     .opacity(session.friendly ? 0 : 1).allowsHitTesting(!session.friendly).accessibilityHidden(session.friendly)
-                if session.friendly { ConsoleView(session: session, work: work, style: style) }
+                if session.friendly { ConsoleView(session: session, work: work, style: style, visible: visible) }
             }
             if session.ended { EndedBar(session: session, work: work) }
         }

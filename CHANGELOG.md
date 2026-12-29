@@ -13,11 +13,15 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 - **A terminal you can read.** Claude Code keeps the feel of the terminal, with a clear log: your orders, what it reads and runs, and each change as a diff. Answer permissions with `y` or `n`. The original view is one key away, with `⌘E`, and it uses no extra tokens.
 - **Go back in time.** Each message to an agent is a place to return to, with `⌘Y`. You see what that message changed and can leave the files as they were before it. Going back can be undone too.
 
+- **Company while you wait.** In Settings → Appearance, choose who moves while an agent works: a kickflip, a surfer, a golfer, basketball or weightlifting. The discreet dots are still the default.
+
 ### Better
+- The review shows first what deserves a look, and why: removed or skipped tests, possible keys, database changes, permissions and dependencies.
 - The review follows the files while they change.
-- A new website where you can try how the light works.
+- A new website where you can try how Almena checks the work and how the light works.
 
 ### Fixed
+- With several changed files, the review could hide the first lines of the second one.
 - When an agent asks whether you trust a folder before it starts, Almena turns on the light instead of saying that it is working, and it no longer writes over that question.
 
 ## 0.3.0 · 2026-12-29

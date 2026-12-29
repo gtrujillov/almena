@@ -6,6 +6,8 @@ struct ConsoleView: View {
     let session: Session
     let work: Workspace
     let style: TerminalStyle
+    /// Hidden sessions do not spend energy on animations.
+    var visible = true
     @State private var draft = ""
     /// Position in the previous messages while going through them with the arrows.
     @State private var recalled: Int?
@@ -25,7 +27,7 @@ struct ConsoleView: View {
                             }
                         }
                         if session.activity.blocks { question }
-                        if session.activity == .working { Spinner(since: session.since, style: style) }
+                        if session.activity == .working { Spinner(since: session.since, style: style, visible: visible) }
                         if !session.ended { prompt.onChange(of: draft) { reader.scrollTo(Self.bottom, anchor: .bottom) } }
                         Color.clear.frame(height: 1).id(Self.bottom)
                     }
@@ -170,20 +172,31 @@ private struct StatusLine: View {
     }
 }
 
-private struct Spinner: View {
+struct Spinner: View {
     let since: Date
     let style: TerminalStyle
+    let visible: Bool
+    @AppStorage(Companion.key) private var companion = Companion.dots
     @Environment(\.accessibilityReduceMotion) private var still
     private static let frames = Array("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: still ? 1 : 0.1)) { context in
+        HStack(alignment: companion == .dots ? .firstTextBaseline : .bottom, spacing: companion == .dots ? 0 : 6) {
+            if companion != .dots { CompanionView(companion: companion, palette: style.palette, height: CGFloat(style.size) * 2.8, paused: !visible) }
+            label
+        }.accessibilityElement(children: .ignore).accessibilityLabel(L("Working"))
+    }
+
+    private var label: some View {
+        TimelineView(.animation(minimumInterval: still || companion != .dots ? 1 : 0.1, paused: !visible)) { context in
             let passed = max(0, context.date.timeIntervalSince(since))
             HStack(spacing: 0) {
-                Text(verbatim: still ? "● " : "\(Self.frames[Int(passed * 10) % Self.frames.count]) ").foregroundStyle(style.palette.tint)
+                if companion == .dots {
+                    Text(verbatim: still ? "● " : "\(Self.frames[Int(passed * 10) % Self.frames.count]) ").foregroundStyle(style.palette.tint)
+                }
                 Text("\(L("Working")) \(Duration.seconds(passed).formatted(.time(pattern: .minuteSecond)))").foregroundStyle(.secondary)
             }
-        }.accessibilityElement(children: .ignore).accessibilityLabel(L("Working"))
+        }
     }
 }
 

@@ -177,7 +177,7 @@ private struct ShortcutSettings: View {
     }
 }
 
-private struct AppearanceSettings: View {
+struct AppearanceSettings: View {
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("theme") private var theme = Theme.almena
     @AppStorage("typeSize") private var size = 14
@@ -185,6 +185,7 @@ private struct AppearanceSettings: View {
     @AppStorage("sidebarMode") private var sidebar = SidebarMode.automatic
     @AppStorage("metaKey") private var metaKey = false
     @AppStorage("compact") private var compact = false
+    @AppStorage(Companion.key) private var companion = Companion.dots
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -215,6 +216,16 @@ private struct AppearanceSettings: View {
                     }
                 }
             }
+            Section {
+                Picker(L("While an agent works"), selection: $companion) {
+                    ForEach(Companion.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                if companion != .dots {
+                    CompanionView(companion: companion, palette: theme.palette(scheme), height: 64)
+                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+                        .background(theme.palette(scheme).canvas, in: RoundedRectangle(cornerRadius: 10))
+                }
+            } footer: { Text(L("It appears in the improved view of Claude Code.")) }
             Section(L("Terminal")) {
                 Picker(L("Typeface"), selection: $typeface) {
                     ForEach(Typeface.allCases, id: \.self) { Text($0.rawValue).tag($0) }

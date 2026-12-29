@@ -5,6 +5,7 @@ struct ReviewPanel: View {
     let work: Workspace
     let style: TerminalStyle
     @State private var changes: [FileChange] = []
+    @State private var attention: [String: Attention] = [:]
     @State private var issue: String?
     @State private var loading = true
     @State private var closed: Set<String> = []
@@ -15,7 +16,13 @@ struct ReviewPanel: View {
     @State private var unfinished = ""
     @FocusState private var writing: Bool
 
-    struct Target: Equatable { let path: String; let line: FileChange.Line }
+    /// A line in its file. The list is one for all the files, so its identifier includes the path.
+    struct Target: Equatable, Identifiable {
+        let path: String
+        let line: FileChange.Line
+        var id: String { "\(path)#\(line.id)" }
+        static func all(in file: FileChange) -> [Target] { file.lines.prefix(maxLines).map { Target(path: file.path, line: $0) } }
+    }
     private var palette: Palette { style.palette }
     private static let maxLines = 1500
 
@@ -25,10 +32,18 @@ struct ReviewPanel: View {
             if let moment { next = try await session.history.changes(during: moment) }
             else { next = try await Git().changes(in: session.folder, since: session.worktree?.base) }
             guard !Task.isCancelled else { return }
-            if next != changes { changes = next }
+            if next != changes { arrange(next) }
             issue = nil
         } catch { issue = error.localizedDescription }
         loading = false
+    }
+
+    /// First what deserves a look, and then the rest in its usual order.
+    private func arrange(_ next: [FileChange]) {
+        var found: [String: Attention] = [:]
+        for file in next { found[file.path] = Attention(file) }
+        attention = found
+        changes = next.filter { found[$0.path] != nil }.sorted { found[$0.path]! < found[$1.path]! } + next.filter { found[$0.path] == nil }
     }
 
     private func agree() {
@@ -127,14 +142,19 @@ struct ReviewPanel: View {
             HStack(spacing: 8) {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     .rotationEffect(.degrees(closed.contains(file.id) ? 0 : 90)).foregroundStyle(.secondary)
-                Text(file.path).fontWeight(.medium).lineLimit(1).truncationMode(.head)
-                    .strikethrough(file.kind == .deleted)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(file.path).fontWeight(.medium).lineLimit(1).truncationMode(.head)
+                        .strikethrough(file.kind == .deleted)
+                    if let reason = attention[file.path] {
+                        Label(reason.title, systemImage: "eye").font(.caption.weight(.medium)).foregroundStyle(palette.tint)
+                    }
+                }
                 Spacer(minLength: 4)
                 if file.kind == .added { Text(L("New")).foregroundStyle(palette.added) }
                 Text("+\(file.added)").foregroundStyle(palette.added)
                 Text("−\(file.removed)").foregroundStyle(palette.removed)
             }
-            .font(.callout).monospacedDigit().padding(.horizontal, 14).frame(height: 34)
+            .font(.callout).monospacedDigit().padding(.horizontal, 14).frame(height: attention[file.path] == nil ? 34 : 46)
             .background(palette.sidebar).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(file.path)
@@ -145,8 +165,8 @@ struct ReviewPanel: View {
         if file.binary {
             Text(L("Binary or very large file")).foregroundStyle(.secondary).padding(14)
         }
-        ForEach(file.lines.prefix(Self.maxLines)) { line in
-            let place = Target(path: file.path, line: line)
+        ForEach(Target.all(in: file)) { place in
+            let line = place.line
             Button {
                 guard line.kind != .section else { return }
                 target = target == place ? nil : place

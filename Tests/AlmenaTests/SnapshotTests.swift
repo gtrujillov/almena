@@ -49,7 +49,11 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
     let folder = URL(fileURLWithPath: try #require(destination))
     NSApplication.shared.setActivationPolicy(.accessory)
     let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
-    let project = root.appendingPathComponent("aurora")
+    // A short path, because it appears in the images.
+    let project = URL(fileURLWithPath: "/Users/Shared/aurora")
+    try #require(!FileManager.default.fileExists(atPath: project.path))
+    defer { try? FileManager.default.removeItem(at: project) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: root) }
     let file = project.appendingPathComponent("Cart.swift")
@@ -59,11 +63,15 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
     try "sleep 1; echo '3 tests passed'\n".write(to: project.appendingPathComponent("test.sh"), atomically: true, encoding: .utf8)
     try "echo 'Cart.swift:7: line too long'; exit 1\n".write(to: project.appendingPathComponent("lint.sh"), atomically: true, encoding: .utf8)
     try "".write(to: project.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
+    let tests = project.appendingPathComponent("CartTests.swift")
+    try "@Test func total() {\n    #expect(cart.total() == 30)\n    #expect(Cart().total() == 0)\n}\n".write(to: tests, atomically: true, encoding: .utf8)
     ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
     for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"],
                     ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: project) }
     try "struct Cart {\n    var items: [Item] = []\n    var discount: Decimal = 0\n\n    func total() -> Decimal {\n        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }\n        return max(0, sum - discount)\n    }\n}\n"
         .write(to: file, atomically: true, encoding: .utf8)
+
+    try "@Test func total() {\n    #expect(cart.total() == 30)\n}\n".write(to: tests, atomically: true, encoding: .utf8)
 
     // Stand-ins that only wait: their names and states are what appears.
     for name in ["claude", "codex"] {
@@ -134,10 +142,20 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         draft.criteria = [Criterion("npm test"), Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")]
         let example = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
         for event in talkExample(spanish, project) { example.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        func start(_ session: Session) async throws {
+            session.launch()
+            session.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "SessionStart"]), ticket: nil)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await start(example)
+        example.receive(AgentEvent(activity: .finished), watched: true)
         let asking = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
         for event in talkExample(spanish, project).prefix(6) { asking.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        try await start(asking)
         asking.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "swift test --parallel"]]), ticket: "demo")
         asking.active = true
+        let companions = UserDefaults(suiteName: "almena.snapshots.companion")!
+        companions.set(Companion.skater.rawValue, forKey: Companion.key)
         let views: [(String, CGSize, AnyView)] = [
             ("permission", CGSize(width: 860, height: 620), AnyView(ConsoleView(session: asking, work: work, style: style))),
             ("console", CGSize(width: 860, height: 760), AnyView(ConsoleView(session: example, work: work, style: style))),
@@ -147,6 +165,9 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             ("moments", CGSize(width: 360, height: 220), AnyView(MomentList(history: work.sessions[0].history, chosen: .constant(work.sessions[0].history.moments[1])) {})),
             ("report", CGSize(width: 640, height: 460), AnyView(ReportView(session: work.sessions[0], work: work, style: style))),
             ("shortcuts", CGSize(width: 700, height: 590), AnyView(ShortcutSheet())),
+            ("spinner", CGSize(width: 300, height: 60), AnyView(Spinner(since: .now.addingTimeInterval(-4), style: style, visible: true)
+                .defaultAppStorage(companions).font(style.font()))),
+            ("looks", CGSize(width: 540, height: 620), AnyView(AppearanceSettings().defaultAppStorage(companions))),
             ("welcome", CGSize(width: 540, height: 500), AnyView(WelcomeView(work: work, palette: palette) {})),
             ("settings", CGSize(width: 540, height: 540), AnyView(PreferencesView(agents: work.agents, updates: UpdateChecker())))
         ]
@@ -172,7 +193,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             }
             small.close()
         }
-        work.sessions.forEach { $0.stop(); $0.history.forget() }
+        (work.sessions + [example, asking]).forEach { $0.stop(); $0.history.forget() }
         window.close()
     }
 }
@@ -186,4 +207,22 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
     // Only this window, without its shadow, at full resolution.
     let image = try #require(capture(.null, 1 << 3, UInt32(window.windowNumber), 1 | 1 << 3)?.takeRetainedValue())
     try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])).write(to: file)
+}
+
+/// Several moments of each companion, to look at how they move.
+@MainActor @Test(.enabled(if: destination != nil)) func snapshotsOfTheCompanions() throws {
+    let folder = URL(fileURLWithPath: try #require(destination)), palette = Theme.almena.palette(.dark)
+    let sheet = VStack(spacing: 6) {
+        ForEach(Companion.allCases.filter { $0 != .dots }, id: \.self) { companion in
+            HStack(spacing: 6) {
+                ForEach(0..<10, id: \.self) { index in
+                    Canvas { Stage(canvas: $0, size: $1, palette: palette).draw(companion, at: Double(index) / 10) }
+                        .frame(width: 170, height: 100).background(palette.sidebar)
+                }
+            }
+        }
+    }.padding(8).background(palette.canvas)
+    let image = try #require(ImageRenderer(content: sheet).cgImage)
+    let data = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+    try data.write(to: folder.appendingPathComponent("companions.png"))
 }

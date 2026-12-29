@@ -130,3 +130,12 @@ private func data(_ name: String, _ more: [String: Any] = [:]) throws -> Data {
     #expect(try await finish(closed).isEmpty)
     #expect(PermissionRequest(try data("PermissionRequest", ["tool_name": "ExitPlanMode"]), ticket: "x") == nil)
 }
+
+@Test func companionsMoveWithoutJumpsAndKeepTheirBones() {
+    #expect(keyed(0, [(0, 1), (0.5, 3), (1, 1)]) == 1 && keyed(0.5, [(0, 1), (0.5, 3), (1, 1)]) == 3 && keyed(1, [(0, 1), (0.5, 3), (1, 1)]) == 1)
+    let middle = keyed(0.25, [(0, 1), (0.5, 3), (1, 1)])
+    #expect(abs(middle - 2) < 0.0001)
+    let knee = Pose.joint(.zero, CGPoint(x: 0, y: 0.3), bone: 0.24, side: 1)
+    #expect(abs(hypot(knee.x, knee.y) - 0.24) < 0.0001)
+    #expect(Companion.allCases.allSatisfy { $0.length > 0 && !$0.name.isEmpty })
+}
