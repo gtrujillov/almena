@@ -61,7 +61,11 @@ struct InboxView: View {
                         Image(systemName: session.symbol).foregroundStyle(style.palette.signal).frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(session.name).fontWeight(.medium)
-                            Text(work.projectName(work.project(session))).font(.callout).foregroundStyle(.secondary)
+                            let look = work.look(work.project(session))
+                            HStack(spacing: 5) {
+                                if !look.emoji.isEmpty || look.color != nil { ProjectBadge(look: look, size: 15) }
+                                Text(work.projectName(work.project(session))).font(.callout).foregroundStyle(.secondary)
+                            }
                         }
                         Spacer(minLength: 2)
                         WaitingTime(since: session.since).font(.caption).foregroundStyle(.secondary)

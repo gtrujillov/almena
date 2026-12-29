@@ -24,8 +24,8 @@ struct SessionList: View {
                     LazyVStack(alignment: .leading, spacing: 3) {
                         if !work.inbox.isEmpty { waiting }
                         ForEach(work.projects, id: \.self) { project in
-                            ProjectHeading(project: project, work: work)
-                            ForEach(work.sessions.filter { work.project($0) == project }) { session in
+                            ProjectHeading(project: project, work: work, palette: palette)
+                            ForEach(work.sessions(in: project)) { session in
                                 SessionRow(session: session, work: work, palette: palette).id(session.id)
                             }
                         }
@@ -88,22 +88,30 @@ struct SessionList: View {
 private struct ProjectHeading: View {
     let project: URL
     let work: Workspace
+    let palette: Palette
+    private var look: ProjectLook { work.look(project) }
+
+    @ViewBuilder private var launchers: some View {
+        Button(Command.newTask.title) { work.compose(in: project) }
+        Divider()
+        ForEach(work.agents.programs) { program in
+            Button { work.add(program, in: project) } label: { Label(program.name, systemImage: program.symbol) }
+        }
+    }
 
     var body: some View {
         HStack(spacing: 6) {
-            Label(work.projectName(project), systemImage: "folder")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1).truncationMode(.middle)
-                .accessibilityAddTraits(.isHeader)
-                .help(project.path)
+            HStack(spacing: 7) {
+                ProjectBadge(look: look)
+                Text(work.projectName(project))
+                    .foregroundStyle(look.color == nil && look.name.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(palette.text))
+                if look.pinned { Image(systemName: "pin.fill").font(.caption2).accessibilityLabel(L("Pinned")) }
+            }
+            .font(.subheadline.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            .help(project.path)
             Spacer(minLength: 0)
-            Menu {
-                Button(Command.newTask.title) { work.compose(in: project) }
-                Divider()
-                ForEach(work.agents.programs) { program in
-                    Button { work.add(program, in: project) } label: { Label(program.name, systemImage: program.symbol) }
-                }
-            } label: {
+            Menu { launchers } label: {
                 Image(systemName: "plus").frame(width: 22, height: 22).contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
@@ -112,6 +120,15 @@ private struct ProjectHeading: View {
         }
         .foregroundStyle(.secondary)
         .padding(.leading, 9).padding(.trailing, 6).padding(.top, 15).padding(.bottom, 1)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { work.sheet = .project(project) }
+        .contextMenu {
+            Button(look.pinned ? L("Unpin project") : L("Pin project")) { work.pin(project, !look.pinned) }
+            Button(L("Name, color and emoji…")) { work.sheet = .project(project) }
+            Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([project]) }
+            Divider()
+            launchers
+        }
     }
 }
 
@@ -124,7 +141,7 @@ private struct SessionRow: View {
     private var selected: Bool { session.id == work.selected }
     private var help: String {
         var lines = [session.name, session.status, session.folder.path]
-        if let index = work.sessions.firstIndex(where: { $0.id == session.id }), index < 9 { lines[0] += "   ⌘\(index + 1)" }
+        if let index = work.ordered.firstIndex(where: { $0.id == session.id }), index < 9 { lines[0] += "   ⌘\(index + 1)" }
         if !session.note.isEmpty { lines.append(session.note) }
         return lines.joined(separator: "\n")
     }

@@ -7,6 +7,7 @@ final class Workspace {
         case palette, inbox, shortcuts, welcome
         case task(TaskDraft)
         case details(Session)
+        case project(URL)
         case editor(Document)
         case report(Session)
         var id: String {
@@ -17,6 +18,7 @@ final class Workspace {
             case .welcome: return "welcome"
             case .task: return "task"
             case .details(let session): return "details/\(session.id)"
+            case .project(let folder): return "project/\(folder.path)"
             case .editor(let document): return "editor/\(document.id)"
             case .report(let session): return "report/\(session.id)"
             }
@@ -62,15 +64,42 @@ final class Workspace {
         }
     }
 
+    /// Pinned ones first, in the order in which they were pinned.
     var projects: [URL] {
         var seen = Set<URL>()
-        return sessions.map(project).filter { seen.insert($0).inserted }
+        return (looks.filter(\.pinned).map(\.folder) + sessions.map(project)).filter { seen.insert($0).inserted }
+    }
+
+    /// The order of the sidebar, which is also the one of ⌘1–9.
+    var ordered: [Session] { projects.flatMap(sessions(in:)) }
+    func sessions(in folder: URL) -> [Session] { sessions.filter { project($0) == folder } }
+
+    private(set) var looks: [ProjectLook] = []
+    func look(_ folder: URL) -> ProjectLook { looks.first { $0.folder == folder } ?? ProjectLook(folder: folder) }
+
+    func set(_ look: ProjectLook) {
+        var look = look
+        look.name = look.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let place = looks.firstIndex { $0.folder == look.folder }
+        if let place, looks[place].pinned == look.pinned, !look.isPlain { looks[place] = look } else {
+            if let place { looks.remove(at: place) }
+            if !look.isPlain { looks.append(look) }
+        }
+        save()
+    }
+
+    func pin(_ folder: URL, _ pinned: Bool) {
+        var look = look(folder)
+        look.pinned = pinned
+        set(look)
     }
 
     /// Worktrees stay under the project they came from.
     func project(_ session: Session) -> URL { session.worktree?.repository ?? session.folder }
 
     func projectName(_ url: URL) -> String {
+        let chosen = look(url).name
+        if !chosen.isEmpty { return chosen }
         let name = url.lastPathComponent
         let duplicate = projects.contains { $0 != url && $0.lastPathComponent == name }
         return duplicate ? (url.path as NSString).abbreviatingWithTildeInPath : name
@@ -101,6 +130,7 @@ final class Workspace {
 
     private func restore() {
         guard let saved = store?.load() else { return }
+        looks = saved.looks ?? []
         for item in saved.sessions {
             let program = item.executable.map { url in
                 agents.agents.first { $0.executable == url } ?? Program(name: item.programName, executable: url)
@@ -125,7 +155,7 @@ final class Workspace {
                          programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree,
                          agreement: $0.verification.agreement.isEmpty ? nil : $0.verification.agreement,
                          history: $0.history.saved)
-        }, selected: selected, layout: layout))
+        }, selected: selected, layout: layout, looks: looks.isEmpty ? nil : looks))
     }
 
     private func adopt(_ session: Session) {
@@ -243,8 +273,9 @@ final class Workspace {
     }
 
     func cycle(_ offset: Int) {
-        guard let index = sessions.firstIndex(where: { $0.id == selected }) else { return }
-        select(sessions[(index + offset + sessions.count) % sessions.count])
+        let all = ordered
+        guard let index = all.firstIndex(where: { $0.id == selected }) else { return }
+        select(all[(index + offset + all.count) % all.count])
     }
 
     func cyclePane(_ offset: Int) {
@@ -277,7 +308,7 @@ final class Workspace {
     }
 
     func showsSidebar(_ mode: SidebarMode) -> Bool {
-        !concentrating && (mode == .visible || (mode == .automatic && sidebarFits && sessions.count > 1))
+        !concentrating && (mode == .visible || (mode == .automatic && sidebarFits && (sessions.count > 1 || projects.count > 1)))
     }
 
     // MARK: Panes

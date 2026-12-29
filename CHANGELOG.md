@@ -15,12 +15,16 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 - **Company while you wait.** In Settings → Appearance, choose who moves while an agent works: a kickflip, a surfer, a golfer, basketball or weightlifting. The discreet dots are still the default.
 
+- **Your projects, your way.** Pin a project at the top of the sidebar, rename it and give it a color and an emoji. Right-click it, or double-click its name.
+
 ### Better
 - The review shows first what deserves a look, and why: removed or skipped tests, possible keys, database changes, permissions and dependencies.
 - The review follows the files while they change.
 - A new website where you can try how Almena checks the work and how the light works.
 
 ### Fixed
+- When a usage limit or an error stops an agent, Almena tells you and says why. Before, it kept saying that it was working.
+- `⌘1–9` and the next and previous session follow the order of the sidebar.
 - With several changed files, the review could hide the first lines of the second one.
 - When an agent asks whether you trust a folder before it starts, Almena turns on the light instead of saying that it is working, and it no longer writes over that question.
 

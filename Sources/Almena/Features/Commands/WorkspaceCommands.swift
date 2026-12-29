@@ -70,11 +70,11 @@ private struct Numbers: View {
     var body: some View {
         Menu(L("Go to session")) {
             ForEach(1...9, id: \.self) { number in
-                Button(work.sessions.indices.contains(number - 1) ? work.sessions[number - 1].name : "\(L("Session")) \(number)") {
-                    if work.sessions.indices.contains(number - 1) { work.select(work.sessions[number - 1]) }
+                Button(work.ordered.indices.contains(number - 1) ? work.ordered[number - 1].name : "\(L("Session")) \(number)") {
+                    if work.ordered.indices.contains(number - 1) { work.select(work.ordered[number - 1]) }
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(number))))
-                .disabled(work.hasSheet || !work.sessions.indices.contains(number - 1))
+                .disabled(work.hasSheet || !work.ordered.indices.contains(number - 1))
             }
         }
     }

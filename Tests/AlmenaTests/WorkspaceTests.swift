@@ -200,3 +200,35 @@ private let place = URL(fileURLWithPath: "/tmp")
     #expect(session.activity == .idle)
     session.stop()
 }
+
+@MainActor @Test func projectsKeepTheirLookAndTheirPlace() throws {
+    let store = MemoryStore(), work = workspace(store)
+    let one = URL(fileURLWithPath: "/tmp"), two = URL(fileURLWithPath: "/usr")
+    work.add(agent, in: one, name: "a")
+    work.add(agent, in: two, name: "b")
+    work.add(agent, in: one, name: "c")
+    #expect(work.projects == [one, two] && work.ordered.map(\.name) == ["a", "c", "b"])
+    work.pin(two, true)
+    #expect(work.projects == [two, one] && work.ordered.map(\.name) == ["b", "a", "c"])
+    work.set(ProjectLook(folder: one, name: " Shop ", emoji: "🛒", color: .teal))
+    #expect(work.projectName(one) == "Shop" && work.projectName(two) == "usr")
+
+    // It survives closing the app, and a pinned project survives without sessions.
+    let again = workspace(store)
+    #expect(again.look(one).emoji == "🛒" && again.look(one).color == .teal && again.projects == [two, one])
+    let session = try #require(again.sessions(in: two).first)
+    again.close(session)
+    #expect(again.projects == [two, one] && again.sessions(in: two).isEmpty)
+    again.pin(two, false)
+    #expect(again.projects == [one] && again.looks.map(\.folder) == [one])
+
+    // A file saved by an earlier version has no looks.
+    let old = try JSONDecoder().decode(SavedWorkspace.self, from: Data(#"{"sessions":[]}"#.utf8))
+    #expect(old.looks == nil)
+}
+
+@Test func onlyOneEmojiIsKept() {
+    #expect(ProjectLook.emoji(in: "🚀🛒") == "🛒")
+    #expect(ProjectLook.emoji(in: "👩‍💻") == "👩‍💻" && ProjectLook.emoji(in: "🇪🇸") == "🇪🇸" && ProjectLook.emoji(in: "❤️") == "❤️")
+    #expect(ProjectLook.emoji(in: "a1#") == "")
+}

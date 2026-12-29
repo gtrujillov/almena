@@ -20,6 +20,8 @@ struct WorkspaceToolbar: ToolbarContent {
                 HStack(spacing: 7) {
                     AlmenaMark(color: palette.tint, lit: !work.inbox.isEmpty).frame(width: 22, height: 22)
                     if !work.concentrating && !narrow, let session = work.current {
+                        let look = work.look(work.project(session))
+                        if !look.emoji.isEmpty || look.color != nil { ProjectBadge(look: look, size: 18) }
                         Text(work.projectName(work.project(session))).foregroundStyle(.secondary)
                             .truncationMode(.middle).frame(maxWidth: 166).fixedSize(horizontal: true, vertical: false)
                         Image(systemName: "chevron.right").font(.caption2.weight(.medium)).foregroundStyle(.secondary)

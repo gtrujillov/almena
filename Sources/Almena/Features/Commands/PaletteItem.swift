@@ -31,7 +31,7 @@ struct PaletteItem: Identifiable {
         let waiting = work.inbox
         let calm = work.sessions.filter { session in !waiting.contains { $0.id == session.id } }
         for session in waiting + calm.filter({ !$0.active }) + calm.filter(\.active) {
-            let index = work.sessions.firstIndex { $0.id == session.id } ?? 9
+            let index = work.ordered.firstIndex { $0.id == session.id } ?? 9
             let project = work.projectName(work.project(session))
             let detail = [session.needsYou ? session.activity.title : (session.ended ? session.status : ""),
                           work.projects.count > 1 ? project : "", session.note].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -53,6 +53,13 @@ struct PaletteItem: Identifiable {
         }
         if let current = work.current, current.ended {
             items.append(Self(id: "reopen", group: .actions, title: L("Reopen session"), icon: "arrow.clockwise") { work.reopen(current) })
+        }
+        if let current = work.current {
+            let project = work.project(current), pinned = work.look(project).pinned
+            items.append(Self(id: "project", group: .actions, title: L("Name, color and emoji of the project…"), icon: "paintpalette",
+                              detail: work.projectName(project)) { work.sheet = .project(project) })
+            items.append(Self(id: "pin", group: .actions, title: pinned ? L("Unpin project") : L("Pin project"), icon: pinned ? "pin.slash" : "pin",
+                              detail: work.projectName(project)) { work.pin(project, !pinned) })
         }
         items.append(Self(id: "prompts", group: .actions, title: L("Choose prompts folder…"), icon: "folder.badge.gearshape") {
             work.library.chooseDirectory(for: work.current.map(work.project) ?? work.folder)

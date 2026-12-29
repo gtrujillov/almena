@@ -93,6 +93,8 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         }
         work.add(.shell, in: project)
         work.select(work.sessions[0])
+        work.set(ProjectLook(folder: project, emoji: "🛒", color: .teal, pinned: true))
+        work.set(ProjectLook(folder: URL(fileURLWithPath: "/Users/Shared"), name: spanish ? "Web pública" : "Public site", color: .violet, pinned: true))
         let suffix = "\(language)-\(scheme == .dark ? "dark" : "light")"
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 780),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -168,6 +170,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             ("spinner", CGSize(width: 300, height: 60), AnyView(Spinner(since: .now.addingTimeInterval(-4), style: style, visible: true)
                 .defaultAppStorage(companions).font(style.font()))),
             ("looks", CGSize(width: 540, height: 620), AnyView(AppearanceSettings().defaultAppStorage(companions))),
+            ("project", CGSize(width: 440, height: 480), AnyView(ProjectDetails(folder: project, work: work))),
             ("welcome", CGSize(width: 540, height: 500), AnyView(WelcomeView(work: work, palette: palette) {})),
             ("settings", CGSize(width: 540, height: 540), AnyView(PreferencesView(agents: work.agents, updates: UpdateChecker())))
         ]

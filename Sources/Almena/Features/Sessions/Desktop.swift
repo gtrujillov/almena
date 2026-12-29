@@ -83,6 +83,8 @@ struct Desktop: View {
             ShortcutSheet().frame(width: min(700, size.width), height: size.height)
         case .welcome:
             WelcomeView(work: work, palette: palette) { welcomed = true }.frame(width: 540)
+        case .project(let folder):
+            ProjectDetails(folder: folder, work: work)
         case .details(let session):
             SessionDetails(session: session, save: work.save)
         case .report(let session):

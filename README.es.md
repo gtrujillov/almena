@@ -31,6 +31,8 @@ Que un agente diga «hecho» no demuestra nada. Y con varios a la vez, uno puede
 5. **Revisa.** Pulsa `⌘R`. Primero ves lo que puede doler: pruebas borradas, posibles claves, dependencias. Haz clic en una línea, coméntala y envía todos los comentarios al agente.
 6. **Enséñalo.** Pulsa `⇧⌘C` y tendrás un informe con lo que ha pasado, lo que ha fallado y lo que no ha comprobado nadie. Pégalo en tu pull request.
 
+Fija tus proyectos en la barra lateral y ponles nombre, color y emoji. Y si un límite de uso o un error para a un agente, lo sabes al momento.
+
 ¿Se ha torcido? `⌘Y` deja los archivos como estaban antes de cualquier mensaje.
 
 <div align="center"><img src="docs/assets/inbox-es-dark.png" width="720" alt="Bandeja con un agente que pide permiso"></div>

@@ -17,6 +17,7 @@ struct SavedWorkspace: Codable, Equatable {
     var sessions: [SavedSession] = []
     var selected: UUID?
     var layout: PaneLayout?
+    var looks: [ProjectLook]?
 }
 
 protocol WorkspaceStoring {

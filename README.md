@@ -34,6 +34,8 @@ An agent that says “done” has not proven anything. And with several at once,
 5. **Review.** Press `⌘R`. First you see what can hurt: removed tests, possible keys, dependencies. Click a line, leave a comment and send them all back to the agent.
 6. **Show it.** Press `⇧⌘C` for a report with what passed, what failed and what nobody checked. Paste it in your pull request.
 
+Pin your projects in the sidebar and give them a name, a color and an emoji. And if a usage limit or an error stops an agent, you know at once.
+
 Did it take a wrong turn? `⌘Y` leaves the files as they were before any message.
 
 <div align="center"><img src="docs/assets/inbox-en-dark.png" width="720" alt="Inbox with an agent that asks for permission"></div>
