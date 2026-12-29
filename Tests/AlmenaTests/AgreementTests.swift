@@ -135,3 +135,39 @@ private let environment = ["PATH": "/usr/bin:/bin"]
         withExtendedLifetime(watcher) {}
     }
 }
+
+@Test func reportSaysWhatNobodyChecked() {
+    let test = Criterion("npm test"), lint = Criterion("npm run lint"), look = Criterion("The button is centered")
+    var agreement = Agreement([test, lint, look])
+    agreement.record(Proof(passed: true, version: "a", seconds: 12.4, output: "secret /Users/me"), for: test)
+    agreement.record(Proof(passed: false, version: "a", seconds: 0.2, output: "token"), for: lint)
+    let report = ProofReport(agreement: agreement, version: "a", code: .init(commit: "abc1234", complete: true)).markdown
+    // In the language of the app, whichever it is.
+    #expect(report.components(separatedBy: "\n") == [
+        "## " + L("Checks"), "", "**\(L("{0} of {1} checks", "1", "3"))** · \(L("Commit {0}", "`abc1234`"))", "",
+        "### " + L("Failed"), "- `npm run lint` · 1 s", "",
+        "### " + L("Passed when run"), "- `npm test` · 12 s", "",
+        "### " + L("Not checked"), "- The button is centered", "",
+        L("Run on a Mac with {0}. It covers only these checks.", "[Almena](https://github.com/gtrujillov/almena)"), ""])
+    // The output of the commands may hold private data, so it never travels.
+    #expect(!report.contains("secret") && !report.contains("token"))
+    let later = ProofReport(agreement: agreement, version: "b", code: .init(commit: "abc1234", complete: false)).markdown
+    #expect(later.contains("**\(L("{0} of {1} checks", "0", "3"))** · \(L("Commit {0} with changes that are not committed", "`abc1234`"))"))
+    #expect(later.contains("- `npm test` · \(L("The code has changed"))") && !later.contains(L("Passed when run")))
+    #expect(ProofReport.quoted("echo `date`") == "`` echo `date` ``")
+}
+
+@MainActor @Test func reportKnowsWhichCommitWasChecked() async throws {
+    try await withFolder { folder in
+        let git = Git(), file = folder.appendingPathComponent("a.txt")
+        for command in [["init", "-q"], ["config", "user.email", "test@example.org"], ["config", "user.name", "Test"]] { try await git.run(command, in: folder) }
+        try "one".write(to: file, atomically: true, encoding: .utf8)
+        #expect(await git.code(in: folder, version: git.version(of: folder)) == nil)
+        try await git.run(["add", "."], in: folder)
+        try await git.run(["commit", "-qm", "start"], in: folder)
+        let commit = try await git.run(["rev-parse", "--short", "HEAD"], in: folder).trimmingCharacters(in: .newlines)
+        #expect(await git.code(in: folder, version: git.version(of: folder)) == .init(commit: commit, complete: true))
+        try "two".write(to: file, atomically: true, encoding: .utf8)
+        #expect(await git.code(in: folder, version: git.version(of: folder)) == .init(commit: commit, complete: false))
+    }
+}

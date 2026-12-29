@@ -255,6 +255,10 @@ private struct TurnLog: View {
                         Text(verbatim: item.text)
                     }
                 }
+                if !proof.busy, !proof.agreement.proofs.isEmpty {
+                    Button("→ \(L("Proof report…")) \(ShortcutStore.shared[.report].label)") { work.sheet = .report(session) }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                }
                 if proof.failures != nil, !proof.busy, session.acceptsReply {
                     Button("→ \(L("Ask the agent to fix it"))") { work.sendFailures(session) }.buttonStyle(.plain).foregroundStyle(palette.tint)
                 }

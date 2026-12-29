@@ -8,6 +8,7 @@ final class Workspace {
         case task(TaskDraft)
         case details(Session)
         case editor(Document)
+        case report(Session)
         var id: String {
             switch self {
             case .palette: return "palette"
@@ -17,6 +18,7 @@ final class Workspace {
             case .task: return "task"
             case .details(let session): return "details/\(session.id)"
             case .editor(let document): return "editor/\(document.id)"
+            case .report(let session): return "report/\(session.id)"
             }
         }
     }

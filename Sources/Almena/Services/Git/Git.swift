@@ -102,6 +102,15 @@ struct Git: Sendable {
         return try? await Snapshots(store: store, git: self).take(in: folder)
     }
 
+    /// The commit where this content is, or the one it starts from if part of it is not committed.
+    func code(in folder: URL, version: String?) async -> ProofReport.Code? {
+        guard let version, let root = await root(of: folder),
+              let answer = try? await run(["rev-parse", "--short", "HEAD"], in: root),
+              let tree = try? await run(["rev-parse", "HEAD^{tree}"], in: root) else { return nil }
+        return ProofReport.Code(commit: answer.trimmingCharacters(in: .whitespacesAndNewlines),
+                                complete: tree.trimmingCharacters(in: .whitespacesAndNewlines) == version)
+    }
+
     func isClean(_ folder: URL) async -> Bool {
         (try? await run(["status", "--porcelain"], in: folder))?.isEmpty == true
     }

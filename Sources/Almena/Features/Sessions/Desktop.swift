@@ -85,6 +85,8 @@ struct Desktop: View {
             WelcomeView(work: work, palette: palette) { welcomed = true }.frame(width: 540)
         case .details(let session):
             SessionDetails(session: session, save: work.save)
+        case .report(let session):
+            ReportView(session: session, work: work, style: style).frame(width: min(640, size.width), height: min(460, size.height))
         case .editor(let document):
             Editor(document: document, style: style).frame(width: size.width, height: size.height)
         }

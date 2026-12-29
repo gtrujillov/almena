@@ -145,6 +145,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
             ("task", CGSize(width: 660, height: 520), AnyView(TaskComposer(work: work, draft: draft, style: style))),
             ("moments", CGSize(width: 360, height: 220), AnyView(MomentList(history: work.sessions[0].history, chosen: .constant(work.sessions[0].history.moments[1])) {})),
+            ("report", CGSize(width: 640, height: 460), AnyView(ReportView(session: work.sessions[0], work: work, style: style))),
             ("shortcuts", CGSize(width: 700, height: 590), AnyView(ShortcutSheet())),
             ("welcome", CGSize(width: 540, height: 500), AnyView(WelcomeView(work: work, palette: palette) {})),
             ("settings", CGSize(width: 540, height: 540), AnyView(PreferencesView(agents: work.agents, updates: UpdateChecker())))

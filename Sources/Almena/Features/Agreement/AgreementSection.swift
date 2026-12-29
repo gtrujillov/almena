@@ -16,7 +16,11 @@ struct AgreementSection: View {
                 Spacer()
                 if proof.busy {
                     Button(L("Stop")) { proof.stop() }
-                } else if !proof.agreement.commands.isEmpty {
+                } else {
+                    Button(L("Report")) { work.sheet = .report(session) }
+                        .help("\(Command.report.title) · \(ShortcutStore.shared[.report].label)")
+                }
+                if !proof.busy, !proof.agreement.commands.isEmpty {
                     Button(L("Check now")) { work.check(session) }
                         .help("\(Command.check.title) · \(ShortcutStore.shared[.check].label)")
                 }

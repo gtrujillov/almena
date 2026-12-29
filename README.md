@@ -61,6 +61,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Go to who needs you | `⌘J` |
 | Review changes | `⌘R` |
 | Check the work | `⌘U` |
+| Proof report for a pull request | `⇧⌘C` |
 | Go back in time | `⌘Y` |
 | Change the terminal view | `⌘E` |
 | Search or run anything | `⌘K` |

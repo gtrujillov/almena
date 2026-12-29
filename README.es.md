@@ -58,6 +58,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Ir a quien te necesita | `⌘J` |
 | Revisar cambios | `⌘R` |
 | Comprobar el trabajo | `⌘U` |
+| Informe de prueba para una pull request | `⇧⌘C` |
 | Volver atrás en el tiempo | `⌘Y` |
 | Cambiar la vista de la terminal | `⌘E` |
 | Buscar o ejecutar | `⌘K` |
