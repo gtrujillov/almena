@@ -114,6 +114,8 @@ private final class Forgetful: AgentStoring {
     #expect(turn.parts.last?.text.lowercased().contains("ready") == true)
     print("LIVE talk:", turn.parts.map { $0.text.isEmpty ? "[steps]" : $0.text }, "after the answer:", Date.now.timeIntervalSince(asked))
 
+    print("LIVE limits:", session.limits as Any)
+    #expect(session.limits?.context != nil)
     #expect(session.reply("Use the Bash tool to run exactly: mkdir \(mark.path)-no"))
     try #require(await wait(session) { $0.request != nil })
     session.decide(allow: false)

@@ -54,6 +54,11 @@ struct PaletteItem: Identifiable {
         if let current = work.current, current.ended {
             items.append(Self(id: "reopen", group: .actions, title: L("Reopen session"), icon: "arrow.clockwise") { work.reopen(current) })
         }
+        if let current = work.current, let date = current.resumes ?? current.renewal {
+            let on = current.resumes == nil
+            items.append(Self(id: "continue", group: .actions, title: on ? L("Continue when it renews, at {0}", ContinueLater.text(date)) : L("Do not continue at {0}", ContinueLater.text(date)),
+                              icon: "hourglass") { current.continueLater(on) })
+        }
         if let current = work.current {
             let project = work.project(current), pinned = work.look(project).pinned
             items.append(Self(id: "project", group: .actions, title: L("Name, color and emoji of the project…"), icon: "paintpalette",

@@ -127,6 +127,10 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
                        Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")])
         await proof.check().value
         proof.mark(proof.agreement.criteria[2], true)
+        work.sessions[0].receive(try JSONSerialization.data(withJSONObject: ["context_window": ["used_percentage": 43], "rate_limits": [
+            "five_hour": ["used_percentage": 62, "resets_at": Date.now.timeIntervalSince1970 + 5_400],
+            "seven_day": ["used_percentage": 31, "resets_at": Date.now.timeIntervalSince1970 + 260_000]
+        ]]), ticket: nil)
         work.reviewing = true
         try await Task.sleep(for: .milliseconds(900))
         try save(window, to: folder.appendingPathComponent("workspace-\(suffix).png"))
@@ -156,10 +160,17 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         try await start(asking)
         asking.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "swift test --parallel"]]), ticket: "demo")
         asking.active = true
+        let stopped = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
+        for event in talkExample(spanish, project).prefix(4) { stopped.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        try await start(stopped)
+        stopped.receive(try JSONSerialization.data(withJSONObject: ["context_window": ["used_percentage": 71], "rate_limits": [
+            "five_hour": ["used_percentage": 100, "resets_at": Date.now.timeIntervalSince1970 + 1_800]]]), ticket: nil)
+        stopped.receive(AgentEvent(activity: .limited, reason: "You've hit your limit"), watched: true)
         let companions = UserDefaults(suiteName: "almena.snapshots.companion")!
         companions.set(Companion.skater.rawValue, forKey: Companion.key)
         let views: [(String, CGSize, AnyView)] = [
             ("permission", CGSize(width: 860, height: 620), AnyView(ConsoleView(session: asking, work: work, style: style))),
+            ("limit", CGSize(width: 860, height: 420), AnyView(ConsoleView(session: stopped, work: work, style: style))),
             ("console", CGSize(width: 860, height: 760), AnyView(ConsoleView(session: example, work: work, style: style))),
             ("inbox", CGSize(width: 780, height: 460), AnyView(InboxView(work: work, style: style))),
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
@@ -196,7 +207,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             }
             small.close()
         }
-        (work.sessions + [example, asking]).forEach { $0.stop(); $0.history.forget() }
+        (work.sessions + [example, asking, stopped]).forEach { $0.stop(); $0.history.forget() }
         window.close()
     }
 }

@@ -11,13 +11,14 @@ struct AgentLaunch: Equatable {
     static let eventsVariable = "ALMENA_EVENTS"
 
     static func make(kind: AgentKind, options: [String] = [], prompt: String? = nil,
-                     conversation: String, resume: Bool = false, events: URL) -> Self {
+                     conversation: String, resume: Bool = false, events: URL,
+                     statusLine: [String: Any]? = nil) -> Self {
         var launch = AgentLaunch()
         let text = prompt.flatMap { $0.isEmpty ? nil : $0 }
         switch kind {
         case .claude:
             launch.environment[eventsVariable] = events.path
-            launch.arguments = ["--settings", hooks, resume ? "--resume" : "--session-id", conversation] + options
+            launch.arguments = ["--settings", settings(statusLine), resume ? "--resume" : "--session-id", conversation] + options
             if let text { launch.arguments += ["--", text] }
         case .codex:
             launch.arguments = (resume ? ["resume"] : []) + [
@@ -48,17 +49,17 @@ struct AgentLaunch: Equatable {
         if [ -e "$d/.a$n" ]; then cat "$d/.a$n"; rm -f "$d/.a$n" "$d/.w$n"; fi; sleep 0.2; done; exit 0
         """
 
-    static let hooks: String = {
+    static func settings(_ statusLine: [String: Any]? = nil) -> String {
         func handler(_ command: String, _ timeout: Int) -> [[String: Any]] {
             [["hooks": [["type": "command", "command": command, "timeout": timeout]]]]
         }
         let names = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "MessageDisplay", "Notification", "Stop", "StopFailure"]
         var events = Dictionary(uniqueKeysWithValues: names.map { ($0, handler(hookCommand, 5)) })
         events["PermissionRequest"] = handler(permissionCommand, 600)
-        let settings = ["hooks": events]
+        let settings: [String: Any] = ["hooks": events, "statusLine": UsageLimits.setting(own: statusLine)]
         let data = try? JSONSerialization.data(withJSONObject: settings, options: [.sortedKeys, .withoutEscapingSlashes])
         return String(decoding: data ?? Data("{}".utf8), as: UTF8.self)
-    }()
+    }
 
     /// Splits options as a shell would, without running one.
     static func split(_ text: String) -> [String] {

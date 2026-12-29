@@ -35,6 +35,7 @@ struct SessionList: View {
                     if let id = work.selected { reader.scrollTo(id) }
                 }
             }
+            if let limits = work.limits { LimitsView(limits: limits, palette: palette).padding(.horizontal, 20).padding(.vertical, 10) }
             Divider().padding(.horizontal, 15)
             HStack(spacing: 0) {
                 Button { work.chooseFolder() } label: {
@@ -192,6 +193,11 @@ private struct SessionRow: View {
             Button(L("Reopen session")) { work.reopen(session) }
         } else {
             Button(L("Open another in this folder")) { work.add(session.program, in: session.folder) }
+        }
+        if let date = session.resumes {
+            Button(L("Do not continue at {0}", ContinueLater.text(date))) { session.continueLater(false) }
+        } else if let date = session.renewal {
+            Button(L("Continue when it renews, at {0}", ContinueLater.text(date))) { session.continueLater(true) }
         }
         Divider()
         Button(L("Close session"), role: .destructive) { work.close(session) }

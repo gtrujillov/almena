@@ -53,13 +53,19 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     @ObservationIgnored var onEvent: ((Session, Bool) -> Void)?
     @ObservationIgnored var onFocus: ((Session) -> Void)?
     @ObservationIgnored private var prompt: String?
-    @ObservationIgnored private let resumes: Bool
+    @ObservationIgnored private let continues: Bool
     @ObservationIgnored private var currentConversation = UUID().uuidString.lowercased()
     @ObservationIgnored private var spool: EventSpool?
     /// Before its first event, an agent may be asking whether to trust the folder. Text sent then would answer that.
     private(set) var greeted = false
     static let patience = Duration.seconds(8)
     @ObservationIgnored private var lookout: Task<Void, Never>?
+
+    private(set) var limits: UsageLimits?
+    @ObservationIgnored var onLimits: ((UsageLimits) -> Void)?
+    /// When a stopped agent will go on by itself, if the user asked for it.
+    private(set) var resumes: Date?
+    @ObservationIgnored private var alarm: Task<Void, Never>?
 
     var status: String {
         if let launchIssue { return launchIssue }
@@ -84,13 +90,18 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         self.prompt = prompt
         self.worktree = worktree
         self.conversation = conversation
-        resumes = conversation != nil
+        continues = conversation != nil
         if let conversation { currentConversation = conversation }
         terminal.configure()
         terminal.processDelegate = self
         terminal.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         terminal.typed = { [weak self] in self?.userTyped($0) }
         terminal.focused = { [weak self] in if let self { self.onFocus?(self) } }
+    }
+
+    private static var settingsFolder: URL {
+        ShellEnvironment.shared.values?["CLAUDE_CONFIG_DIR"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
     }
 
     func launch() {
@@ -117,7 +128,8 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             if program.kind == .claude { try spool.start() }
             self.spool = spool
             let launch = AgentLaunch.make(kind: program.kind, options: program.options, prompt: prompt,
-                                          conversation: currentConversation, resume: resumes, events: spool.folder)
+                                          conversation: currentConversation, resume: continues, events: spool.folder,
+                                          statusLine: program.kind == .claude ? UsageLimits.statusLine(for: folder, home: Self.settingsFolder) : nil)
             pendingPrompt = launch.pendingPrompt
             if let prompt, !prompt.isEmpty, launch.pendingPrompt == nil {
                 // Claude Code tells it by itself, with the text.
@@ -151,6 +163,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         ended = true
         unread = false
         lookout?.cancel()
+        continueLater(false)
         verification.stop()
         spool?.stop()
     }
@@ -173,6 +186,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     private var isWatched: Bool { active && NSApp?.isActive == true && terminal.window?.isKeyWindow == true }
 
     func receive(_ data: Data, ticket: String?) {
+        if ticket == nil, let limits = UsageLimits(data) {
+            self.limits = limits
+            onLimits?(limits)
+            return
+        }
         talk.receive(data)
         if ticket == nil, let place = requests.firstIndex(where: { $0.ended(with: data) }) {
             // It was answered in the terminal.
@@ -240,6 +258,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             requests = []
         }
         if next != .working, !next.blocks { talk.settle() }
+        if next != .limited { continueLater(false) }
         if next != .working { lookout?.cancel(); lookout = nil } else if program.kind == .codex, lookout == nil { lookOut() }
         if !same { since = .now }
         let alert = next.urgency < Activity.working.urgency && !watched
@@ -262,6 +281,34 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
                 try? await Task.sleep(for: .seconds(1))
             }
         }
+    }
+
+    // MARK: Limits
+
+    /// When the agent can work again, if somebody has told.
+    var renewal: Date? {
+        guard activity == .limited, !ended else { return nil }
+        return program.kind == .codex ? UsageLimits.renewal(in: reason, after: since) : limits?.renewal()
+    }
+
+    func continueLater(_ on: Bool, margin: TimeInterval = 60) {
+        alarm?.cancel()
+        alarm = nil
+        guard on, let date = renewal else { resumes = nil; return }
+        // A bit later, because clocks do not agree to the second.
+        let goal = date.addingTimeInterval(margin)
+        resumes = goal
+        alarm = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, goal.timeIntervalSinceNow)))
+            guard !Task.isCancelled, let self, self.activity == .limited, !self.ended else { return }
+            self.resumes = nil
+            self.reply(L("Continue where you stopped."))
+        }
+    }
+
+    /// An agent may be showing options after an error. A message with Return would choose one of them.
+    nonisolated static func showsMenu(_ screen: [String]) -> Bool {
+        screen.suffix(40).contains { $0.firstMatch(of: #/^\s*[│┃]?\s*[›❯>] \d+[.)] /#) != nil }
     }
 
     /// The turn ended before; the news is the result of its checks.
@@ -308,6 +355,18 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     func reply(_ text: String) -> Bool {
         let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard acceptsReply, !message.isEmpty else { return false }
+        if activity.broken, Self.showsMenu(terminal.screen) {
+            terminal.send([27])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                guard let self, self.acceptsReply else { return }
+                if Self.showsMenu(self.terminal.screen) { self.receive(AgentEvent(activity: .question, reason: L("It shows some options. Open the original terminal to choose."))) }
+                else { self.deliver(message) }
+            }
+        } else { deliver(message) }
+        return true
+    }
+
+    private func deliver(_ message: String) {
         if program.kind != .claude { history.mark(message) }
         terminal.pasteText(message)
         // Agents treat a Return that arrives with the paste as part of the text.
@@ -317,7 +376,6 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             // The commands of the agent do not always start a turn. If they do, it tells.
             if self.program.kind == .codex || self.program.kind == .claude && !message.hasPrefix("/") { self.change(to: .working, reason: "") }
         }
-        return true
     }
 
     func insertPendingPrompt() {

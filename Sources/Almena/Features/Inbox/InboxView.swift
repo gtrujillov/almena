@@ -91,6 +91,7 @@ struct InboxView: View {
                     .lineSpacing(3).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(20)
             }
+            ContinueLater(session: session, palette: style.palette).padding(.horizontal, 20).padding(.bottom, 14)
             if session.activity == .finished, !session.verification.agreement.isEmpty {
                 Divider()
                 AgreementSection(session: session, work: work, palette: style.palette)

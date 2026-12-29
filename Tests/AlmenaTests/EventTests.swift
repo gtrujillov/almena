@@ -102,7 +102,7 @@ private func hook(_ name: String, _ more: [String: Any] = [:]) throws -> AgentEv
     #expect(limit.activity == .limited && limit.reason == "You've hit your limit" && limit.started)
     let other = try #require(try hook("StopFailure", ["error": "server_error"]))
     #expect(other.activity == .failed && other.reason == "server_error")
-    #expect(AgentLaunch.hooks.contains("StopFailure"))
+    #expect(AgentLaunch.settings().contains("StopFailure"))
 }
 
 private let limitScreen = ["› Reply only with the word ready.", "", "■ You’ve hit your usage limit. Upgrade to Pro, visit", "settings to purchase more credits or try again at 6:34 PM.", "",

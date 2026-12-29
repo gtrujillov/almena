@@ -31,6 +31,7 @@ struct ConsoleView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(verbatim: "✗ \(session.activity.title)").fontWeight(.semibold).foregroundStyle(palette.removed)
                                 if !session.reason.isEmpty { Text(verbatim: session.reason).textSelection(.enabled) }
+                                ContinueLater(session: session, palette: palette)
                             }
                         }
                         if session.activity == .working { Spinner(since: session.since, style: style, visible: visible) }
@@ -164,17 +165,33 @@ private struct StatusLine: View {
     let style: TerminalStyle
 
     var body: some View {
-        HStack(spacing: 14) {
-            Text(session.folder.lastPathComponent).foregroundStyle(style.palette.tint)
-            Text(session.status).foregroundStyle(session.needsYou ? AnyShapeStyle(style.palette.signal) : AnyShapeStyle(.secondary))
-            Spacer(minLength: 0)
-            Group {
-                if session.activity == .working { Text("⌃C \(L("Stop"))") } else { Text("↑ \(L("Previous"))") }
-                Text("\(ShortcutStore.shared[.review].label) \(L("Changes"))")
-                Text("\(ShortcutStore.shared[.conversation].label) \(L("Original"))")
-            }.foregroundStyle(.secondary)
+        // What does not fit disappears whole, from the least to the most important.
+        ViewThatFits(in: .horizontal) {
+            line(hints: true, words: true)
+            line(hints: true, words: false)
+            line(hints: false, words: false)
         }
         .font(style.font(-2)).lineLimit(1).padding(.horizontal, 20).frame(height: 26).background(style.palette.sidebar)
+    }
+
+    private func line(hints: Bool, words: Bool) -> some View {
+        func hint(_ keys: String, _ word: String) -> Text { Text(words ? "\(keys) \(word)" : keys) }
+        return HStack(spacing: 14) {
+            Text(session.folder.lastPathComponent).foregroundStyle(style.palette.tint)
+            Text(session.status).foregroundStyle(session.needsYou ? AnyShapeStyle(style.palette.signal) : AnyShapeStyle(.secondary))
+            if let context = session.limits?.context {
+                Text(L("Context {0}%", String(context))).foregroundStyle(context >= 85 ? AnyShapeStyle(style.palette.removed) : AnyShapeStyle(.secondary))
+                    .help(L("How full the memory of this conversation is"))
+            }
+            Spacer(minLength: 0)
+            if hints {
+                Group {
+                    if session.activity == .working { hint("⌃C", L("Stop")) } else { hint("↑", L("Previous")) }
+                    hint(ShortcutStore.shared[.review].label, L("Changes"))
+                    hint(ShortcutStore.shared[.conversation].label, L("Original"))
+                }.foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

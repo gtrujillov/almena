@@ -46,6 +46,8 @@ final class Workspace {
     /// Changes whenever an agent finishes something, so the review can refresh.
     private(set) var pulse = 0
     var remembering = false
+    /// The plan is the same for all the sessions, so the last report is enough.
+    private(set) var limits: UsageLimits?
     /// Shows the editor of the agreement in the review.
     var agreeing = false
     @ObservationIgnored private var watcher: FolderWatcher?
@@ -164,6 +166,7 @@ final class Workspace {
             self.select($0)
         }
         session.onEvent = { [weak self] session, alert in self?.handle(session, alert: alert) }
+        session.onLimits = { [weak self] in if $0.short != nil || $0.week != nil { self?.limits = $0 } }
         session.verification.changed = { [weak self] in self?.save() }
         session.history.changed = { [weak self] in self?.save() }
         sessions.append(session)

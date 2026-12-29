@@ -4,6 +4,10 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+### New
+- **Limits in sight.** The sidebar shows how much of your Claude Code plan is used and when it renews, and each conversation shows how full its context is. It uses no tokens, and your own status line keeps working.
+- **Continue when the limit renews.** If you ask for it, Almena tells the agent to go on at that time. Never by itself.
+
 ## 0.4.0 · 2026-12-29
 
 ### New
