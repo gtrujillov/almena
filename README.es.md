@@ -73,7 +73,7 @@ Todos los atajos se pueden cambiar en Ajustes → Atajos.
 
 ## Compilar
 
-Necesitas Xcode 26 o posterior.
+Necesitas Xcode 26. Usa la 26.0.1 para empaquetar la app: el compilador de la 26.6 falla al optimizarla.
 
 ```sh
 swift test
