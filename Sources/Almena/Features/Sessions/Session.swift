@@ -23,6 +23,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     /// While the checks run there is nothing to decide yet.
     var needsYou: Bool { !ended && activity.blocks || unread && !verification.busy }
     let verification: Verification
+    let history: History
     /// The state, with the result of the checks once the agent has finished.
     var headline: String {
         guard activity == .finished, !verification.agreement.isEmpty else { return activity.title }
@@ -61,7 +62,8 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     }
 
     init(_ program: Program, folder: URL, name: String? = nil, prompt: String? = nil, worktree: Worktree? = nil,
-         id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil) {
+         id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil, history: History? = nil) {
+        self.history = history ?? History(folder: folder)
         self.verification = verification ?? Verification(folder: folder)
         self.id = id
         self.program = program
@@ -107,7 +109,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             let launch = AgentLaunch.make(kind: program.kind, options: program.options, prompt: prompt,
                                           conversation: currentConversation, resume: resumes, events: spool.folder)
             pendingPrompt = launch.pendingPrompt
-            if prompt?.isEmpty == false, launch.pendingPrompt == nil { change(to: .working, reason: "") }
+            if let prompt, !prompt.isEmpty, launch.pendingPrompt == nil {
+                // Claude Code tells it by itself, with the text.
+                if program.kind != .claude { history.mark(prompt) }
+                change(to: .working, reason: "")
+            }
             prompt = nil
             if program.kind == .claude { Task { [weak self] in
                 try? await Task.sleep(for: Self.patience)
@@ -157,6 +163,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     func receive(_ event: AgentEvent, watched: Bool? = nil) {
         guard !ended else { return }
         greeted = true
+        if let prompt = event.prompt { history.mark(prompt) }
         if let id = event.conversation {
             // A fresh conversation has nothing to resume until the first message.
             if id != currentConversation { conversation = nil }
@@ -194,7 +201,10 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
 
     private func userTyped(_ bytes: ArraySlice<UInt8>) {
         guard program.executable != nil, bytes.count == 1, let key = bytes.first else { return }
-        if key == 13 { greeted = true }
+        if key == 13 {
+            greeted = true
+            if program.kind != .claude, !activity.blocks, activity != .working { history.mark("") }
+        }
         if key == 13, let pendingPrompt, !pendingPrompt.isEmpty, activity == .working { self.pendingPrompt = nil }
         if activity.blocks {
             // The answer went through. The next event from the agent will confirm the state.
@@ -221,6 +231,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     func reply(_ text: String) -> Bool {
         let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard acceptsReply, !message.isEmpty else { return false }
+        if program.kind != .claude { history.mark(message) }
         terminal.pasteText(message)
         // Agents treat a Return that arrives with the paste as part of the text.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in

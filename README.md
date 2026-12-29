@@ -59,6 +59,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Go to who needs you | `⌘J` |
 | Review changes | `⌘R` |
 | Check the work | `⌘U` |
+| Go back in time | `⌘Y` |
 | Search or run anything | `⌘K` |
 | New terminal | `⌘T` |
 | Split right / down | `⌘D / ⇧⌘D` |
@@ -74,6 +75,7 @@ Every shortcut can be changed in Settings → Shortcuts.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
 - Agents run with your permissions and can read files and send data as they normally do. Almena does not isolate them.
 - Checks run the commands you wrote on the code the agent wrote, with your permissions, as if you typed them. You can turn off that they run by themselves.
+- To go back in time, Almena keeps copies of the files that Git does not ignore, in its own folder on your Mac. They are deleted when you close the session. Your commits and index never change.
 - A check that passes only says that. It does not say that the code is right.
 - Programs in the terminal cannot read or change your clipboard. Links ask before opening when their address is hidden.
 - Almena never commits, merges or pushes. It only removes a worktree if you accept and everything is committed.

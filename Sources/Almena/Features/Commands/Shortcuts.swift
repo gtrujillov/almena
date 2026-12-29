@@ -3,7 +3,7 @@ import Observation
 
 enum Command: String, CaseIterable, Identifiable {
     case newTask, newTerminal, openFolder, openFile, close
-    case palette, inbox, answerNext, review, check
+    case palette, inbox, answerNext, review, check, history
     case previousSession, nextSession, rename, find
     case splitRight, splitDown, nextPane, previousPane, zoomPane, hidePane
     case sidebar, concentrate, shortcuts
@@ -23,7 +23,7 @@ enum Command: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var group: Group {
         switch self {
-        case .newTask, .inbox, .answerNext, .review, .check: return .agents
+        case .newTask, .inbox, .answerNext, .review, .check, .history: return .agents
         case .newTerminal, .openFolder, .openFile, .close, .previousSession, .nextSession, .rename, .find: return .sessions
         case .splitRight, .splitDown, .nextPane, .previousPane, .zoomPane, .hidePane: return .panes
         case .palette, .sidebar, .concentrate, .shortcuts: return .view
@@ -42,6 +42,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .answerNext: return L("Go to who needs you")
         case .review: return L("Review changes")
         case .check: return L("Check the work")
+        case .history: return L("Go back in time…")
         case .previousSession: return L("Previous session")
         case .nextSession: return L("Next session")
         case .rename: return L("Name and note…")
@@ -70,6 +71,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .answerNext: return "arrow.turn.down.right"
         case .review: return "plus.forwardslash.minus"
         case .check: return "checklist"
+        case .history: return "clock.arrow.circlepath"
         case .previousSession: return "arrow.left"
         case .nextSession: return "arrow.right"
         case .rename: return "note.text"
@@ -97,6 +99,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .answerNext: return Shortcut("j")
         case .review: return Shortcut("r")
         case .check: return Shortcut("u")
+        case .history: return Shortcut("y")
         case .previousSession: return Shortcut("left", [.command, .option])
         case .nextSession: return Shortcut("right", [.command, .option])
         case .rename: return Shortcut("r", [.command, .shift])
@@ -206,6 +209,7 @@ extension Workspace {
         case .answerNext: answerNext()
         case .review: reviewing.toggle(); if !reviewing { focusCurrent() }
         case .check: checkCurrent()
+        case .history: reviewing = true; remembering = true
         case .previousSession: cycle(-1)
         case .nextSession: cycle(1)
         case .rename: if let current { sheet = .details(current) }
@@ -228,6 +232,7 @@ extension Workspace {
         case .previousSession, .nextSession: return sessions.count > 1
         case .nextPane, .previousPane, .zoomPane, .hidePane: return (layout?.sessions.count ?? 0) > 1
         case .answerNext: return !inbox.isEmpty
+        case .history: return current?.history.moments.isEmpty == false
         default: return true
         }
     }

@@ -14,7 +14,7 @@ final class Verification {
     @ObservationIgnored var changed: (() -> Void)?
     @ObservationIgnored private var task: Task<Bool, Never>?
     @ObservationIgnored private var latest = 0
-    @ObservationIgnored private var reading = false
+    @ObservationIgnored private var reader: Task<Void, Never>?
     @ObservationIgnored private var wanted = false
     /// Without Git there is no way to compare the code, so each turn of the agent expires the results.
     @ObservationIgnored private var turn = UUID().uuidString
@@ -30,17 +30,20 @@ final class Verification {
 
     private func read() async -> String { await Git().version(of: folder) ?? "turn/\(turn)" }
 
-    /// Several requests in a row become one more reading, not a queue.
+    /// Several requests in a row become one more reading, not a queue. All of them wait for the latest result.
     func refresh() async {
         guard !agreement.isEmpty else { return }
         wanted = true
-        guard !reading else { return }
-        reading = true
-        while wanted {
-            wanted = false
-            version = await read()
+        if reader == nil {
+            reader = Task {
+                while wanted {
+                    wanted = false
+                    version = await read()
+                }
+                reader = nil
+            }
         }
-        reading = false
+        await reader?.value
     }
 
     func workStarted() {

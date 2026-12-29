@@ -41,6 +41,7 @@ final class Workspace {
     var error: String?
     /// Changes whenever an agent finishes something, so the review can refresh.
     private(set) var pulse = 0
+    var remembering = false
     /// Shows the editor of the agreement in the review.
     var agreeing = false
     @ObservationIgnored private var watcher: FolderWatcher?
@@ -104,7 +105,8 @@ final class Workspace {
             } ?? .shell
             let session = Session(program, folder: item.folder, name: item.name, worktree: item.worktree,
                                   id: item.id, conversation: item.conversation,
-                                  verification: Verification(folder: item.folder, agreement: item.agreement ?? Agreement()))
+                                  verification: Verification(folder: item.folder, agreement: item.agreement ?? Agreement()),
+                                  history: History(folder: item.folder, saved: item.history))
             session.note = item.note
             adopt(session)
             Task { await session.verification.refresh() }
@@ -119,7 +121,8 @@ final class Workspace {
         store?.save(SavedWorkspace(sessions: sessions.map {
             SavedSession(id: $0.id, name: $0.name, note: $0.note, folder: $0.folder, executable: $0.program.executable,
                          programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree,
-                         agreement: $0.verification.agreement.isEmpty ? nil : $0.verification.agreement)
+                         agreement: $0.verification.agreement.isEmpty ? nil : $0.verification.agreement,
+                         history: $0.history.saved)
         }, selected: selected, layout: layout))
     }
 
@@ -130,6 +133,7 @@ final class Workspace {
         }
         session.onEvent = { [weak self] session, alert in self?.handle(session, alert: alert) }
         session.verification.changed = { [weak self] in self?.save() }
+        session.history.changed = { [weak self] in self?.save() }
         sessions.append(session)
     }
 
@@ -177,6 +181,24 @@ final class Workspace {
         guard let text = session.verification.failures, session.reply(text) else { return }
         session.seen()
         notifier?.badge(inbox.count)
+    }
+
+    // MARK: Going back
+
+    func goBack(_ session: Session, to moment: Moment) {
+        // Two hands on the same files would mix the present with the past.
+        if let busy = sessions.first(where: { $0.folder == session.folder && $0.activity == .working && !$0.ended }) {
+            error = L("{0} is working on these files. Wait for it to finish, or stop it.", busy.name)
+            return
+        }
+        guard interaction.confirm(L("Go back to before “{0}”?", moment.label),
+                                  L("The files return to how they were, also those you edited yourself. Commits and ignored files do not change. You can undo it from the same list. The agent will not know, so tell it in your next message."),
+                                  action: L("Go back")) else { return }
+        Task {
+            do { try await session.history.goBack(to: moment) } catch { self.error = error.localizedDescription }
+            pulse += 1
+            await session.verification.refresh()
+        }
     }
 
     /// Follows the files of the visible session, whoever edits them.
@@ -348,7 +370,7 @@ final class Workspace {
     func reopen(_ session: Session) {
         guard session.ended, let index = sessions.firstIndex(where: { $0.id == session.id }) else { return }
         let fresh = Session(session.program, folder: session.folder, name: session.name, worktree: session.worktree,
-                            conversation: session.conversation, verification: session.verification)
+                            conversation: session.conversation, verification: session.verification, history: session.history)
         fresh.note = session.note
         fresh.comments = session.comments
         adopt(fresh)
@@ -365,6 +387,7 @@ final class Workspace {
             || interaction.confirm(L("Close {0}?", session.name), L("Its process will stop."), action: L("Close"))
         else { return }
         session.stop()
+        session.history.forget()
         sessions.remove(at: index)
         let rest = layout?.removing(session.id)
         layout = rest

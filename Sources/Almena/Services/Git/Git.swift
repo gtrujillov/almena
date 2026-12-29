@@ -96,27 +96,10 @@ struct Git: Sendable {
     }
 
     /// Identifies the content of the files, committed or not: a commit does not change it, one edited line does.
-    /// It works on copies, so neither the index nor the objects of the repository change.
     func version(of folder: URL) async -> String? {
-        guard let root = await root(of: folder),
-              let paths = try? await run(["rev-parse", "--path-format=absolute", "--git-path", "index", "--git-path", "objects"], in: root)
-        else { return nil }
-        let lines = paths.split(separator: "\n").map(String.init)
-        guard lines.count == 2 else { return nil }
-        let files = FileManager.default
-        let copy = files.temporaryDirectory.appendingPathComponent("almena-version-\(UUID().uuidString)")
-        defer { try? files.removeItem(at: copy) }
-        do {
-            try files.createDirectory(at: copy.appendingPathComponent("objects"), withIntermediateDirectories: true,
-                                      attributes: [.posixPermissions: 0o700])
-            let index = copy.appendingPathComponent("index").path
-            // Starting from the real index avoids reading again the files that have not changed.
-            if files.fileExists(atPath: lines[0]) { try files.copyItem(atPath: lines[0], toPath: index) }
-            let extra = ["GIT_INDEX_FILE": index, "GIT_OBJECT_DIRECTORY": copy.appendingPathComponent("objects").path,
-                         "GIT_ALTERNATE_OBJECT_DIRECTORIES": lines[1]]
-            try await run(["-c", "advice.addEmbeddedRepo=false", "add", "-A", "--", "."], in: root, extra: extra)
-            return try await run(["write-tree"], in: root, extra: extra).trimmingCharacters(in: .whitespacesAndNewlines)
-        } catch { return nil }
+        let store = FileManager.default.temporaryDirectory.appendingPathComponent("almena-version-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: store) }
+        return try? await Snapshots(store: store, git: self).take(in: folder)
     }
 
     func isClean(_ folder: URL) async -> Bool {

@@ -11,6 +11,7 @@ struct ReviewPanel: View {
     @State private var target: Target?
     @State private var draft = ""
     @State private var criteria: [Criterion] = []
+    @State private var moment: Moment?
     @State private var unfinished = ""
     @FocusState private var writing: Bool
 
@@ -20,7 +21,10 @@ struct ReviewPanel: View {
 
     private func refresh() async {
         do {
-            let next = try await Git().changes(in: session.folder, since: session.worktree?.base)
+            let next: [FileChange]
+            if let moment { next = try await session.history.changes(during: moment) }
+            else { next = try await Git().changes(in: session.folder, since: session.worktree?.base) }
+            guard !Task.isCancelled else { return }
             if next != changes { changes = next }
             issue = nil
         } catch { issue = error.localizedDescription }
@@ -50,7 +54,20 @@ struct ReviewPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text(L("Changes")).font(.headline).accessibilityAddTraits(.isHeader)
+                if session.history.moments.isEmpty {
+                    Text(L("Changes")).font(.headline).accessibilityAddTraits(.isHeader)
+                } else {
+                    Button { work.remembering.toggle() } label: {
+                        HStack(spacing: 5) {
+                            Text(moment == nil ? L("Changes") : L("One message")).font(.headline)
+                            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
+                    }
+                    .help("\(Command.history.title) · \(ShortcutStore.shared[.history].label)")
+                    .popover(isPresented: Binding(get: { work.remembering }, set: { work.remembering = $0 }), arrowEdge: .bottom) {
+                        MomentList(history: session.history, chosen: $moment) { work.remembering = false }
+                    }
+                }
                 if !changes.isEmpty {
                     Text("+\(changes.map(\.added).reduce(0, +))").foregroundStyle(palette.added)
                     Text("−\(changes.map(\.removed).reduce(0, +))").foregroundStyle(palette.removed)
@@ -70,7 +87,8 @@ struct ReviewPanel: View {
             }
             .buttonStyle(.plain).monospacedDigit().padding(.horizontal, 16).frame(height: 46)
             Divider()
-            if !session.verification.agreement.isEmpty {
+            if let moment { past(moment); Divider() }
+            if !session.verification.agreement.isEmpty, moment == nil {
                 AgreementSection(session: session, work: work, palette: palette)
                 Divider()
             }
@@ -92,7 +110,16 @@ struct ReviewPanel: View {
             }
             if !session.comments.isEmpty { pending }
         }
-        .task(id: work.pulse) { await refresh() }
+        .task(id: "\(work.pulse) \(moment?.id.uuidString ?? "")") { await refresh() }
+        .onChange(of: session.history.moments) { if let moment, !session.history.moments.contains(moment) { self.moment = nil } }
+    }
+
+    private func past(_ moment: Moment) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(moment.label).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            Button(L("Go back to before")) { work.goBack(session, to: moment) }
+                .disabled(session.history.returning).help(L("Leaves the files as they were before this message"))
+        }.padding(.horizontal, 16).padding(.vertical, 10)
     }
 
     private func heading(_ file: FileChange) -> some View {

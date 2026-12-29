@@ -17,7 +17,7 @@ struct WorkspaceCommands: Commands {
         }
         CommandGroup(replacing: .saveItem) {}
         CommandGroup(before: .textEditing) { Actions(work: work, commands: [.find]) }
-        CommandMenu(L("Agents")) { Actions(work: work, commands: [.answerNext, .inbox, .review, .check]) }
+        CommandMenu(L("Agents")) { Actions(work: work, commands: [.answerNext, .inbox, .review, .check, .history]) }
         CommandMenu(L("Session")) {
             Actions(work: work, commands: [.palette, .rename, .previousSession, .nextSession])
             Numbers(work: work)

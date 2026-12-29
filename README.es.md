@@ -56,6 +56,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Ir a quien te necesita | `⌘J` |
 | Revisar cambios | `⌘R` |
 | Comprobar el trabajo | `⌘U` |
+| Volver atrás en el tiempo | `⌘Y` |
 | Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |
 | Dividir a la derecha / abajo | `⌘D / ⇧⌘D` |
@@ -71,6 +72,7 @@ Todos los atajos se pueden cambiar en Ajustes → Atajos.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
 - Las comprobaciones ejecutan los comandos que escribiste sobre el código del agente, con tus permisos, como si los teclearas tú. Puedes evitar que se ejecuten solas.
+- Para volver atrás, Almena guarda copias de los archivos que Git no ignora, en su propia carpeta de tu Mac. Se borran al cerrar la sesión. Tus commits y tu index no cambian nunca.
 - Que una comprobación pase solo significa eso. No dice que el código esté bien.
 - Los programas de la terminal no pueden leer ni cambiar tu portapapeles. Los enlaces piden confirmación si ocultan su dirección.
 - Almena nunca hace commit, merge ni push. Solo quita un worktree si lo aceptas y todo está en commits.

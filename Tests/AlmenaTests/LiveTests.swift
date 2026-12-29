@@ -82,6 +82,14 @@ private final class Forgetful: AgentStoring {
     #expect(proof.score.failed == 1 && proof.failures?.contains("must contain only") == true)
     work.sendFailures(session)
     #expect(await wait(session, seconds: 60) { $0.activity == .finished && !$0.verification.busy && $0.verification.score.passed == 1 })
+    // Its messages became places to return to: before the fix, the file said "no".
+    #expect(session.history.moments.count == 1)
+    let fixed = place.appendingPathComponent("ready.txt")
+    try await session.history.goBack(to: session.history.moments[0])
+    #expect(try String(contentsOf: fixed, encoding: .utf8) == "no\n")
+    await proof.refresh()
+    #expect(proof.score.passed == 0)
+    session.history.forget()
     print("LIVE cycle:", session.headline, "·", session.reason.prefix(120))
     session.stop()
 }

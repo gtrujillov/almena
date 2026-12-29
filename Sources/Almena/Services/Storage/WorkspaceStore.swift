@@ -10,6 +10,7 @@ struct SavedSession: Codable, Equatable {
     var conversation: String?
     var worktree: Worktree?
     var agreement: Agreement?
+    var history: SavedHistory?
 }
 
 struct SavedWorkspace: Codable, Equatable {

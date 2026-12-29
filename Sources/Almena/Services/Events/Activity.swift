@@ -46,6 +46,8 @@ struct AgentEvent: Equatable {
     var activity: Activity?
     var reason = ""
     var conversation: String?
+    /// What the user has just asked.
+    var prompt: String?
     var started = false
     /// Only counts while the agent looked busy: it repeats what a previous event already said.
     var onlyIfWorking = false
@@ -60,6 +62,7 @@ struct AgentEvent: Equatable {
             // Compacting happens in the middle of a turn.
             event.activity = text("source") == "compact" ? nil : .idle
         case "UserPromptSubmit":
+            event.prompt = text("prompt")
             event.activity = .working
             event.started = true
         case "PostToolUse":
