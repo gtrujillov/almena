@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almena · エージェントを確かめる Mac 用ターミナル</title>
+<meta name="description" content="コーディングエージェントが「完了」と言ったら、Almena が決めておいたチェックを実行し、変更点を示し、必要なときに知らせます。Mac 用の無料ベータ。">
+<meta name="theme-color" content="#04060b">
+<link rel="canonical" href="https://gtrujillov.github.io/almena/ja/">
+<link rel="alternate" hreflang="en" href="https://gtrujillov.github.io/almena/">
+<link rel="alternate" hreflang="es" href="https://gtrujillov.github.io/almena/es/">
+<link rel="alternate" hreflang="fr" href="https://gtrujillov.github.io/almena/fr/">
+<link rel="alternate" hreflang="de" href="https://gtrujillov.github.io/almena/de/">
+<link rel="alternate" hreflang="pt" href="https://gtrujillov.github.io/almena/pt/">
+<link rel="alternate" hreflang="ja" href="https://gtrujillov.github.io/almena/ja/">
+<link rel="alternate" hreflang="zh" href="https://gtrujillov.github.io/almena/zh/">
+<link rel="alternate" hreflang="x-default" href="https://gtrujillov.github.io/almena/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Almena">
+<meta property="og:url" content="https://gtrujillov.github.io/almena/ja/">
+<meta property="og:title" content="エージェントが「完了」と言う。Almena が確かめます。">
+<meta property="og:description" content="コーディングエージェントが「完了」と言ったら、Almena が決めておいたチェックを実行し、変更点を示し、必要なときに知らせます。Mac 用の無料ベータ。">
+<meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Almena","applicationCategory":"DeveloperApplication","operatingSystem":"macOS 14","url":"https://gtrujillov.github.io/almena/","downloadUrl":"https://github.com/gtrujillov/almena/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../site.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<nav aria-label="Almena"><div>
+<a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
+<a class="wide" href="#terminal">ターミナル</a><a class="wide" href="#review">レビュー</a><a class="wide" href="#questions">質問</a>
+<select id="lang" aria-label="言語"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="fr" lang="fr">Français</option><option value="de" lang="de">Deutsch</option><option value="pt" lang="pt">Português</option><option value="ja" lang="ja" selected>日本語</option><option value="zh" lang="zh">中文</option></select>
+<a class="pill small" href="#download">ダウンロード</a>
+</div></nav>
+
+<main id="top">
+<header class="sky">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="words">
+<h1>エージェントが「完了」と言う。<br>Almena が確かめます。</h1>
+<p class="lead">コーディングエージェントと働くための Mac 用ターミナル。何をしているかを見て、何をしたかを確かめ、必要なときに気づけます。</p>
+<p class="actions"><a class="pill" href="#download">無料ベータをダウンロード</a><a class="more" href="https://github.com/gtrujillov/almena">GitHub で見る</a></p>
+</div>
+</header>
+
+<section class="hero" aria-labelledby="demo">
+<h2 id="demo">完了？試してみて。</h2>
+<div class="demo" role="group" aria-label="Demo">
+<div class="log" id="log"><p class="order"><b>❯</b> カートに割引を追加して</p>
+<p><i class="ok">✓</i> <span class="edit">編集</span> Cart.swift <i class="ok">+3</i> <i class="bad">−1</i></p>
+<p>完了しました。すべて動作しています。</p></div>
+<div class="proof"><p class="agreed">完了の条件…<output id="score"></output></p>
+<ul id="checks"><li><i>○</i> npm test</li><li><i>○</i> npm run lint</li><li><i>○</i> 合計は決してゼロを下回らない</li></ul>
+<button class="act" id="act" type="button">チェックする</button></div>
+</div>
+<p class="live" id="told" aria-live="polite"></p>
+</section>
+
+<section class="night first-look" id="terminal">
+<div class="center reveal"><h2>ターミナルのまま。<br>やっと読みやすい。</h2>
+<p class="lead">あなたの書体、プロンプト、キー操作はそのまま。Claude Code の作業が、変更を差分で示す見やすいログになります。</p></div>
+<div class="stage reveal"><img src="../assets/workspace-en-dark.png" width="2480" height="1560" alt="Almena: 左に待機中の 2 つのエージェント、中央に作業のログ、右にレビュー" loading="lazy"></div>
+<ul class="strip reveal"><li><kbd>y</kbd>一度だけ許可</li><li><kbd>n</kbd>拒否</li><li><kbd>↑</kbd>前の指示</li><li><kbd>⌃C</kbd>停止</li><li><kbd>⌘E</kbd>元の表示</li></ul>
+<p class="fine center">見やすいログは Claude Code 用です。Codex などは独自の表示のままです。</p>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy reveal"><h2>先に決めれば、<br>もめごとが減る。</h2>
+<p>タスクを渡すときに「完了」の意味を伝えます。コマンドでも普通の文でも、最大 3 つ。書類ではなく、約束です。</p>
+<p>エージェントは専用の Git worktree で、あなたのファイルから離れて作業できます。Almena が勝手にコミット、マージ、プッシュすることはありません。</p>
+<p>そのコピーは準備済みで始まります。.env など指定したファイルを持ち込み、あなたのコマンドで準備します。</p></div>
+<div class="picture reveal"><img src="../assets/task-en-dark.png" width="1320" height="1040" alt="エージェント、完了の条件、別コピーの選択肢がある新規タスク" loading="lazy"></div></div>
+</section>
+
+<section class="try" aria-labelledby="try">
+<h2 id="try">4 つのエージェント。1 つが停止中。<br>どれでしょう？</h2>
+<p class="lead">タブの列なら探さなければなりません。ここでは灯りが見えます。</p>
+<ul class="towers"><li class="tower" data-i="0"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>カートの割引</b><p></p></li><li class="tower" data-i="1"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>決済のテスト</b><p></p></li><li class="tower" data-i="2"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>API の更新</b><p></p></li><li class="tower" data-i="3"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>ダークモード</b><p></p></li></ul>
+<button class="jump" id="jump" type="button"><kbd>J</kbd>必要としている相手へ移動</button>
+<p class="live" id="live" aria-live="polite"></p>
+</section>
+
+<section class="night" id="review">
+<div class="center reveal"><h2>危ないところから<br>先に見る。</h2>
+<p class="lead">消されたテスト。コード内のキー。新しい依存関係。Almena が理由とともに一番上に表示します。</p></div>
+<figure class="diff reveal" aria-label="例"><div class="file"><span>CartTests.swift</span><em>テストを削除またはスキップ</em><s>−1</s></div>
+<pre><span>  @Test func total() {</span><span>      #expect(cart.total() == 30)</span><span class="del hot">−     #expect(Cart().total() == 0)</span></pre>
+<blockquote>なぜこのテストが消えたの？元に戻して。</blockquote>
+<pre><span>  }</span></pre>
+<figcaption>1 件をエージェントに送信</figcaption></figure>
+</section>
+
+<section class="day alt">
+<div class="split flip"><div class="copy reveal"><h2>すべてのメッセージが<br>戻り道になる。</h2>
+<p>道を間違えましたか？メッセージを選べば、ファイルはその前の状態に戻ります。コミットはそのままです。</p>
+<p>後悔しても大丈夫。戻したこと自体も取り消せます。</p></div>
+<ol class="moments reveal"><li><span>テストを書いて</span><time>17:14</time></li><li class="now"><span>カート全体を書き直して</span><b>前の状態に戻す</b></li><li><span>カートに割引を追加して</span><time>16:58</time></li></ol></div>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy reveal"><h2>チームが読める<br>証拠。</h2>
+<p>ショートカット 1 つでプルリクエスト用のレポートを作成。合格、失敗、誰も確認していないものを、正確なコミットとともに記します。</p>
+<p>編集して貼り付けるのはあなたです。Almena がどこかに送信することはありません。</p></div>
+<div class="report reveal"><h3>チェック</h3><p><b>チェック 3 件中 2 件合格</b> · Commit <code>51ec677</code></p>
+<h4>実行して合格</h4><ul><li><code>npm test</code> · 12 s</li><li><code>npm run lint</code> · 2 s</li></ul>
+<h4>未確認</h4><ul><li>合計は決してゼロを下回らない</li></ul></div></div>
+</section>
+
+<section class="day limits">
+<div class="split"><div class="copy reveal"><h2>使い切る前に<br>気づける。</h2>
+<p>Claude Code のプランの残りと更新時刻がわかります。確認にトークンは使いません。</p>
+<p>夜中に上限でタスクが止まったら、更新後の続行を Almena に頼めます。頼んだときだけ実行します。</p></div>
+<div class="meters reveal"><p><b>5 時間</b><span>62 % · ↻ 20:44</span></p><i style="--part:62%"></i>
+<p><b>週</b><span>31 % · ↻ 19:28</span></p><i style="--part:31%"></i>
+<p class="again"><span>使用上限により停止</span><em>20:44 に続行</em></p></div></div>
+</section>
+
+<section class="day alt facts">
+<h2 class="reveal">Mac のために。<br>そして、信頼のために。</h2>
+<dl>
+<div class="reveal"><dt>ネイティブ</dt><dd>Swift 製。Apple シリコンと Intel に対応。ダウンロードは約 6 MB です。</dd></div>
+<div class="reveal"><dt>プライベート</dt><dd>アカウントも解析もありません。新しいバージョンを GitHub に問い合わせるだけで、それもオフにできます。</dd></div>
+<div class="reveal"><dt>あなたのエージェント</dt><dd>Claude Code と Codex からの詳しい通知に対応。Gemini CLI、OpenCode、Copilot など、ほかのコマンドラインエージェントも動きます。</dd></div>
+<div class="reveal"><dt>あなたのキーボード</dt><dd>すべての操作にショートカットがあり、すべて変更できます。</dd></div>
+<div class="reveal"><dt>あなたの言語</dt><dd>日本語、英語、スペイン語、フランス語、ドイツ語、ポルトガル語、中国語。</dd></div>
+<div class="reveal"><dt>検証できる</dt><dd>アプリが目の前で自身の署名を確認します。ダウンロードごとに SHA-256 があります。</dd></div>
+</dl>
+</section>
+
+<section class="night questions" id="questions">
+<h2>もっともな疑問。</h2>
+<div>
+<details><summary>トークンを余分に使いますか？</summary><p>Almena が勝手にモデルを呼び出すことはありません。「完了の条件」に書いた内容は依頼と一緒に送られ、失敗はボタンを押したときだけ送信されます。</p></details>
+<details><summary>Claude Code や Codex をやめる必要がありますか？</summary><p>いいえ。すでにお使いのものを、あなたのアカウントと設定のまま開きます。設定は変更しません。</p></details>
+<details><summary>チェックに合格すれば、コードは正しいのですか？</summary><p>必ずしもそうではありません。そのコードでそのチェックに合格したという意味です。だから「3 件中 2 件合格」とは表示しても、「正しい」とは表示しません。</p></details>
+<details><summary>私のコードはどこへ行きますか？</summary><p>Almena はどこにも送信しません。エージェントは、ほかのターミナルと同じように自身の提供元と通信します。</p></details>
+<details><summary>向いていないのはどんな人ですか？</summary><p>エージェントを使わないなら、優れた従来型のターミナルのほうが合っています。</p></details>
+</div>
+</section>
+
+<section class="get" id="download">
+<canvas id="dawn" aria-hidden="true"></canvas>
+<h2>エージェントが働く。<br>あなたが決める。</h2>
+<p class="actions"><a class="pill" href="https://github.com/gtrujillov/almena/releases/latest">Mac 用をダウンロード</a></p>
+<p class="fine">無料ベータ · macOS 14 以降</p>
+<div class="first"><h3>初めて開くとき</h3>
+<p>ベータ版はまだ Apple の公証を受けていないため、macOS が一度だけブロックします。「システム設定」→「プライバシーとセキュリティ」で「このまま開く」をクリックしてください。</p></div>
+</section>
+</main>
+<footer><p>画像と例はデモ用のプロジェクトです。</p>
+<p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/blob/main/CHANGELOG.md">新機能</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">問題を報告</a></p></footer>
+<script type="application/json" id="texts">{"Working": "作業中", "You answered “{0}”. The next light is on.": "「{0}」に返答しました。次の灯りがつきました。", "May I run the tests?": "テストを実行してもいいですか？", "May I run the payment tests?": "決済のテストを実行してもいいですか？", "Remove the old client?": "古いクライアントを削除しますか？", "Which color for links?": "リンクの色はどうしますか？", "{0} of 3": "3 件中 {0} 件", "The code has changed": "コードが変わりました", "You checked it": "あなたが確認済み", "Cart.swift:7: line too long": "Cart.swift:7: 行が長すぎます", "Shortened the line.": "行を短くしました。", "You add a line to": "あなたが 1 行追加:", "Send the failure to the agent": "失敗をエージェントに送信", "Now change one line": "では、1 行変えてみる", "Check it again": "もう一度チェックする", "It wasn’t done. Almena ran it and one check failed.": "完了していませんでした。Almena が実行すると、1 件失敗しました。", "Fixed, and Almena checked it again by itself.": "修正され、Almena が自動でもう一度チェックしました。", "One line changed, so the proof no longer counts.": "1 行変わったので、この証拠はもう無効です。", "edit": "編集", "Check it": "チェックする", "The total never goes below zero": "合計は決してゼロを下回らない"}</script>
+<script src="../scene.js"></script>
+<script src="../site.js"></script>
+</body>
+</html>

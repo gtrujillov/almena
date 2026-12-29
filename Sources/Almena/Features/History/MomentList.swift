@@ -12,7 +12,7 @@ struct MomentList: View {
                 row(L("All changes"), detail: "", symbol: "square.stack.3d.up", selected: chosen == nil) { chosen = nil }
                 Divider().padding(.vertical, 4)
                 ForEach(history.moments.reversed()) { moment in
-                    row(moment.label, detail: moment.date.formatted(date: Calendar.current.isDateInToday(moment.date) ? .omitted : .abbreviated, time: .shortened),
+                    row(moment.label, detail: moment.date.formatted(Date.FormatStyle(date: Calendar.current.isDateInToday(moment.date) ? .omitted : .abbreviated, time: .shortened, locale: Localizer.shared.locale)),
                         symbol: moment.returned ? "arrow.uturn.backward.circle" : "circle", selected: chosen == moment) { chosen = moment }
                 }
             }.padding(8)

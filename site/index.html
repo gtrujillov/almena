@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="{{code}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{Almena · The Mac terminal that checks your agents}}</title>
+<meta name="description" content="{{Your coding agent says it is done. Almena runs the checks you agreed on, shows what changed and tells you when you are needed. Free beta for Mac.}}">
+<meta name="theme-color" content="#04060b">
+<link rel="canonical" href="{{url}}">
+{{alternates}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Almena">
+<meta property="og:url" content="{{url}}">
+<meta property="og:title" content="{{Your agent says it’s done. Almena checks.}}">
+<meta property="og:description" content="{{Your coding agent says it is done. Almena runs the checks you agreed on, shows what changed and tells you when you are needed. Free beta for Mac.}}">
+<meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Almena","applicationCategory":"DeveloperApplication","operatingSystem":"macOS 14","url":"https://gtrujillov.github.io/almena/","downloadUrl":"https://github.com/gtrujillov/almena/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<link rel="icon" href="{{root}}assets/icon.png">
+<link rel="stylesheet" href="{{root}}site.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<nav aria-label="Almena"><div>
+<a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
+<a class="wide" href="#terminal">{{Terminal}}</a><a class="wide" href="#review">{{Review}}</a><a class="wide" href="#questions">{{Questions}}</a>
+<select id="lang" aria-label="{{Language}}">{{options}}</select>
+<a class="pill small" href="#download">{{Download}}</a>
+</div></nav>
+
+<main id="top">
+<header class="sky">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="words">
+<h1>{{Your agent says it’s done.<br>Almena checks.}}</h1>
+<p class="lead">{{The Mac terminal for working with coding agents. See what they do, prove what they did and know when they need you.}}</p>
+<p class="actions"><a class="pill" href="#download">{{Download the free beta}}</a><a class="more" href="https://github.com/gtrujillov/almena">{{View on GitHub}}</a></p>
+</div>
+</header>
+
+<section class="hero" aria-labelledby="demo">
+<h2 id="demo">{{Done? Try it.}}</h2>
+<div class="demo" role="group" aria-label="Demo">
+<div class="log" id="log"><p class="order"><b>❯</b> {{Add a discount to the cart}}</p>
+<p><i class="ok">✓</i> <span class="edit">{{edit}}</span> Cart.swift <i class="ok">+3</i> <i class="bad">−1</i></p>
+<p>{{Done. Everything works.}}</p></div>
+<div class="proof"><p class="agreed">{{Done when…}}<output id="score"></output></p>
+<ul id="checks"><li><i>○</i> npm test</li><li><i>○</i> npm run lint</li><li><i>○</i> {{The total never goes below zero}}</li></ul>
+<button class="act" id="act" type="button">{{Check it}}</button></div>
+</div>
+<p class="live" id="told" aria-live="polite"></p>
+</section>
+
+<section class="night first-look" id="terminal">
+<div class="center reveal"><h2>{{Still a terminal.<br>Finally readable.}}</h2>
+<p class="lead">{{Your typeface, your prompt and your keys. Claude Code’s work becomes a clear log, with every change as a diff.}}</p></div>
+<div class="stage reveal"><img src="{{root}}assets/workspace-{{shots}}-dark.png" width="2480" height="1560" alt="{{Almena: two agents waiting on the left, the log of the work in the center and the review on the right}}" loading="lazy"></div>
+<ul class="strip reveal"><li><kbd>y</kbd>{{Allow once}}</li><li><kbd>n</kbd>{{Deny}}</li><li><kbd>↑</kbd>{{Previous order}}</li><li><kbd>⌃C</kbd>{{Stop}}</li><li><kbd>⌘E</kbd>{{The original view}}</li></ul>
+<p class="fine center">{{The readable log is for Claude Code. Codex and the others keep their own view.}}</p>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy reveal"><h2>{{Agree first.<br>Argue less.}}</h2>
+<p>{{Say what done means when you hand over the task: a command or a plain sentence. Three at most. It is an agreement, not a document.}}</p>
+<p>{{The agent can work in its own Git worktree, away from your files. Almena never commits, merges or pushes for you.}}</p>
+<p>{{That copy starts ready: it takes the files you list, such as .env, and prepares itself with your command.}}</p></div>
+<div class="picture reveal"><img src="{{root}}assets/task-{{shots}}-dark.png" width="1320" height="1040" alt="{{New task with the agent, what done means and the separate copy option}}" loading="lazy"></div></div>
+</section>
+
+<section class="try" aria-labelledby="try">
+<h2 id="try">{{Four agents. One is stuck.<br>Which one?}}</h2>
+<p class="lead">{{In a row of tabs, you would have to look. Here, you see the light.}}</p>
+<ul class="towers"><li class="tower" data-i="0"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>{{Cart discount}}</b><p></p></li><li class="tower" data-i="1"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>{{Payment tests}}</b><p></p></li><li class="tower" data-i="2"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>{{Update the API}}</b><p></p></li><li class="tower" data-i="3"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>{{Dark mode}}</b><p></p></li></ul>
+<button class="jump" id="jump" type="button"><kbd>J</kbd>{{Go to who needs you}}</button>
+<p class="live" id="live" aria-live="polite"></p>
+</section>
+
+<section class="night" id="review">
+<div class="center reveal"><h2>{{Look first at<br>what can hurt.}}</h2>
+<p class="lead">{{A removed test. A key in the code. A new dependency. Almena puts them on top and says why.}}</p></div>
+<figure class="diff reveal" aria-label="{{Example}}"><div class="file"><span>CartTests.swift</span><em>{{Removes or skips tests}}</em><s>−1</s></div>
+<pre><span>  @Test func total() {</span><span>      #expect(cart.total() == 30)</span><span class="del hot">−     #expect(Cart().total() == 0)</span></pre>
+<blockquote>{{Why did this test go? Put it back.}}</blockquote>
+<pre><span>  }</span></pre>
+<figcaption>{{Send 1 to the agent}}</figcaption></figure>
+</section>
+
+<section class="day alt">
+<div class="split flip"><div class="copy reveal"><h2>{{Every message<br>is a way back.}}</h2>
+<p>{{Did it take a wrong turn? Choose the message and your files return to how they were before it. Your commits stay where they are.}}</p>
+<p>{{And if you regret it, you can also undo going back.}}</p></div>
+<ol class="moments reveal"><li><span>{{Write the tests}}</span><time>17:14</time></li><li class="now"><span>{{Rewrite the whole cart}}</span><b>{{Go back to before}}</b></li><li><span>{{Add a discount to the cart}}</span><time>16:58</time></li></ol></div>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy reveal"><h2>{{Proof your team<br>can read.}}</h2>
+<p>{{One shortcut writes the report for your pull request: what passed, what failed and what nobody checked. With the exact commit.}}</p>
+<p>{{You edit it and you paste it. Almena does not send it anywhere.}}</p></div>
+<div class="report reveal"><h3>{{Checks}}</h3><p><b>{{2 of 3 checks}}</b> · Commit <code>51ec677</code></p>
+<h4>{{Passed when run}}</h4><ul><li><code>npm test</code> · 12 s</li><li><code>npm run lint</code> · 2 s</li></ul>
+<h4>{{Not checked}}</h4><ul><li>{{The total never goes below zero}}</li></ul></div></div>
+</section>
+
+<section class="day limits">
+<div class="split"><div class="copy reveal"><h2>{{Know before<br>you run out.}}</h2>
+<p>{{See how much of your Claude Code plan is left and when it renews. No tokens spent to find out.}}</p>
+<p>{{Did the limit stop a task at night? Ask Almena to continue when it renews. It only happens if you say so.}}</p></div>
+<div class="meters reveal"><p><b>{{5 hours}}</b><span>62 % · ↻ 20:44</span></p><i style="--part:62%"></i>
+<p><b>{{Week}}</b><span>31 % · ↻ 19:28</span></p><i style="--part:31%"></i>
+<p class="again"><span>{{Stopped by a usage limit}}</span><em>{{Continue at 20:44}}</em></p></div></div>
+</section>
+
+<section class="day alt facts">
+<h2 class="reveal">{{Made for the Mac.<br>And for your trust.}}</h2>
+<dl>
+<div class="reveal"><dt>{{Native}}</dt><dd>{{Built with Swift, for Apple silicon and Intel. The download is about 6 MB.}}</dd></div>
+<div class="reveal"><dt>{{Private}}</dt><dd>{{No account and no analytics. It only asks GitHub for new versions, and you can turn that off.}}</dd></div>
+<div class="reveal"><dt>{{Your agents}}</dt><dd>{{Detailed notices from Claude Code and Codex. Gemini CLI, OpenCode, Copilot and any other command line agent also run.}}</dd></div>
+<div class="reveal"><dt>{{Your keyboard}}</dt><dd>{{Every action has a shortcut, and you can change them all.}}</dd></div>
+<div class="reveal"><dt>{{Your language}}</dt><dd>{{English, Spanish, French, German, Portuguese, Japanese and Chinese.}}</dd></div>
+<div class="reveal"><dt>{{Verifiable}}</dt><dd>{{The app checks its own signature in front of you. Each download has its SHA-256.}}</dd></div>
+</dl>
+</section>
+
+<section class="night questions" id="questions">
+<h2>{{Fair questions.}}</h2>
+<div>
+<details><summary>{{Does it spend more tokens?}}</summary><p>{{Almena never calls a model on its own. What you write in “Done when” travels with your request, and a failed check is sent only if you press the button.}}</p></details>
+<details><summary>{{Do I have to leave Claude Code or Codex?}}</summary><p>{{No. Almena opens the one you already have, with your account and your settings, and does not edit them.}}</p></details>
+<details><summary>{{If the checks pass, is the code right?}}</summary><p>{{Not necessarily. It means that those checks passed with that exact code. That is why you will read “2 of 3 checks” and never “correct”.}}</p></details>
+<details><summary>{{Where does my code go?}}</summary><p>{{Almena does not send it anywhere. Your agent still talks to its own provider, as it does in any terminal.}}</p></details>
+<details><summary>{{Who is it not for?}}</summary><p>{{If you do not work with agents, a good classic terminal will serve you better.}}</p></details>
+</div>
+</section>
+
+<section class="get" id="download">
+<canvas id="dawn" aria-hidden="true"></canvas>
+<h2>{{Your agents work.<br>You decide.}}</h2>
+<p class="actions"><a class="pill" href="https://github.com/gtrujillov/almena/releases/latest">{{Download for Mac}}</a></p>
+<p class="fine">{{Free beta · macOS 14 or later}}</p>
+<div class="first"><h3>{{The first time you open it}}</h3>
+<p>{{The beta is not notarized by Apple yet, so macOS will block it once. Go to System Settings → Privacy &amp; Security and click Open Anyway.}}</p></div>
+</section>
+</main>
+<footer><p>{{The images and examples show a demo project.}}</p>
+<p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/blob/main/CHANGELOG.md">{{What’s new}}</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">{{Report a problem}}</a></p></footer>
+<script type="application/json" id="texts">{{texts}}</script>
+<script src="{{root}}scene.js"></script>
+<script src="{{root}}site.js"></script>
+</body>
+</html>

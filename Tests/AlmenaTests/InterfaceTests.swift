@@ -34,6 +34,9 @@ private let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent(
     #expect(Localizer(folder: folder, preferred: ["ko-KR"], choice: nil).code == "en")
     #expect(Localizer(folder: folder, preferred: ["es-ES"], choice: "en").code == "en")
     #expect(Localizer(folder: folder, preferred: ["es-ES"], choice: "xx").code == "es")
+    // Dates speak the chosen language, not the one of the Mac.
+    let friday = Date(timeIntervalSince1970: 0).addingTimeInterval(86_400)
+    #expect(friday.formatted(.dateTime.weekday(.wide).locale(Localizer(folder: folder, choice: "fr").locale)) == "vendredi")
 }
 
 @MainActor @Test func shortcutsStartUniqueAndRejectConflicts() {

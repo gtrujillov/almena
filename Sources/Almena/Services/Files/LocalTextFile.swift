@@ -22,7 +22,7 @@ enum LocalTextFile {
         var errorDescription: String? {
             switch self {
             case .unsafe: return L("Choose a regular local file, without links or redirected paths.")
-            case .tooLarge(let limit): return L("The file is larger than {0}.", ByteCountFormatter.string(fromByteCount: Int64(limit), countStyle: .file))
+            case .tooLarge(let limit): return L("The file is larger than {0}.", Int64(limit).formatted(.byteCount(style: .file).locale(Localizer.shared.locale)))
             case .encoding: return L("Only UTF-8 text without null characters is supported.")
             }
         }

@@ -31,6 +31,10 @@ jobs:
         run: |
           case "$HEAD" in feature/*|fix/*|release/*|hotfix/*) ;; *) exit 0 ;; esac
           git diff --name-only "origin/$BASE...HEAD" | grep -qx CHANGELOG.md || { echo "::error::Add a line to CHANGELOG.md"; exit 1; }
+      - name: Website
+        run: |
+          python3 scripts/site.py
+          [ -z "$(git status --porcelain docs)" ] || { echo "::error::Run scripts/site.py and commit docs/"; exit 1; }
       - name: Version
         if: github.base_ref == 'main'
         run: ./scripts/notes.sh "${HEAD#*/}"

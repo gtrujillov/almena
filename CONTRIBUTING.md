@@ -4,12 +4,14 @@ Issues are welcome in English or Spanish. Before writing a large change, open on
 
 ## Add a language
 
-1. Copy `Sources/Almena/Resources/Languages/es.json` to `<code>.json`, for example `fr.json`.
+1. Copy `Sources/Almena/Resources/Languages/es.json` to `<code>.json`, for example `it.json`.
 2. Translate the values. The keys are the English texts. Keep marks such as `{0}`.
 3. Add the code to `CFBundleLocalizations` in `Packaging/Info.plist`.
 4. Run `swift test`. It fails if a text is missing or left over.
 
-The language appears in Settings by itself.
+The language appears in Settings by itself. French, German, Portuguese, Japanese and Chinese have not been reviewed by native speakers yet: corrections are very welcome.
+
+The website is `site/index.html` with the texts in `site/languages`. Run `./scripts/site.py` to write its pages in `docs/`.
 
 ## Where things are
 

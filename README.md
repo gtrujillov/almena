@@ -12,7 +12,7 @@ The Mac terminal for working with coding agents. See what they do, prove what th
 
 [**Download for Mac**](https://github.com/gtrujillov/almena/releases/latest) · [Español](README.es.md) · [Report a problem](https://github.com/gtrujillov/almena/issues/new/choose)
 
-Free beta · macOS 14 or later · Apple silicon and Intel · English and Spanish
+Free beta · macOS 14 or later · Apple silicon and Intel · 7 languages
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/workspace-en-dark.png">
@@ -36,7 +36,13 @@ An agent that says “done” has not proven anything. And with several at once,
 
 Pin your projects in the sidebar and give them a name, a color and an emoji. And if a usage limit or an error stops an agent, you know at once.
 
+The sidebar shows how much of your Claude Code plan is left and when it renews. If the limit stops a task, Almena can continue it at that time, only if you ask. A task in its own copy takes the files listed in `.worktreeinclude`, such as `.env`, and prepares itself with your command.
+
 Did it take a wrong turn? `⌘Y` leaves the files as they were before any message.
+
+<div align="center"><img src="docs/assets/welcome-en.jpg" width="720" alt="The welcome of Almena: points of light build a battlement with a lit cursor"></div>
+
+The first time you open it, more than a hundred thousand points of light tell this story, and you learn the keys by pressing them. See it again from the Help menu.
 
 <div align="center"><img src="docs/assets/inbox-en-dark.png" width="720" alt="Inbox with an agent that asks for permission"></div>
 
@@ -45,7 +51,7 @@ Did it take a wrong turn? `⌘Y` leaves the files as they were before any messag
 1. Download the `.dmg` from [Releases](https://github.com/gtrujillov/almena/releases/latest) and drag Almena to Applications.
 2. Open it. **The beta is not notarized by Apple yet**, so macOS will block it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
 
-Each release includes a SHA-256 file to check the download.
+Each release includes a SHA-256 file to check the download. The welcome also verifies the signature of the app on your Mac.
 
 ## Agents
 
@@ -71,6 +77,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Proof report for a pull request | `⇧⌘C` |
 | Go back in time | `⌘Y` |
 | Change the terminal view | `⌘E` |
+| Find in the conversation | `⌘F` |
 | Search or run anything | `⌘K` |
 | New terminal | `⌘T` |
 | Split right / down | `⌘D / ⇧⌘D` |

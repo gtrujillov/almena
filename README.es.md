@@ -12,7 +12,7 @@ La terminal para Mac pensada para trabajar con agentes. Mira qué hacen, comprue
 
 [**Descargar para Mac**](https://github.com/gtrujillov/almena/releases/latest) · [English](README.md) · [Avisar de un problema](https://github.com/gtrujillov/almena/issues/new/choose)
 
-Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · Español e inglés
+Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · 7 idiomas
 
 <img src="docs/assets/workspace-es-dark.png" alt="Almena con dos agentes en espera, una terminal y la revisión de cambios">
 
@@ -33,7 +33,13 @@ Que un agente diga «hecho» no demuestra nada. Y con varios a la vez, uno puede
 
 Fija tus proyectos en la barra lateral y ponles nombre, color y emoji. Y si un límite de uso o un error para a un agente, lo sabes al momento.
 
+La barra lateral enseña cuánto queda de tu plan de Claude Code y cuándo se renueva. Si el límite para una tarea, Almena puede continuarla a esa hora, solo si se lo pides. Una tarea en su propia copia lleva los archivos indicados en `.worktreeinclude`, como `.env`, y se prepara con tu comando.
+
 ¿Se ha torcido? `⌘Y` deja los archivos como estaban antes de cualquier mensaje.
+
+<div align="center"><img src="docs/assets/welcome-es.jpg" width="720" alt="La bienvenida de Almena: puntos de luz construyen una almena con el cursor encendido"></div>
+
+La primera vez que la abres, más de cien mil puntos de luz cuentan esta historia, y aprendes las teclas pulsándolas. Puedes volver a verla desde el menú Ayuda.
 
 <div align="center"><img src="docs/assets/inbox-es-dark.png" width="720" alt="Bandeja con un agente que pide permiso"></div>
 
@@ -42,7 +48,7 @@ Fija tus proyectos en la barra lateral y ponles nombre, color y emoji. Y si un l
 1. Descarga el `.dmg` desde [Releases](https://github.com/gtrujillov/almena/releases/latest) y arrastra Almena a Aplicaciones.
 2. Ábrela. **La beta aún no está notarizada por Apple**, así que macOS la bloqueará la primera vez. Ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Solo se hace una vez.
 
-Cada versión incluye un archivo SHA-256 para comprobar la descarga.
+Cada versión incluye un archivo SHA-256 para comprobar la descarga. La bienvenida también verifica la firma de la app en tu Mac.
 
 ## Agentes
 
@@ -68,6 +74,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Informe de prueba para una pull request | `⇧⌘C` |
 | Volver atrás en el tiempo | `⌘Y` |
 | Cambiar la vista de la terminal | `⌘E` |
+| Buscar en la conversación | `⌘F` |
 | Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |
 | Dividir a la derecha / abajo | `⌘D / ⇧⌘D` |

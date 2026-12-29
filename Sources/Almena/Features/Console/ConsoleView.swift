@@ -307,7 +307,7 @@ private struct TurnLog: View {
                         Button("↩ \(L("Go back to before"))") { work.goBack(session, to: moment) }
                             .buttonStyle(.plain).foregroundStyle(palette.tint).help(L("Leaves the files as they were before this message"))
                     } else {
-                        Text(turn.date.formatted(date: .omitted, time: .shortened)).foregroundStyle(.tertiary)
+                        Text(turn.date.formatted(.dateTime.hour().minute().locale(Localizer.shared.locale))).foregroundStyle(.tertiary)
                     }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 6)

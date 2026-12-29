@@ -16,7 +16,7 @@ struct LimitsView: View {
 
     private func row(_ name: String, _ window: UsageLimits.Window, soon: Bool) -> some View {
         let used = min(1, max(0, window.used / 100)), full = window.used >= 90
-        let when = window.renews.formatted(soon ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).hour().minute())
+        let when = window.renews.formatted(soon ? .dateTime.hour().minute().locale(Localizer.shared.locale) : .dateTime.weekday(.abbreviated).hour().minute().locale(Localizer.shared.locale))
         return VStack(spacing: 3) {
             HStack {
                 Text(name)
@@ -54,6 +54,6 @@ struct ContinueLater: View {
     }
 
     static func text(_ date: Date) -> String {
-        date.formatted(Calendar.current.isDateInToday(date) ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).hour().minute())
+        date.formatted(Calendar.current.isDateInToday(date) ? .dateTime.hour().minute().locale(Localizer.shared.locale) : .dateTime.weekday(.abbreviated).hour().minute().locale(Localizer.shared.locale))
     }
 }

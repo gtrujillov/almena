@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almena · Le terminal Mac qui vérifie vos agents</title>
+<meta name="description" content="Votre agent de code dit avoir terminé. Almena lance les vérifications convenues, montre ce qui a changé et vous prévient quand on a besoin de vous. Bêta gratuite pour Mac.">
+<meta name="theme-color" content="#04060b">
+<link rel="canonical" href="https://gtrujillov.github.io/almena/fr/">
+<link rel="alternate" hreflang="en" href="https://gtrujillov.github.io/almena/">
+<link rel="alternate" hreflang="es" href="https://gtrujillov.github.io/almena/es/">
+<link rel="alternate" hreflang="fr" href="https://gtrujillov.github.io/almena/fr/">
+<link rel="alternate" hreflang="de" href="https://gtrujillov.github.io/almena/de/">
+<link rel="alternate" hreflang="pt" href="https://gtrujillov.github.io/almena/pt/">
+<link rel="alternate" hreflang="ja" href="https://gtrujillov.github.io/almena/ja/">
+<link rel="alternate" hreflang="zh" href="https://gtrujillov.github.io/almena/zh/">
+<link rel="alternate" hreflang="x-default" href="https://gtrujillov.github.io/almena/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Almena">
+<meta property="og:url" content="https://gtrujillov.github.io/almena/fr/">
+<meta property="og:title" content="Votre agent dit avoir terminé. Almena vérifie.">
+<meta property="og:description" content="Votre agent de code dit avoir terminé. Almena lance les vérifications convenues, montre ce qui a changé et vous prévient quand on a besoin de vous. Bêta gratuite pour Mac.">
+<meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Almena","applicationCategory":"DeveloperApplication","operatingSystem":"macOS 14","url":"https://gtrujillov.github.io/almena/","downloadUrl":"https://github.com/gtrujillov/almena/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../site.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<nav aria-label="Almena"><div>
+<a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
+<a class="wide" href="#terminal">Terminal</a><a class="wide" href="#review">Revue</a><a class="wide" href="#questions">Questions</a>
+<select id="lang" aria-label="Langue"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="fr" lang="fr" selected>Français</option><option value="de" lang="de">Deutsch</option><option value="pt" lang="pt">Português</option><option value="ja" lang="ja">日本語</option><option value="zh" lang="zh">中文</option></select>
+<a class="pill small" href="#download">Télécharger</a>
+</div></nav>
+
+<main id="top">
+<header class="sky">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="words">
+<h1>Votre agent dit avoir terminé.<br>Almena vérifie.</h1>
+<p class="lead">Le terminal Mac pour travailler avec des agents de code. Voyez ce qu’ils font, prouvez ce qu’ils ont fait et sachez quand ils ont besoin de vous.</p>
+<p class="actions"><a class="pill" href="#download">Télécharger la bêta gratuite</a><a class="more" href="https://github.com/gtrujillov/almena">Voir sur GitHub</a></p>
+</div>
+</header>
+
+<section class="hero" aria-labelledby="demo">
+<h2 id="demo">Terminé ? Essayez.</h2>
+<div class="demo" role="group" aria-label="Demo">
+<div class="log" id="log"><p class="order"><b>❯</b> Ajoute une remise au panier</p>
+<p><i class="ok">✓</i> <span class="edit">modifier</span> Cart.swift <i class="ok">+3</i> <i class="bad">−1</i></p>
+<p>Terminé. Tout fonctionne.</p></div>
+<div class="proof"><p class="agreed">Terminé quand…<output id="score"></output></p>
+<ul id="checks"><li><i>○</i> npm test</li><li><i>○</i> npm run lint</li><li><i>○</i> Le total n’est jamais négatif</li></ul>
+<button class="act" id="act" type="button">Vérifier</button></div>
+</div>
+<p class="live" id="told" aria-live="polite"></p>
+</section>
+
+<section class="night first-look" id="terminal">
+<div class="center reveal"><h2>Toujours un terminal.<br>Enfin lisible.</h2>
+<p class="lead">Votre police, votre prompt et vos touches. Le travail de Claude Code devient un journal clair, avec chaque modification sous forme de diff.</p></div>
+<div class="stage reveal"><img src="../assets/workspace-en-dark.png" width="2480" height="1560" alt="Almena : deux agents en attente à gauche, le journal du travail au centre et la revue à droite" loading="lazy"></div>
+<ul class="strip reveal"><li><kbd>y</kbd>Autoriser une fois</li><li><kbd>n</kbd>Refuser</li><li><kbd>↑</kbd>Ordre précédent</li><li><kbd>⌃C</kbd>Arrêter</li><li><kbd>⌘E</kbd>La vue d’origine</li></ul>
+<p class="fine center">Le journal lisible concerne Claude Code. Codex et les autres gardent leur propre vue.</p>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy reveal"><h2>D’accord d’abord.<br>Moins de débats ensuite.</h2>
+<p>Dites ce que « terminé » veut dire en confiant la tâche : une commande ou une simple phrase. Trois au maximum. C’est un accord, pas un document.</p>
+<p>L’agent peut travailler dans son propre worktree Git, loin de vos fichiers. Almena ne fait jamais de commit, de merge ni de push à votre place.</p>
+<p>Cette copie démarre prête : elle emporte les fichiers que vous indiquez, comme .env, et se prépare avec votre commande.</p></div>
+<div class="picture reveal"><img src="../assets/task-en-dark.png" width="1320" height="1040" alt="Nouvelle tâche avec l’agent, ce que terminé veut dire et l’option de copie séparée" loading="lazy"></div></div>
+</section>
+
+<section class="try" aria-labelledby="try">
+<h2 id="try">Quatre agents. Un est bloqué.<br>Lequel ?</h2>
+<p class="lead">Dans une rangée d’onglets, il faudrait chercher. Ici, vous voyez la lumière.</p>
+<ul class="towers"><li class="tower" data-i="0"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>Remise du panier</b><p></p></li><li class="tower" data-i="1"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>Tests de paiement</b><p></p></li><li class="tower" data-i="2"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>Mise à jour de l’API</b><p></p></li><li class="tower" data-i="3"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg><b>Mode sombre</b><p></p></li></ul>
+<button class="jump" id="jump" type="button"><kbd>J</kbd>Aller à qui a besoin de vous</button>
+<p class="live" id="live" aria-live="polite"></p>
+</section>
+
+<section class="night" id="review">
+<div class="center reveal"><h2>Regardez d’abord<br>ce qui peut faire mal.</h2>
+<p class="lead">Un test supprimé. Une clé dans le code. Une nouvelle dépendance. Almena les place en haut et dit pourquoi.</p></div>
+<figure class="diff reveal" aria-label="Exemple"><div class="file"><span>CartTests.swift</span><em>Supprime ou ignore des tests</em><s>−1</s></div>
+<pre><span>  @Test func total() {</span><span>      #expect(cart.total() == 30)</span><span class="del hot">−     #expect(Cart().total() == 0)</span></pre>
+<blockquote>Pourquoi ce test a-t-il disparu ? Remets-le.</blockquote>
+<pre><span>  }</span></pre>
+<figcaption>Envoyer 1 à l’agent</figcaption></figure>
+</section>
+
+<section class="day alt">
+<div class="split flip"><div class="copy reveal"><h2>Chaque message<br>est un chemin de retour.</h2>
+<p>Il a pris un mauvais virage ? Choisissez le message et vos fichiers redeviennent ce qu’ils étaient avant. Vos commits ne bougent pas.</p>
+<p>Et si vous le regrettez, revenir en arrière s’annule aussi.</p></div>
+<ol class="moments reveal"><li><span>Écris les tests</span><time>17:14</time></li><li class="now"><span>Réécris tout le panier</span><b>Revenir à avant</b></li><li><span>Ajoute une remise au panier</span><time>16:58</time></li></ol></div>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy reveal"><h2>Une preuve que<br>votre équipe peut lire.</h2>
+<p>Un raccourci rédige le rapport pour votre pull request : ce qui a réussi, ce qui a échoué et ce que personne n’a vérifié. Avec le commit exact.</p>
+<p>Vous le corrigez, vous le collez. Almena ne l’envoie nulle part.</p></div>
+<div class="report reveal"><h3>Vérifications</h3><p><b>2 vérifications sur 3</b> · Commit <code>51ec677</code></p>
+<h4>Réussi à l’exécution</h4><ul><li><code>npm test</code> · 12 s</li><li><code>npm run lint</code> · 2 s</li></ul>
+<h4>Non vérifié</h4><ul><li>Le total n’est jamais négatif</li></ul></div></div>
+</section>
+
+<section class="day limits">
+<div class="split"><div class="copy reveal"><h2>Sachez-le avant<br>d’être à court.</h2>
+<p>Voyez ce qu’il reste de votre forfait Claude Code et quand il se renouvelle. Sans dépenser de tokens pour le savoir.</p>
+<p>La limite a arrêté une tâche pendant la nuit ? Demandez à Almena de continuer au renouvellement. Seulement si vous le dites.</p></div>
+<div class="meters reveal"><p><b>5 heures</b><span>62 % · ↻ 20:44</span></p><i style="--part:62%"></i>
+<p><b>Semaine</b><span>31 % · ↻ 19:28</span></p><i style="--part:31%"></i>
+<p class="again"><span>Arrêté par une limite d’utilisation</span><em>Continuer à 20:44</em></p></div></div>
+</section>
+
+<section class="day alt facts">
+<h2 class="reveal">Faite pour le Mac.<br>Et pour votre confiance.</h2>
+<dl>
+<div class="reveal"><dt>Native</dt><dd>Écrite en Swift, pour Apple silicon et Intel. Le téléchargement pèse environ 6 Mo.</dd></div>
+<div class="reveal"><dt>Privée</dt><dd>Ni compte ni statistiques. Elle demande seulement à GitHub s’il y a une nouvelle version, et vous pouvez le désactiver.</dd></div>
+<div class="reveal"><dt>Vos agents</dt><dd>Notifications détaillées de Claude Code et Codex. Gemini CLI, OpenCode, Copilot et tout autre agent en ligne de commande fonctionnent aussi.</dd></div>
+<div class="reveal"><dt>Votre clavier</dt><dd>Chaque action a un raccourci, et vous pouvez tous les changer.</dd></div>
+<div class="reveal"><dt>Votre langue</dt><dd>Français, anglais, espagnol, allemand, portugais, japonais et chinois.</dd></div>
+<div class="reveal"><dt>Vérifiable</dt><dd>L’app vérifie sa propre signature sous vos yeux. Chaque téléchargement a son SHA-256.</dd></div>
+</dl>
+</section>
+
+<section class="night questions" id="questions">
+<h2>Des questions légitimes.</h2>
+<div>
+<details><summary>Est-ce que cela consomme plus de tokens ?</summary><p>Almena n’appelle jamais un modèle d’elle-même. Ce que vous écrivez dans « Terminé quand » accompagne votre demande, et un échec n’est envoyé que si vous appuyez sur le bouton.</p></details>
+<details><summary>Dois-je abandonner Claude Code ou Codex ?</summary><p>Non. Almena ouvre celui que vous avez déjà, avec votre compte et vos réglages, sans les modifier.</p></details>
+<details><summary>Si les vérifications réussissent, le code est-il bon ?</summary><p>Pas forcément. Cela signifie que ces vérifications ont réussi avec ce code exact. C’est pourquoi vous lirez « 2 vérifications sur 3 » et jamais « correct ».</p></details>
+<details><summary>Où va mon code ?</summary><p>Almena ne l’envoie nulle part. Votre agent parle toujours à son propre fournisseur, comme dans n’importe quel terminal.</p></details>
+<details><summary>Pour qui n’est-elle pas faite ?</summary><p>Si vous ne travaillez pas avec des agents, un bon terminal classique vous conviendra mieux.</p></details>
+</div>
+</section>
+
+<section class="get" id="download">
+<canvas id="dawn" aria-hidden="true"></canvas>
+<h2>Vos agents travaillent.<br>Vous décidez.</h2>
+<p class="actions"><a class="pill" href="https://github.com/gtrujillov/almena/releases/latest">Télécharger pour Mac</a></p>
+<p class="fine">Bêta gratuite · macOS 14 ou ultérieur</p>
+<div class="first"><h3>À la première ouverture</h3>
+<p>La bêta n’est pas encore notariée par Apple, donc macOS la bloquera une fois. Allez dans Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même.</p></div>
+</section>
+</main>
+<footer><p>Les images et les exemples montrent un projet de démonstration.</p>
+<p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/blob/main/CHANGELOG.md">Nouveautés</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">Signaler un problème</a></p></footer>
+<script type="application/json" id="texts">{"Working": "Au travail", "You answered “{0}”. The next light is on.": "Vous avez répondu à « {0} ». La lumière suivante est allumée.", "May I run the tests?": "Je lance les tests ?", "May I run the payment tests?": "Je lance les tests de paiement ?", "Remove the old client?": "Je supprime l’ancien client ?", "Which color for links?": "Quelle couleur pour les liens ?", "{0} of 3": "{0} sur 3", "The code has changed": "Le code a changé", "You checked it": "Vous l’avez vérifié", "Cart.swift:7: line too long": "Cart.swift:7: ligne trop longue", "Shortened the line.": "J’ai raccourci la ligne.", "You add a line to": "Vous ajoutez une ligne à", "Send the failure to the agent": "Envoyer l’échec à l’agent", "Now change one line": "Maintenant, changez une ligne", "Check it again": "Vérifier à nouveau", "It wasn’t done. Almena ran it and one check failed.": "Ce n’était pas terminé. Almena a vérifié et un test a échoué.", "Fixed, and Almena checked it again by itself.": "Corrigé, et Almena a revérifié toute seule.", "One line changed, so the proof no longer counts.": "Une ligne a changé, donc la preuve ne compte plus.", "edit": "modifier", "Check it": "Vérifier", "The total never goes below zero": "Le total n’est jamais négatif"}</script>
+<script src="../scene.js"></script>
+<script src="../site.js"></script>
+</body>
+</html>
