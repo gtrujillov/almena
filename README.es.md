@@ -46,7 +46,7 @@ La primera vez que la abres, más de cien mil puntos de luz cuentan esta histori
 ## Instalación
 
 1. Descarga el `.dmg` desde [Releases](https://github.com/gtrujillov/almena/releases/latest) y arrastra Almena a Aplicaciones.
-2. Ábrela. **La beta aún no está notarizada por Apple**, así que macOS la bloqueará la primera vez. Ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Solo se hace una vez.
+2. Ábrela. **La beta no está notarizada por Apple**, así que macOS la bloqueará la primera vez. Cierra ese aviso con **Aceptar**, no con *Trasladar a la Papelera*. Después ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Solo se hace una vez.
 
 Cada versión incluye un archivo SHA-256 para comprobar la descarga. La bienvenida también verifica la firma de la app en tu Mac.
 
@@ -85,6 +85,8 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 Todos los atajos se pueden cambiar en Ajustes → Atajos.
 
 ## Privacidad y límites
+
+Qué protege Almena, qué no y cómo avisar de un problema en privado: [SECURITY.md](SECURITY.md) (en inglés).
 
 - Sin cuenta y sin analíticas. Una vez al día pregunta a GitHub si hay una versión nueva; puedes desactivarlo.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.

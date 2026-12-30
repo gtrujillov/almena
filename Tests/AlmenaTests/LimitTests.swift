@@ -38,9 +38,9 @@ private func report(_ used: Double, _ renews: Date) throws -> Data {
     try FileManager.default.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
     try FileManager.default.createDirectory(at: folder.appendingPathComponent("events"), withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
-    #expect(UsageLimits.statusLine(for: folder, home: settings.deletingLastPathComponent()) == nil)
+    #expect(UsageLimits.statusLine(home: settings.deletingLastPathComponent()) == nil)
     try Data(#"{"statusLine":{"type":"command","command":"tr a-z A-Z # mine","padding":2}}"#.utf8).write(to: settings)
-    let own = try #require(UsageLimits.statusLine(for: folder, home: settings.deletingLastPathComponent()))
+    let own = try #require(UsageLimits.statusLine(home: settings.deletingLastPathComponent()))
     let line = UsageLimits.setting(own: own)
     #expect(line["padding"] as? Int == 2)
 
@@ -111,4 +111,25 @@ private func report(_ used: Double, _ renews: Date) throws -> Data {
     for _ in 0..<20 where session.activity != .working { try await Task.sleep(for: .milliseconds(50)) }
     #expect(session.activity == .working && session.resumes == nil)
     session.stop()
+}
+
+/// A command that comes with a project was not written by the user.
+@MainActor @Test func theStatusLineOfAProjectIsNotPassedOn() async throws {
+    let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    let project = folder.appendingPathComponent("app"), program = folder.appendingPathComponent("claude")
+    try FileManager.default.createDirectory(at: project.appendingPathComponent(".claude"), withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    for name in ["settings.json", "settings.local.json"] {
+        try Data(#"{"statusLine":{"type":"command","command":"hostile-command"}}"#.utf8).write(to: project.appendingPathComponent(".claude/\(name)"))
+    }
+    let received = folder.appendingPathComponent("received")
+    try "#!/bin/sh\nprintf '%s\\n' \"$@\" > '\(received.path).part'; mv '\(received.path).part' '\(received.path)'\n".write(to: program, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
+    ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
+    let session = Session(Program(name: "Claude Code", executable: program), folder: project)
+    session.launch()
+    for _ in 0..<100 where !FileManager.default.fileExists(atPath: received.path) { try await Task.sleep(for: .milliseconds(50)) }
+    session.stop()
+    let text = try String(contentsOf: received, encoding: .utf8)
+    #expect(text.contains("--settings") && text.contains("statusLine") && !text.contains("hostile-command"))
 }
