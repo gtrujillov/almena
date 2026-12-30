@@ -61,6 +61,8 @@ if $release; then
     mkdir "$stage/dmg"
     cp -R "$app" "$stage/dmg/"
     ln -s /Applications "$stage/dmg/Applications"
+    # Once it is notarized, macOS opens it without this.
+    [[ -n "${NOTARY_PROFILE:-}" ]] || cp "Packaging/First time.txt" "$stage/dmg/"
     hdiutil create -quiet -ov -volname Almena -srcfolder "$stage/dmg" -format UDZO "$dmg"
     if [[ "$identity" != "-" ]]; then codesign --force --sign "$identity" --timestamp "$dmg"; fi
     if [[ -n "${NOTARY_PROFILE:-}" ]]; then notarize "$dmg"; xcrun stapler staple "$dmg"; fi

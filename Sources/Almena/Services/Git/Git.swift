@@ -15,12 +15,15 @@ struct Git: Sendable {
     }
 
     var executable = URL(fileURLWithPath: "/usr/bin/git")
+    /// Whether the user has allowed the programs that a repository brings.
+    var allows: @Sendable (RepositoryPrograms) -> Bool = { GitTrust().allows($0) }
     // Repository configuration must not run programs just because Almena looks at it.
     private static let guards = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotepath=off"]
 
     @discardableResult
     func run(_ arguments: [String], in folder: URL, limit: Int = 4_000_000, extra: [String: String] = [:]) async throws -> String {
-        try await withCheckedThrowingContinuation { answer in
+        if let command = arguments.first(where: { !$0.hasPrefix("-") && !$0.contains("=") }), Self.touching.contains(command) { try await check(folder) }
+        return try await withCheckedThrowingContinuation { answer in
             Self.line.addOperation { answer.resume(with: Result { try execute(arguments, in: folder, limit: limit, extra: extra) }) }
         }
     }
@@ -39,7 +42,7 @@ struct Git: Sendable {
         process.arguments = Self.guards + arguments
         process.currentDirectoryURL = folder
         process.environment = ProcessInfo.processInfo.environment.merging([
-            "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"
+            "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"
         ]) { _, new in new }.merging(extra) { _, new in new }
         process.standardOutput = output
         process.standardError = errors
