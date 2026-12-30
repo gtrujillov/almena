@@ -238,6 +238,34 @@ final class Workspace {
         }
     }
 
+    @ObservationIgnored private var asked = Set<URL>()
+
+    /// Nothing may hide after a line break or a long line: what is left out is told.
+    static func describe(_ found: [Git.RepositoryProgram]) -> String {
+        let lines = found.prefix(6).map { program in
+            let text = "\(program.name): \(program.command)".unicodeScalars.map { $0.value < 32 || $0.properties.isBidiControl ? "␤" : String($0) }.joined()
+            return text.count > 240 ? "\(text.prefix(240))… (+\(text.count - 240))" : text
+        }
+        return (lines + (found.count > 6 ? ["… (+\(found.count - 6))"] : [])).joined(separator: "\n")
+    }
+
+    /// A repository can bring settings that make Git run programs. It asks once each time the app opens.
+    private func askAboutPrograms(in folder: URL) {
+        guard asked.insert(folder).inserted else { return }
+        Task {
+            guard let found = try? await git.programs(in: folder), !found.isEmpty else { return }
+            let all = await git.identify(found, in: folder)
+            guard !git.allows(all) else { return }
+            let list = Self.describe(found)
+            guard interaction.warn(L("Allow the programs of “{0}”?", folder.lastPathComponent),
+                                   L("This repository tells Git to run these programs when somebody looks at its changes. Allow them only if you trust who made it.") + "\n\n" + list,
+                                   action: L("Allow")) else { return }
+            GitTrust().allow(all)
+            pulse += 1
+            await current?.verification.refresh()
+        }
+    }
+
     /// Follows the files of the visible session, whoever edits them.
     private func watch(_ session: Session) {
         guard watched != session.folder else { return }
@@ -273,6 +301,7 @@ final class Workspace {
         if lastFolder != session.folder { library.load(for: project(session)) }
         lastFolder = session.folder
         watch(session)
+        askAboutPrograms(in: session.folder)
         save()
         focusCurrent()
     }

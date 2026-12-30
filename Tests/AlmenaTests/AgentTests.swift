@@ -45,3 +45,16 @@ private final class MemoryAgentStore: AgentStoring {
         #expect(TerminalPolicy.webLink(rejected) == nil)
     }
 }
+
+/// Without both, macOS denies the microphone to the agents and says nothing.
+@Test func theAppMayAskForTheMicrophone() throws {
+    let packaging = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Packaging").standardizedFileURL
+    func plist(_ name: String) throws -> [String: Any] {
+        try #require(try PropertyListSerialization.propertyList(from: Data(contentsOf: packaging.appendingPathComponent(name)), format: nil) as? [String: Any])
+    }
+    let info = try plist("Info.plist")
+    let texts = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: packaging.appendingPathComponent("Microphone.json")))
+    #expect(try plist("Almena.entitlements").keys.sorted() == ["com.apple.security.device.audio-input"])
+    #expect(info["NSMicrophoneUsageDescription"] as? String == texts["en"])
+    #expect(Set(texts.keys) == Set(try #require(info["CFBundleLocalizations"] as? [String])))
+}

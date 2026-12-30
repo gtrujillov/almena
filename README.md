@@ -49,7 +49,7 @@ The first time you open it, more than a hundred thousand points of light tell th
 ## Install
 
 1. Download the `.dmg` from [Releases](https://github.com/gtrujillov/almena/releases/latest) and drag Almena to Applications.
-2. Open it. **The beta is not notarized by Apple yet**, so macOS will block it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
+2. Open it. **The beta is not notarized by Apple**, so macOS will block it the first time. Close that message with **Done**, not with *Move to Trash*. Then go to **System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
 
 Each release includes a SHA-256 file to check the download. The welcome also verifies the signature of the app on your Mac.
 
@@ -88,6 +88,8 @@ Agents use your own account and configuration. Almena passes its settings when i
 Every shortcut can be changed in Settings → Shortcuts.
 
 ## Privacy and limits
+
+What Almena protects, what it does not and how to report a problem in private: [SECURITY.md](SECURITY.md).
 
 - No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.

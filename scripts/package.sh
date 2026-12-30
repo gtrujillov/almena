@@ -33,7 +33,11 @@ install -m 644 Packaging/Info.plist "$app/Contents/Info.plist"
 install -m 644 Packaging/Almena.icns THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 cp -R Sources/Almena/Resources/. "$app/Contents/Resources/"
 for language in Sources/Almena/Resources/Languages/*.json; do
-    mkdir -p "$app/Contents/Resources/$(basename "$language" .json).lproj"
+    code="$(basename "$language" .json)"
+    mkdir -p "$app/Contents/Resources/$code.lproj"
+    # macOS shows this text when it asks for the microphone.
+    plutil -create xml1 "$app/Contents/Resources/$code.lproj/InfoPlist.strings"
+    plutil -insert NSMicrophoneUsageDescription -string "$(plutil -extract "$code" raw Packaging/Microphone.json)" "$app/Contents/Resources/$code.lproj/InfoPlist.strings"
 done
 find "$products" -maxdepth 1 -name 'SwiftTerm_*.bundle' -exec cp -R {} "$app/Contents/Resources/" \;
 find "$app" -name .DS_Store -delete
@@ -42,7 +46,7 @@ xattr -cr "$app"
 sign=(--force --options runtime --sign "$identity")
 if [[ "$identity" == "-" ]]; then sign+=(--timestamp=none); else sign+=(--timestamp); fi
 codesign "${sign[@]}" "$app/Contents/Helpers/almena-indexer"
-codesign "${sign[@]}" "$app"
+codesign "${sign[@]}" --entitlements Packaging/Almena.entitlements "$app"
 codesign --verify --strict --deep "$app"
 
 notarize() { xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait; }
@@ -60,6 +64,8 @@ if $release; then
     mkdir "$stage/dmg"
     cp -R "$app" "$stage/dmg/"
     ln -s /Applications "$stage/dmg/Applications"
+    # Once it is notarized, macOS opens it without this.
+    [[ -n "${NOTARY_PROFILE:-}" ]] || cp "Packaging/First time.txt" "$stage/dmg/"
     hdiutil create -quiet -ov -volname Almena -srcfolder "$stage/dmg" -format UDZO "$dmg"
     if [[ "$identity" != "-" ]]; then codesign --force --sign "$identity" --timestamp "$dmg"; fi
     if [[ -n "${NOTARY_PROFILE:-}" ]]; then notarize "$dmg"; xcrun stapler staple "$dmg"; fi

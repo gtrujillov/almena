@@ -72,7 +72,7 @@
  "Download for Mac": "Télécharger pour Mac",
  "Free beta · macOS 14 or later": "Bêta gratuite · macOS 14 ou ultérieur",
  "The first time you open it": "À la première ouverture",
- "The beta is not notarized by Apple yet, so macOS will block it once. Go to System Settings → Privacy &amp; Security and click Open Anyway.": "La bêta n’est pas encore notariée par Apple, donc macOS la bloquera une fois. Allez dans Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même.",
+ "The beta is not notarized by Apple, so macOS will block it once. Close that message with Done, <b>not Move to Trash</b>. Then go to System Settings → Privacy &amp; Security and click Open Anyway.": "La bêta n’est pas notariée par Apple, donc macOS la bloquera une fois. Fermez ce message avec Terminé, <b>pas avec Placer dans la corbeille</b>. Allez ensuite dans Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même.",
  "The images and examples show a demo project.": "Les images et les exemples montrent un projet de démonstration.",
  "What’s new": "Nouveautés",
  "Report a problem": "Signaler un problème",
