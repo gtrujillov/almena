@@ -78,6 +78,8 @@ Cada versión incluye un archivo SHA-256 para comprobar la descarga. La bienveni
 
 **Ten claro qué parte es.** Encima del dibujo ves el esquema de tu proyecto, como `Controller · Service · Repository · Model`, con las piezas que han cambiado encendidas. Almena reconoce MVC, capas, hexagonal, limpia, MVVM, MVVM-C, VIPER, MVP y TCA, y también páginas, componentes, hooks, rutas, trabajos, comandos y migraciones. Cada módulo puede tener el suyo. Lo sabe por el nombre (`CartService`), por lo que hereda el tipo (`View`) o por su carpeta (`Models/`), y te dice por cuál. Si nada lo indica, no lo adivina: cuenta el archivo como desconocido. También sirve con los lenguajes que el dibujo no lee.
 
+**Lo que no has mirado.** Cuando Claude Code o Codex termina, una línea dice qué partes han cambiado, dónde se puede notar y cuántas funciones no has mirado. No pide nada ni detiene a nadie. Pulsa `⇧⌘E` y el flujo se abre ahí. Si prefieres pensar primero, elige **Adivina antes dónde está el cambio**: ves el proyecto como era y señalas una función. En **Todo el proyecto** ves qué partes ya no están como las viste. Una función cuenta como mirada tras dos segundos delante de ti, o cuando revisas su archivo. Almena solo sabe lo que cambia con un agente y lo que miras aquí; no sabe si lo has entendido.
+
 ## La vista de la terminal
 
 **La terminal, más fácil de leer.** Almena muestra Claude Code como un registro claro con la tipografía de tu terminal: tus órdenes, lo que ejecuta y cada cambio como un diff. Pulsa `y` o `n` para los permisos, `↑` para tus órdenes anteriores y `⌃C` para parar. Debajo sigue la vista original: cambia con el selector **Almena / Terminal** o con `⌘E`, o déjala por defecto en Ajustes. También puedes elegir quién te acompaña mientras trabaja, desde unos puntos discretos hasta un kickflip. Almena la dibuja con lo que el agente ya comunica, así que no gasta tokens extra. Los demás agentes usan la vista original.
@@ -113,7 +115,7 @@ Todos los atajos se pueden cambiar en Ajustes → Atajos.
 Qué protege Almena, qué no y cómo avisar de un problema en privado: [SECURITY.md](SECURITY.md) (en inglés).
 
 - Sin cuenta y sin analíticas. Una vez al día pregunta a GitHub si hay una versión nueva; puedes desactivarlo.
-- Para dibujar el flujo, un programa aparte lee los archivos de código del proyecto que Git no ignora. No tiene red y no puede escribir ni abrir nada más. El resultado se queda en memoria.
+- Para dibujar el flujo, un programa aparte lee los archivos de código del proyecto que Git no ignora. No tiene red y no puede escribir ni abrir nada más. El código que lee se queda en memoria. De cada función que cambia o que miras, Almena guarda en tu Mac su nombre y una huella, nunca su código.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
 - Lo que has revisado y lo que escribes sobre un cambio se quedan en tu Mac, en la carpeta de Almena. Ningún agente lo recibe. Se conservan al cerrar la sesión.

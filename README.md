@@ -81,6 +81,8 @@ Each release includes a SHA-256 file to check the download. The welcome also ver
 
 **Know which part it is.** Above the drawing you see the scheme of your project, such as `Controller · Service · Repository · Model`, with the pieces that have changed lit. Almena recognizes MVC, layers, hexagonal, clean, MVVM, MVVM-C, VIPER, MVP and TCA, and also pages, components, hooks, routes, jobs, commands and migrations. Each module can have its own. It knows by the name (`CartService`), by what the type is made from (`View`) or by its folder (`Models/`), and it tells you which. If none of them says so, it does not guess: it counts the file as not known. This also works with languages that the drawing does not read.
 
+**What you have not looked at.** When Claude Code or Codex finishes, one line says which parts have changed, where it can be noticed and how many functions you have not looked at. It asks for nothing and stops nobody. Press `⇧⌘E` and the flow opens there. If you prefer to think first, choose **Guess first where the change is**: you see the project as it was, and you point at a function. In **The whole project** you see which parts are no longer as you last saw them. A function counts as looked at after two seconds in front of you, or when you review its file. Almena only knows about what changes with an agent and what you look at here; it does not know whether you have understood it.
+
 ## The view of the terminal
 
 **The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: use the **Almena / Terminal** switch or `⌘E` to change, or make it the default in Settings. You can also choose who keeps you company while it works, from discreet dots to a kickflip. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
@@ -116,7 +118,7 @@ Every shortcut can be changed in Settings → Shortcuts.
 What Almena protects, what it does not and how to report a problem in private: [SECURITY.md](SECURITY.md).
 
 - No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
-- To draw the flow, a separate program reads the code files of the project that Git does not ignore. It has no network and cannot write or open anything else. The result stays in memory.
+- To draw the flow, a separate program reads the code files of the project that Git does not ignore. It has no network and cannot write or open anything else. The code that it reads stays in memory. Of each function that changes or that you look at, Almena keeps its name and a fingerprint on your Mac, never its code.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
 - What you have reviewed and what you write about a change stay on your Mac, in Almena’s own folder. No agent receives them. They remain after you close the session.
 - The way to the solution is what the agent reports. A command can read other files without saying so, and what it said is its explanation, not a proof.
