@@ -7,6 +7,14 @@ struct WorkspaceToolbar: ToolbarContent {
 
     private func tip(_ command: Command) -> String { "\(command.title) · \(ShortcutStore.shared[command].label)" }
 
+    private enum Face { case almena, flow, terminal }
+
+    private func show(_ face: Face, _ session: Session) {
+        if face != .flow, session.friendly != (face == .almena) { session.changeView() }
+        session.flowing = face == .flow
+        work.focusCurrent()
+    }
+
     private func programs(_ action: @escaping (Program) -> Void) -> some View {
         // Agents first: a terminal is what you already had.
         ForEach(work.agents.agents + [.shell]) { program in
@@ -68,11 +76,12 @@ struct WorkspaceToolbar: ToolbarContent {
                         Label(L("Insert the prompt"), systemImage: "text.insert").labelStyle(.titleAndIcon)
                     }.help(L("Writes the prompt in the terminal without sending it"))
                 }
-                if let session = work.current, session.talks {
-                    Picker(Command.conversation.title, selection: Binding(get: { session.friendly }, set: { if $0 != session.friendly { work.perform(.conversation) } })) {
-                        Text(verbatim: "Almena").tag(true)
-                        Text(verbatim: "Terminal").tag(false)
-                    }.pickerStyle(.segmented).fixedSize().help(tip(.conversation))
+                if let session = work.current {
+                    Picker(Command.conversation.title, selection: Binding(get: { session.flowing ? Face.flow : session.friendly ? .almena : .terminal }, set: { show($0, session) })) {
+                        if session.talks { Text(verbatim: "Almena").tag(Face.almena) }
+                        Text(L("Flow")).tag(Face.flow)
+                        Text(verbatim: "Terminal").tag(Face.terminal)
+                    }.pickerStyle(.segmented).fixedSize().help("\(tip(.flow))\n\(tip(.conversation))")
                 }
                 if work.current != nil {
                     Button { work.perform(.review) } label: { Label(Command.review.title, systemImage: Command.review.symbol) }

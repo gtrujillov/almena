@@ -59,6 +59,8 @@ Cada versión incluye un archivo SHA-256 para comprobar la descarga. La bienveni
 | Codex | Sí | Permisos, preguntas y fin de turno | Eliges en su lista |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code y cualquier otro programa | Insertas el prompt con un clic | Cuando envía una notificación o toca la campana | — |
 
+**Mira el flujo, no una lista de archivos.** Elige **Flujo** o pulsa `⇧⌘E`: Almena dibuja quién llama a lo que ha cambiado, desde la vista donde empieza, y qué es distinto entre antes y después. Una flecha de puntos es solo posible, no segura. De momento lee Swift. Se hace en tu Mac a partir del código, así que no gasta tokens.
+
 **La terminal, más fácil de leer.** Almena muestra Claude Code como un registro claro con la tipografía de tu terminal: tus órdenes, lo que ejecuta y cada cambio como un diff. Pulsa `y` o `n` para los permisos, `↑` para tus órdenes anteriores y `⌃C` para parar. Debajo sigue la vista original: cambia con el selector **Almena / Terminal** o con `⌘E`, o déjala por defecto en Ajustes. También puedes elegir quién te acompaña mientras trabaja, desde unos puntos discretos hasta un kickflip. Almena la dibuja con lo que el agente ya comunica, así que no gasta tokens extra. Los demás agentes usan la vista original.
 
 Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al abrirlos y nunca modifica tus archivos.
@@ -75,6 +77,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Informe de prueba para una pull request | `⇧⌘C` |
 | Volver atrás en el tiempo | `⌘Y` |
 | Cambiar la vista de la terminal | `⌘E` |
+| Flujo del cambio | `⇧⌘E` |
 | Buscar en la conversación | `⌘F` |
 | Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |
@@ -90,6 +93,7 @@ Todos los atajos se pueden cambiar en Ajustes → Atajos.
 Qué protege Almena, qué no y cómo avisar de un problema en privado: [SECURITY.md](SECURITY.md) (en inglés).
 
 - Sin cuenta y sin analíticas. Una vez al día pregunta a GitHub si hay una versión nueva; puedes desactivarlo.
+- Para dibujar el flujo, un programa aparte lee los archivos Swift del proyecto que Git no ignora. No tiene red y no puede escribir ni abrir nada más. El resultado se queda en memoria.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
 - Lo que has revisado y lo que escribes sobre un cambio se quedan en tu Mac, en la carpeta de Almena. Ningún agente lo recibe. Se conservan al cerrar la sesión.
@@ -118,4 +122,4 @@ El código es público para que puedas leerlo, pero no es código abierto. Almen
 
 ## Gracias
 
-La terminal funciona con [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md).
+La terminal funciona con [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) y el flujo con [tree-sitter](https://github.com/tree-sitter/tree-sitter). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md).

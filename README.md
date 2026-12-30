@@ -62,6 +62,8 @@ Each release includes a SHA-256 file to check the download. The welcome also ver
 | Codex | Yes | Permissions, questions and end of turn | Choose from its list |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code and any other program | Insert the prompt with one click | When it sends a notification or rings the bell | — |
 
+**See the flow, not a list of files.** Choose **Flow** or press `⇧⌘E`: Almena draws who calls what changed, from the view where it begins, and what is different between before and after. A dotted arrow is only possible, not certain. For now it reads Swift. It is made on your Mac from the code, so it does not use tokens.
+
 **The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: use the **Almena / Terminal** switch or `⌘E` to change, or make it the default in Settings. You can also choose who keeps you company while it works, from discreet dots to a kickflip. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
 
 Agents use your own account and configuration. Almena passes its settings when it starts each one and never edits your files.
@@ -78,6 +80,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Proof report for a pull request | `⇧⌘C` |
 | Go back in time | `⌘Y` |
 | Change the terminal view | `⌘E` |
+| Flow of the change | `⇧⌘E` |
 | Find in the conversation | `⌘F` |
 | Search or run anything | `⌘K` |
 | New terminal | `⌘T` |
@@ -93,6 +96,7 @@ Every shortcut can be changed in Settings → Shortcuts.
 What Almena protects, what it does not and how to report a problem in private: [SECURITY.md](SECURITY.md).
 
 - No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
+- To draw the flow, a separate program reads the Swift files of the project that Git does not ignore. It has no network and cannot write or open anything else. The result stays in memory.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
 - What you have reviewed and what you write about a change stay on your Mac, in Almena’s own folder. No agent receives them. They remain after you close the session.
 - The way to the solution is what the agent reports. A command can read other files without saying so, and what it said is its explanation, not a proof.
@@ -121,4 +125,4 @@ The code is public so that you can read it, but it is not open source. Almena is
 
 ## Thanks
 
-The terminal is powered by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). See the [third-party notices](THIRD_PARTY_NOTICES.md).
+The terminal is powered by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) and the flow by [tree-sitter](https://github.com/tree-sitter/tree-sitter). See the [third-party notices](THIRD_PARTY_NOTICES.md).

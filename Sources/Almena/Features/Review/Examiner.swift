@@ -15,6 +15,8 @@ final class Examiner {
     private(set) var changes: [FileChange] = []
     /// The content of the files that it describes.
     private(set) var version: String?
+    /// The files as they were when the task began.
+    private(set) var origin: String?
     /// Files, not reasons: one file with two reasons is one place to look at.
     var places: Int { Set(findings.map(\.path)).count }
 
@@ -60,11 +62,12 @@ final class Examiner {
             let found = try await Findings.find(from: from, to: now, in: root, inside: inside, commands: commands, snapshots: snapshots)
             seen = (from, now, commands)
             version = now
+            origin = from
             if changes != found.changes { changes = found.changes }
             findings = found.items
             state = .done(partial: found.partial || history.late && base == nil)
         } catch {
-            seen = nil; version = nil; changes = []; findings = []
+            seen = nil; version = nil; origin = nil; changes = []; findings = []
             state = .failed(error.localizedDescription)
         }
     }

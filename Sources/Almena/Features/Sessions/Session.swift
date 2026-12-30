@@ -30,6 +30,10 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     let talk: Talk
     let crew: Crew
     let trail: Trail
+    let flow: FlowReader
+    /// The flow takes the place of the conversation. The agent goes on behind it.
+    /// Nothing that is typed there may reach it.
+    var flowing = false { didSet { if flowing, !oldValue { terminal.window?.makeFirstResponder(nil) } } }
     /// Text for the message field, such as the path of a file.
     var handed: String?
     /// Shows the readable console instead of the original terminal. Only for agents that report what they write.
@@ -132,6 +136,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         talk = Talk(folder: folder)
         crew = Crew(folder: folder)
         self.trail = Trail(folder: folder, visits: trail)
+        flow = FlowReader(folder: folder)
         friendly = program.kind == .claude && UserDefaults.standard.object(forKey: "conversations") as? Bool ?? true
         self.verification = verification ?? Verification(folder: folder)
         self.id = id
@@ -225,6 +230,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     func focus() {
         guard active, let window = terminal.window, window.attachedSheet == nil else { return }
         launch()
+        if flowing { return }
         if friendly { focusRequests += 1; return }
         if window.firstResponder !== terminal { window.makeFirstResponder(terminal) }
     }

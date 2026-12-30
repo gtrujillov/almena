@@ -1,0 +1,279 @@
+import AppKit
+import CodeFacts
+import SwiftUI
+import Testing
+@testable import Almena
+
+private final class Here {}
+private let helper = IndexHelper(program: Bundle(for: Here.self).bundleURL.deletingLastPathComponent().appendingPathComponent("almena-indexer"))
+
+/// Draws a commit of this project as text: ALMENA_FLOW=<commit> swift test --filter flowOfACommit
+@Test(.enabled(if: ProcessInfo.processInfo.environment["ALMENA_FLOW"] != nil)) func flowOfACommit() async throws {
+    let commit = ProcessInfo.processInfo.environment["ALMENA_FLOW"]!, git = Git()
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    func facts(_ tree: String) async throws -> [FileFacts] {
+        let files = try await git.run(["ls-tree", "-r", "--name-only", tree], in: root).split(separator: "\n").map(String.init).filter(IndexOrder.reads)
+        var texts: [String: String] = [:]
+        for file in files { texts[file] = try await git.run(["show", "\(tree):\(file)"], in: root) }
+        return try await helper.read(files, in: root, texts: texts)
+    }
+    let before = try await facts(commit + "~1"), after = try await facts(commit)
+    let changed = try await git.run(["diff", "--name-only", commit + "~1", commit], in: root).split(separator: "\n").map(String.init)
+    let start = Date.now
+    let chart = FlowChart(before: before, after: after, changed: changed)
+    print("FLOW", chart.flows.count, "flows in", Date.now.timeIntervalSince(start), "others", chart.others)
+    for flow in chart.flows.prefix(4) {
+        print("FLOW == hidden", flow.hidden, "reach", flow.reach)
+        for node in flow.nodes { print("FLOW   ", node.column, node.row, node.role, node.title, node.view ? "[view]" : "", node.entry ? "[entry]" : "", "tests", node.tests) }
+        for edge in flow.edges { print("FLOW      ", edge.id, edge.state, edge.possible ? "?" : "") }
+    }
+}
+
+// MARK: The reader
+
+private func facts(_ texts: [String: String]) async throws -> [FileFacts] {
+    try await helper.read(texts.keys.sorted(), in: FileManager.default.temporaryDirectory, texts: texts)
+}
+
+private let shop = [
+    "CheckoutView.swift": "struct CheckoutView: View {\n    let checkout: Checkout\n    var body: some View { Button(\"Pay\") { Task { await checkout.pay() } } }\n}\n",
+    "CartView.swift": "struct CartView: View {\n    @State private var cart = Cart()\n    var body: some View { Text(cart.total().formatted()) }\n}\n",
+    "Checkout.swift": "final class Checkout {\n    let api: PaymentAPI\n    var cart: Cart?\n    func pay() async {\n        guard let cart else { return }\n        await api.charge(cart.sum())\n    }\n}\n",
+    "Cart.swift": "struct Cart {\n    var coupon = Coupon()\n    func sum() -> Int { 100 }\n    func total() -> Int { coupon.apply(sum()) }\n}\n",
+    "Coupon.swift": "struct Coupon { func apply(_ value: Int) -> Int { value - 10 } }\n",
+    "PaymentAPI.swift": "protocol PaymentAPI { func charge(_ amount: Int) async }\nstruct Bank: PaymentAPI { func charge(_ amount: Int) async {} }\n",
+    "Tests/CheckoutTests.swift": "@Test func pays() async { await Checkout(api: Bank()).pay() }\n"
+]
+
+@Test func theFlowGoesFromTheViewToTheProblem() async throws {
+    var fixed = shop
+    fixed["Checkout.swift"] = shop["Checkout.swift"]!.replacingOccurrences(of: "cart.sum()", with: "cart.total()")
+    let chart = FlowChart(before: try await facts(shop), after: try await facts(fixed), changed: ["Checkout.swift", "notes.md"])
+    #expect(chart.flows.count == 1 && chart.others == ["notes.md"])
+    let flow = try #require(chart.flows.first), pay = try #require(flow.node("Checkout.pay()"))
+    #expect(flow.focus == "Checkout.pay()" && pay.role == .changed && pay.tests == 1)
+    #expect(flow.news(of: pay.id).gone == ["Cart.sum()"] && flow.news(of: pay.id).new == ["Cart.total()"])
+    #expect(flow.reach == ["CheckoutView"])
+    #expect(flow.lit(.locate) == ["CheckoutView.body"])
+    let view = try #require(flow.node("CheckoutView.body"))
+    #expect(view.title == "CheckoutView" && view.view && view.column < pay.column)
+    // The protocol is certain, and who keeps it is not.
+    #expect(flow.edges.contains { $0.id == "Checkout.pay()→PaymentAPI.charge(_:)" && !$0.possible && $0.state == .same })
+    // Every box has its own place.
+    let seats = flow.nodes.map { Flow.Seat(column: $0.column, row: $0.row) } + flow.edges.flatMap(\.bends)
+    #expect(Set(seats).count == seats.count)
+    // The call that is gone jumps over a column, and keeps a place in it.
+    #expect(flow.edges.first { $0.id == "Checkout.pay()→Cart.sum()" }?.bends.count == 1)
+}
+
+@Test func spacesAndCommentsAreNotAChange() async throws {
+    var tidy = shop
+    tidy["Cart.swift"] = "struct Cart {\n    var coupon = Coupon()\n\n    // The sum.\n    func sum() -> Int {\n        /* all */ 100\n    }\n    func total() -> Int { coupon.apply( sum() ) }\n}\n"
+    #expect(FlowChart(before: try await facts(shop), after: try await facts(tidy), changed: ["Cart.swift"]).flows.isEmpty)
+    // Inside a text, a space counts.
+    let one = try await facts(["a.swift": "func say() -> String { \"a b\" }"]), two = try await facts(["a.swift": "func say() -> String { \"a  b\" }"])
+    #expect(FlowChart(before: one, after: two, changed: ["a.swift"]).flows.count == 1)
+}
+
+@Test func whatIsNotCertainIsNotInvented() async throws {
+    let code = ["a.swift": """
+        struct Row { func help(_ text: String) {}; func toggle(_ x: Int) {}; func highlight(_ x: Int) {} }
+        struct Other { func pay() {} }
+        struct Shop { func pay() {} }
+        func one(_ thing: some Any) {
+            Text("a").help("b")
+            unknown().toggle()
+            unknown().highlight(1)
+            unknown().pay()
+            let list = [Other()]
+            list.first?.pay()
+            let pay = 3
+            print(pay)
+        }
+        func again() { again() }
+        """]
+    let graph = CodeGraph(try await facts(code))
+    #expect(graph.callees["one(_:)"] == ["Row.highlight(_:)"])
+    #expect(graph.links[CodeGraph.Link(from: "one(_:)", to: "Row.highlight(_:)")] == false)
+    #expect(graph.callees["again()"] == nil)
+}
+
+@Test func aCircleOfCallsCanBeDrawn() async throws {
+    let before = ["a.swift": "func a() { b() }\nfunc b() { c() }\nfunc c() { a() }"], after = ["a.swift": "func a() { b() }\nfunc b() { c(); print(1) }\nfunc c() { a() }"]
+    let flow = try #require(FlowChart(before: try await facts(before), after: try await facts(after), changed: ["a.swift"]).flows.first)
+    #expect(flow.nodes.count == 3 && !flow.lit(.locate).isEmpty)
+    #expect(Flow.Stage.allCases.allSatisfy { flow.lit($0).isSubset(of: Set(flow.nodes.map(\.id))) })
+}
+
+@Test func aFunctionThatDisappearsIsStillInTheDrawing() async throws {
+    var after = shop
+    after["Coupon.swift"] = "struct Coupon {}\n"
+    after["Cart.swift"] = shop["Cart.swift"]!.replacingOccurrences(of: "coupon.apply(sum())", with: "sum()")
+    let flow = try #require(FlowChart(before: try await facts(shop), after: try await facts(after), changed: ["Coupon.swift", "Cart.swift"]).flows.first)
+    #expect(flow.node("Coupon.apply(_:)")?.role == .removed)
+    #expect(flow.edges.first { $0.to == "Coupon.apply(_:)" }?.state == .removed)
+}
+
+// MARK: Safety
+
+private func project(_ files: [String: String]) throws -> URL {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("almena-flow-\(UUID().uuidString)")
+    for (path, text) in files {
+        let file = folder.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+    }
+    return folder
+}
+
+@Test func theReaderDoesNotLeaveTheProject() async throws {
+    let outside = try project(["outside.swift": "func outside() {}"]), folder = try project(["ok.swift": "func ok() {}"])
+    defer { [outside, folder].forEach { try? FileManager.default.removeItem(at: $0) } }
+    try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("link.swift"), withDestinationURL: outside.appendingPathComponent("outside.swift"))
+    #expect(mkfifo(folder.appendingPathComponent("pipe.swift").path, 0o600) == 0)
+    try Data(String(repeating: "func big() {}\n", count: 100_000).utf8).write(to: folder.appendingPathComponent("huge.swift"))
+    let asked = ["link.swift", "../\(outside.lastPathComponent)/outside.swift", outside.path + "/outside.swift", "pipe.swift", "huge.swift", "ok.swift"]
+    let facts = try await helper.read(asked, in: folder)
+    #expect(facts.map(\.path) == asked)
+    #expect(facts.dropLast().allSatisfy { $0.symbols.isEmpty && $0.partial })
+    #expect(facts.last?.symbols.map(\.name) == ["ok()"])
+}
+
+/// Code made to break the reader does not take the app with it.
+@Test func aVeryDeepFileIsOnlyPartial() async throws {
+    let deep = "func deep() { " + String(repeating: "a(", count: 20_000) + "1" + String(repeating: ")", count: 20_000) + " }"
+    let answer = try await facts(["deep.swift": deep, "ok.swift": "func ok() {}"])
+    #expect(answer.first?.partial == true && answer.last?.symbols.map(\.name) == ["ok()"])
+}
+
+/// The program that reads the code cannot reach the network, so drawing the flow cannot use a model.
+@Test func theReaderHasNoNetworkAndCannotWriteOrStartPrograms() throws {
+    let folder = try project(["in.txt": "in"]), outside = try project(["out.txt": "out"])
+    defer { [outside, folder].forEach { try? FileManager.default.removeItem(at: $0) } }
+    func attempt(_ program: String, _ arguments: [String]) throws -> Bool {
+        let process = Process(), root = try #require(realpath(folder.path, nil))
+        defer { free(root) }
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
+        process.arguments = ["-D", "PROGRAM=\(program)", "-D", "ROOT=\(String(cString: root))", "-p", IndexHelper.sandbox, program] + arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus == 0
+    }
+    #expect(try attempt("/bin/cat", [folder.path + "/in.txt"]))
+    #expect(try !attempt("/bin/cat", [outside.path + "/out.txt"]))
+    #expect(try !attempt("/usr/bin/touch", [folder.path + "/new.txt"]))
+    #expect(try !attempt("/usr/bin/env", ["/bin/cat", folder.path + "/in.txt"]))
+    #expect(try !attempt("/usr/bin/nc", ["-z", "-w", "2", "1.1.1.1", "443"]))
+}
+
+/// Nothing of the flow can write to an agent or use the network. If somebody adds it, this fails.
+@Test func theFlowNeverTalksToAnAgent() throws {
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources")
+    let forbidden = ["reply(", "pasteText", "terminal", ".send(", "interrupt(", "handed", "mention(", "URLSession", "NWConnection", "AgentLaunch", "launch()"]
+    var read = 0
+    for folder in ["Almena/Features/Flow", "Almena/Services/Index", "CodeFacts", "almena-indexer"] {
+        for file in try FileManager.default.contentsOfDirectory(at: sources.appendingPathComponent(folder), includingPropertiesForKeys: nil) where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            read += 1
+            for word in forbidden { #expect(!text.contains(word), "\(file.lastPathComponent) uses \(word)") }
+        }
+    }
+    #expect(read >= 7)
+}
+
+/// From the files on the disk to the drawing, as in the app.
+@MainActor @Test func theFlowFollowsTheTask() async throws {
+    let folder = try project(shop), git = Git()
+    let session = Session(Program(name: "Codex", executable: URL(fileURLWithPath: "/usr/local/bin/codex")), folder: folder)
+    defer { session.history.forget(); try? FileManager.default.removeItem(at: folder) }
+    for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"], ["add", "."], ["commit", "-qm", "start"]] {
+        try await git.run(command, in: folder)
+    }
+    await session.history.mark("fix it").value
+    await session.examine()
+    await session.flow.refresh(session.examiner, session.history.snapshots)
+    try #require(session.flow.state == .done)
+    #expect(session.flow.chart.flows.isEmpty)
+    try Data(shop["Checkout.swift"]!.replacingOccurrences(of: "cart.sum()", with: "cart.total()").utf8).write(to: folder.appendingPathComponent("Checkout.swift"))
+    // Even if the agent commits.
+    try await git.run(["commit", "-qam", "fix"], in: folder)
+    await session.examine()
+    await session.flow.refresh(session.examiner, session.history.snapshots)
+    #expect(session.flow.chart.flows.map(\.focus) == ["Checkout.pay()"] && !session.flow.partial)
+}
+
+/// Without the window, so it also works with the screen locked.
+@MainActor private func draw(_ view: NSView, to file: URL) throws {
+    // After a scroll, what was already drawn would be used again.
+    func renew(_ view: NSView) { view.needsDisplay = true; view.subviews.forEach(renew) }
+    renew(view)
+    view.layoutSubtreeIfNeeded()
+    view.displayIfNeeded()
+    let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    view.cacheDisplay(in: view.bounds, to: image)
+    try #require(image.representation(using: .png, properties: [:])).write(to: file)
+}
+
+@MainActor private struct Still: WorkspaceInteraction {
+    func selectFolder(startingAt folder: URL) -> URL? { nil }
+    func selectDocument(startingAt folder: URL) -> URL? { nil }
+    func confirm(_ title: String, _ detail: String, action: String) -> Bool { false }
+}
+
+/// ALMENA_SNAPSHOTS=folder swift test --filter picturesOfTheFlow. With ALMENA_FLOW_REPO, the last commit of that copy.
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["ALMENA_SNAPSHOTS"] != nil)) func picturesOfTheFlow() async throws {
+    let environment = ProcessInfo.processInfo.environment, output = URL(fileURLWithPath: environment["ALMENA_SNAPSHOTS"]!), git = Git()
+    NSApplication.shared.setActivationPolicy(.accessory)
+    let real = environment["ALMENA_FLOW_REPO"].map { URL(fileURLWithPath: $0) }
+    var story = shop
+    story["OrdersView.swift"] = "struct OrdersView: View {\n    var body: some View { Text(Receipt().make()) }\n}\n"
+    story["Receipt.swift"] = "struct Receipt {\n    let cart = Cart()\n    func make() -> String { \"\\(cart.total())\" }\n}\n"
+    let folder = try real ?? project(story)
+    let base = real == nil ? nil : try await git.run(["rev-parse", "HEAD~1"], in: folder).trimmingCharacters(in: .whitespacesAndNewlines)
+    let tree = base.map { Worktree(repository: folder, folder: folder, branch: "main", base: $0) }
+    let session = Session(Program(name: "Claude Code", executable: URL(fileURLWithPath: "/usr/local/bin/claude")), folder: folder, worktree: tree)
+    let previous = Localizer.shared.code
+    defer { Localizer.shared.use(previous); session.history.forget(); if real == nil { try? FileManager.default.removeItem(at: folder) } }
+    if real == nil {
+        for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"], ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: folder) }
+        await session.history.mark("fix it").value
+        try Data(story["Checkout.swift"]!.replacingOccurrences(of: "cart.sum()", with: "cart.total()").utf8).write(to: folder.appendingPathComponent("Checkout.swift"))
+    }
+    let work = Workspace(agents: AgentCatalog(), library: PromptLibrary(), interaction: Still(), defaults: try #require(UserDefaults(suiteName: "almena-\(UUID().uuidString)")))
+    for (language, scheme, width) in [("es", ColorScheme.dark, 1240.0), ("en", .light, 760.0)] {
+        Localizer.shared.use(language)
+        if real == nil { session.trail.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PostToolUse", "tool_name": "Edit", "tool_input": ["file_path": folder.path + "/Checkout.swift"]]),
+                                               said: language == "es" ? "El pago cobra la suma de precios. Debe cobrar el total, que ya aplica el cupón." : "The payment charges the sum. It must charge the total, which applies the coupon.") }
+        let palette = Theme.almena.palette(scheme), style = TerminalStyle(palette: palette, typeface: .system, size: 14, metaKey: false)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 720), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        let host = NSHostingView(rootView: FlowView(session: session, work: work, style: style).frame(width: width, height: 720).tint(palette.tint)
+            .environment(\.colorScheme, scheme).environment(\.locale, Localizer.shared.locale))
+        window.contentView = host
+        window.orderFrontRegardless()
+        for _ in 0..<100 where session.flow.state != .done { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(session.flow.state == .done && !session.flow.chart.flows.isEmpty)
+        try await Task.sleep(for: .milliseconds(1_200))
+        let name = real == nil ? "flow" : "flow-real"
+        try draw(host, to: output.appendingPathComponent("\(name)-\(language)-3.png"))
+        // The keyboard walks through it.
+        window.makeKey()
+        for stage in [2, 1, 0] {
+            for _ in 0..<1 {
+                let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                        characters: "\u{F702}", charactersIgnoringModifiers: "\u{F702}", isARepeat: false, keyCode: 123))
+                window.sendEvent(key)
+            }
+            try await Task.sleep(for: .milliseconds(700))
+            try draw(host, to: output.appendingPathComponent("\(name)-\(language)-\(stage).png"))
+        }
+        // At the first moment, the beginning is on the screen.
+        func scrolls(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrolls) }
+        let widest = try #require(scrolls(host).max { ($0.documentView?.frame.width ?? 0) < ($1.documentView?.frame.width ?? 0) })
+        #expect(widest.contentView.bounds.origin.x < 1)
+        window.close()
+    }
+}
