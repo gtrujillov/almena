@@ -31,7 +31,11 @@ install -m 644 Packaging/Info.plist "$app/Contents/Info.plist"
 install -m 644 Packaging/Almena.icns THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 cp -R Sources/Almena/Resources/. "$app/Contents/Resources/"
 for language in Sources/Almena/Resources/Languages/*.json; do
-    mkdir -p "$app/Contents/Resources/$(basename "$language" .json).lproj"
+    code="$(basename "$language" .json)"
+    mkdir -p "$app/Contents/Resources/$code.lproj"
+    # macOS shows this text when it asks for the microphone.
+    plutil -create xml1 "$app/Contents/Resources/$code.lproj/InfoPlist.strings"
+    plutil -insert NSMicrophoneUsageDescription -string "$(plutil -extract "$code" raw Packaging/Microphone.json)" "$app/Contents/Resources/$code.lproj/InfoPlist.strings"
 done
 find "$products" -maxdepth 1 -name 'SwiftTerm_*.bundle' -exec cp -R {} "$app/Contents/Resources/" \;
 find "$app" -name .DS_Store -delete
@@ -39,7 +43,7 @@ xattr -cr "$app"
 
 sign=(--force --options runtime --sign "$identity")
 if [[ "$identity" == "-" ]]; then sign+=(--timestamp=none); else sign+=(--timestamp); fi
-codesign "${sign[@]}" "$app"
+codesign "${sign[@]}" --entitlements Packaging/Almena.entitlements "$app"
 codesign --verify --strict --deep "$app"
 
 notarize() { xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait; }

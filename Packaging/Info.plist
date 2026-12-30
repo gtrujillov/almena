@@ -36,6 +36,8 @@
     </array>
     <key>AlmenaRepository</key>
     <string>gtrujillov/almena</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>The voice mode of your agents needs the microphone. Almena does not record or send audio.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSPrincipalClass</key>

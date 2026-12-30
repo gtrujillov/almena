@@ -4,6 +4,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+### Fixed
+- The voice mode of your agents can use the microphone inside Almena. macOS asks you the first time, and Almena does not record or send audio.
+
 ## 0.5.0 · 2026-12-29
 
 ### New
