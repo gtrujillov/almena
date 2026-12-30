@@ -5,13 +5,27 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ## Unreleased
 
 ### New
+- **What everything passing can hide.** Almena points out when a test is removed, skipped, commented out or expects something else, and when the checks themselves change: the scripts, the `Makefile` or the settings of the tests. It shows what each assertion was and what it is now.
+- **It is also in the report.** “3 of 3 checks” now goes with what you should look at, before what passed. A possible key is never copied, only the name of its file.
+- **The files of your project, next to the terminal.** Open or hide them with the folder button or `⌘B`. Each file shows whether it is new or changed, and whether the agent has read or edited it in this request. A click opens it, and with a right click you can mention it to the agent.
+- **Who is working.** With Claude Code, the helpers that the agent launches appear above the files, with their task and what they do now. Choose one to see only its files.
 - **Everything has a button.** The **Panes** button splits the window to the right or down and opens the agent you choose. Each pane has its own buttons to enlarge, hide and close it, and `+` lists all that you can start. The shortcuts are still there.
 - **Start with an agent in one click.** A new terminal offers your agents until you write in it.
 
 ### Better
+- Almena has a [license](LICENSE): free to use, also at work.
 - The change between the Almena view and the terminal is a switch that you can see, with both names.
 - If you open Claude Code by hand in an ordinary terminal, Almena tells you and offers its readable view.
 - When you go to the terminal for one answer or a `/` command, the readable view comes back by itself.
+
+### Fixed
+- **A commit no longer hides what changed.** The review compares with the moment the task began, whether or not the agent commits. You can still see only what is not committed, or one message.
+- A file shows all the reasons to look at it, not only the first one. Lockfiles count too.
+- If something cannot be reviewed, or there was work without a commit before the task, Almena says so instead of showing nothing.
+- A session no longer looks busy because a helper goes on after the agent has finished.
+- Long messages are no longer cut while you write them. The field grows with each line, and `⇧↩` or `⌥↩` starts a new one where the cursor is.
+
+## 0.5.1 · 2026-12-30
 
 ### Fixed
 - The voice mode of your agents can use the microphone inside Almena. macOS asks you the first time, and Almena does not record or send audio.

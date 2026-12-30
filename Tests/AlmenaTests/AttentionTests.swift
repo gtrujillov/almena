@@ -7,21 +7,17 @@ private func change(_ path: String, _ kind: FileChange.Kind = .modified, added: 
 }
 
 @Test func theReviewStartsWithWhatCanHurt() {
-    #expect(Attention(change("Tests/CartTests.swift", .deleted)) == .tests)
-    #expect(Attention(change("src/cart.test.ts", removed: ["  expect(total).toBe(3)"])) == .tests)
-    #expect(Attention(change("src/cart.test.ts", added: ["it.skip('adds', () => {"])) == .tests)
-    #expect(Attention(change("pkg/cart_test.go", added: ["assert.Equal(1, 2)"], removed: ["assert.Equal(1, 1)"])) == nil)
-    #expect(Attention(change("src/cart.ts", removed: ["assert(total)"])) == nil)
-    #expect(Attention(change("Sources/Latest.swift", .deleted)) == nil)
-    #expect(Attention(change(".env.local", .added, added: ["A=1"])) == .secret)
-    #expect(Attention(change(".env.example", .added, added: ["A="])) == nil)
-    #expect(Attention(change("config.ts", added: ["key = 'AKIA" + String(repeating: "A", count: 16) + "'"])) == .secret)
-    #expect(Attention(change("config.ts", removed: ["key = 'AKIA" + String(repeating: "A", count: 16) + "'"])) == nil)
-    #expect(Attention(change("tsk-names.ts", added: ["const risk-level = task-list-of-many-things-here"])) == nil)
-    #expect(Attention(change("db/migrations/003.py")) == .data)
-    #expect(Attention(change(".github/workflows/ci.yml")) == .automation)
-    #expect(Attention(change("web/package.json")) == .dependencies)
-    #expect(Attention(change("README.md", added: ["hello"])) == nil)
+    #expect(Attention.reasons(change(".env.local", .added, added: ["A=1"])) == [.secret])
+    #expect(Attention.reasons(change(".env.example", .added, added: ["A="])).isEmpty)
+    #expect(Attention.reasons(change("config.ts", added: ["key = 'AKIA" + String(repeating: "A", count: 16) + "'"])) == [.secret])
+    #expect(Attention.reasons(change("config.ts", removed: ["key = 'AKIA" + String(repeating: "A", count: 16) + "'"])).isEmpty)
+    #expect(Attention.reasons(change("tsk-names.ts", added: ["const risk-level = task-list-of-many-things-here"])).isEmpty)
+    #expect(Attention.reasons(change("db/migrations/003.py")) == [.data])
+    #expect(Attention.reasons(change(".github/workflows/ci.yml")) == [.automation])
+    #expect(Attention.reasons(change("web/Cargo.toml")) == [.dependencies])
+    #expect(Attention.reasons(change("README.md", added: ["hello"])).isEmpty)
+    #expect(Attention.reasons(change(".github/workflows/ci.yml", added: ["AKIA" + String(repeating: "A", count: 16)])) == [.secret, .automation])
+    #expect(!Attention.isTest("Sources/Latest.swift") && Attention.isTest("pkg/cart_test.go") && !Attention.isTest("src/cart.ts"))
     #expect(Attention.secret < .tests && Attention.tests < .dependencies)
 }
 

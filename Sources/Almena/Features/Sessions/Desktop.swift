@@ -12,11 +12,16 @@ struct Desktop: View {
     @AppStorage("metaKey") private var metaKey = false
     @AppStorage("compact") private var compact = false
     @AppStorage("welcomed") private var welcomed = false
+    @AppStorage("filesWidth") private var filesWidth = FilesDivider.usual
+    private static let terminal = 380.0
 
     private var palette: Palette { theme.palette(scheme) }
     private var style: TerminalStyle {
         TerminalStyle(palette: palette, typeface: typeface, size: size, metaKey: metaKey)
     }
+
+    /// What is left without the review and the files themselves.
+    private func room(in width: CGFloat) -> Double { width - (work.reviewing ? min(WorkspaceLayout.reviewWidth, width * 0.5) : 0) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -28,6 +33,13 @@ struct Desktop: View {
                         .background(palette.sidebar)
                         .transition(.move(edge: .leading).combined(with: .opacity))
                     Divider()
+                }
+                if work.showsFiles, let session = work.current {
+                    FilesPanel(files: work.files(of: session), session: session, work: work, palette: palette)
+                        .id(session.id)
+                        .frame(width: filesWidth).background(palette.sidebar)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    FilesDivider(width: $filesWidth).zIndex(1)
                 }
                 ZStack {
                     if work.sessions.isEmpty { EmptyDesk(work: work, palette: palette) }
@@ -46,6 +58,11 @@ struct Desktop: View {
             }
             .animation(still ? nil : .snappy(duration: 0.2), value: work.showsSidebar(sidebar))
             .animation(still ? nil : .snappy(duration: 0.2), value: work.reviewing)
+            .animation(still ? nil : .snappy(duration: 0.2), value: work.showsFiles)
+            .onChange(of: room(in: proxy.size.width), initial: true) { _, room in
+                work.filesFit = room >= filesWidth + Self.terminal
+                work.filesLeaveRoom = room >= filesWidth + Self.terminal + WorkspaceLayout.sidebarWidth
+            }
             .onChange(of: style.fitsSidebar(in: proxy.size.width, compact: compact), initial: true) {
                 work.sidebarFits = style.fitsSidebar(in: proxy.size.width, compact: compact)
             }

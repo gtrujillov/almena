@@ -93,6 +93,10 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         }
         work.add(.shell, in: project)
         work.select(work.sessions[0])
+        // The task begins before the changes that appear on screen.
+        try await git.run(["stash", "-q"], in: project)
+        await work.sessions[0].history.mark(spanish ? "Añade un descuento al carrito" : "Add a discount to the cart").value
+        try await git.run(["stash", "pop", "-q"], in: project)
         work.set(ProjectLook(folder: project, emoji: "🛒", color: .teal, pinned: true))
         work.set(ProjectLook(folder: URL(fileURLWithPath: "/Users/Shared"), name: spanish ? "Web pública" : "Public site", color: .violet, pinned: true))
         let suffix = "\(language)-\(scheme == .dark ? "dark" : "light")"
@@ -122,6 +126,15 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         work.sessions[0].terminal.feed(text: "\u{1b}[1m> \(request)\u{1b}[0m\r\n\r\n"
             + steps.enumerated().map { "\u{1b}[\($0 < 2 ? "32m✓" : "34m●")\u{1b}[0m \($1)\r\n" }.joined())
         for event in talkExample(spanish, project).dropLast() { work.sessions[0].talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        for (event, more) in [
+            ("UserPromptSubmit", [:]),
+            ("PreToolUse", ["tool_use_id": "h", "tool_name": "Agent", "tool_input": ["subagent_type": "Explore", "description": spanish ? "Buscar los descuentos" : "Look for discounts"]]),
+            ("SubagentStart", ["agent_id": "a", "agent_type": "Explore"]),
+            ("PreToolUse", ["agent_id": "a", "agent_type": "Explore", "tool_use_id": "r", "tool_name": "Read", "tool_input": ["file_path": project.path + "/Package.swift"]]),
+            ("PreToolUse", ["tool_use_id": "e", "tool_name": "Edit", "tool_input": ["file_path": file.path]])
+        ] as [(String, [String: Any])] {
+            work.sessions[0].crew.receive(try JSONSerialization.data(withJSONObject: more.merging(["hook_event_name": event]) { old, _ in old }))
+        }
         let proof = work.sessions[0].verification
         proof.replace([Criterion("sh test.sh", runs: true), Criterion("sh lint.sh", runs: true),
                        Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")])
@@ -132,11 +145,16 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             "seven_day": ["used_percentage": 31, "resets_at": Date.now.timeIntervalSince1970 + 260_000]
         ]]), ticket: nil)
         work.reviewing = true
-        try await Task.sleep(for: .milliseconds(900))
+        await work.sessions[0].examine()
+        try await Task.sleep(for: .milliseconds(1_200))
         try save(window, to: folder.appendingPathComponent("workspace-\(suffix).png"))
+        work.reviewing = false
+        try await Task.sleep(for: .milliseconds(900))
+        try save(window, to: folder.appendingPathComponent("files-\(suffix).png"))
+        work.reviewing = true
         let asked = spanish ? ["Añade un descuento al carrito", "Evita los totales negativos", "Escribe las pruebas"]
             : ["Add a discount to the cart", "Prevent negative totals", "Write the tests"]
-        for (index, text) in asked.enumerated() {
+        for (index, text) in asked.enumerated().dropFirst() {
             try "step \(index)\n".write(to: project.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
             await work.sessions[0].history.mark(text).value
         }
@@ -180,7 +198,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
             ("task", CGSize(width: 660, height: 520), AnyView(TaskComposer(work: work, draft: draft, style: style))),
             ("apart", CGSize(width: 660, height: 600), AnyView(TaskComposer(work: work, draft: apart, style: style))),
-            ("moments", CGSize(width: 360, height: 220), AnyView(MomentList(history: work.sessions[0].history, chosen: .constant(work.sessions[0].history.moments[1])) {})),
+            ("moments", CGSize(width: 360, height: 220), AnyView(MomentList(history: work.sessions[0].history, chosen: .constant(.moment(work.sessions[0].history.moments[1]))) {})),
             ("report", CGSize(width: 640, height: 460), AnyView(ReportView(session: work.sessions[0], work: work, style: style))),
             ("shortcuts", CGSize(width: 700, height: 590), AnyView(ShortcutSheet())),
             ("spinner", CGSize(width: 300, height: 60), AnyView(Spinner(since: .now.addingTimeInterval(-4), style: style, visible: true)
@@ -196,7 +214,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             small.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height).background(palette.canvas)
                 .tint(palette.tint).environment(\.colorScheme, scheme).environment(\.locale, Localizer.shared.locale))
             small.orderFrontRegardless()
-            try await Task.sleep(for: .milliseconds(350))
+            try await Task.sleep(for: .milliseconds(name == "report" ? 1_500 : 350))
             try save(small, to: folder.appendingPathComponent("\(name)-\(suffix).png"))
             if name == "permission" {
                 // The real keyboard.

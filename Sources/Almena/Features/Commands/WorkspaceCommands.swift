@@ -88,7 +88,7 @@ private struct DisplayActions: View {
     @AppStorage("typeSize") private var size = 14
     var body: some View {
         Group {
-            Actions(work: work, commands: [.sidebar, .concentrate])
+            Actions(work: work, commands: [.files, .sidebar, .concentrate])
             Divider()
             Button(L("Larger text")) { size = min(28, size + 1) }.keyboardShortcut("+").disabled(size >= 28)
             Button(L("Smaller text")) { size = max(10, size - 1) }.keyboardShortcut("-").disabled(size <= 10)

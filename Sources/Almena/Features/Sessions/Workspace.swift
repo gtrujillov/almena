@@ -40,6 +40,22 @@ final class Workspace {
     var concentrating = false
     var reviewing = false
     var sidebarFits = true
+    /// The panel of files, which stays as you left it.
+    var filesWanted: Bool { didSet { defaults.set(filesWanted, forKey: "files") } }
+    /// There is room for the files next to the terminal, and also for the sidebar.
+    var filesFit = true
+    var filesLeaveRoom = true
+    var showsFiles: Bool { filesWanted && filesFit && !concentrating && current != nil }
+    /// Changes with the files of the visible session.
+    private(set) var disk = 0
+    @ObservationIgnored private var listings: [URL: ProjectFiles] = [:]
+    /// Each folder remembers what you had open.
+    func files(of session: Session) -> ProjectFiles {
+        if let known = listings[session.folder] { return known }
+        let fresh = ProjectFiles(root: session.folder)
+        listings[session.folder] = fresh
+        return fresh
+    }
     var sheet: Sheet?
     var error: String?
     /// Changes whenever an agent finishes something, so the review can refresh.
@@ -112,6 +128,7 @@ final class Workspace {
          defaults: UserDefaults = .standard, store: (any WorkspaceStoring)? = nil, notifier: (any Notifying)? = nil) {
         self.interaction = interaction
         self.defaults = defaults
+        filesWanted = defaults.object(forKey: "files") as? Bool ?? true
         self.agents = agents
         self.library = library
         self.store = store
@@ -144,7 +161,10 @@ final class Workspace {
                                   history: History(folder: item.folder, saved: item.history))
             session.note = item.note
             adopt(session)
-            Task { await session.verification.refresh() }
+            Task {
+                await session.verification.refresh()
+                if session.history.start != nil || session.worktree != nil { await session.examine() }
+            }
         }
         let known = Set(sessions.map(\.id))
         layout = (saved.layout?.sessions ?? []).filter { !known.contains($0) }
@@ -179,6 +199,7 @@ final class Workspace {
 
     private func handle(_ session: Session, alert: Bool) {
         let proof = session.verification
+        if session.activity != .working, session.program.executable != nil { Task { await session.examine() } }
         if session.activity == .working { proof.workStarted() }
         else if session.activity == .finished, !session.ended, !proof.agreement.commands.isEmpty, checksByThemselves {
             check(session, onlyPending: true)
@@ -201,7 +222,9 @@ final class Workspace {
         let checks = session.verification.check(onlyPending: onlyPending)
         Task {
             // One notice, with the result, instead of one when it ends and another when it is checked.
-            if await checks.value, session.checksEnded() { announce(session) }
+            let ended = await checks.value
+            await session.examine()
+            if ended, session.checksEnded() { announce(session) }
             notifier?.badge(inbox.count)
             pulse += 1
         }
@@ -273,6 +296,7 @@ final class Workspace {
             MainActor.assumeIsolated {
                 guard let self, let current = self.current else { return }
                 if self.reviewing { self.pulse += 1 }
+                self.disk += 1
                 if !current.verification.busy { Task { await current.verification.refresh() } }
             }
         }
@@ -341,7 +365,7 @@ final class Workspace {
     }
 
     func showsSidebar(_ mode: SidebarMode) -> Bool {
-        !concentrating && (mode == .visible || (mode == .automatic && sidebarFits && (sessions.count > 1 || projects.count > 1)))
+        !concentrating && (filesLeaveRoom || !showsFiles) && (mode == .visible || (mode == .automatic && sidebarFits && (sessions.count > 1 || projects.count > 1)))
     }
 
     // MARK: Panes
@@ -535,6 +559,10 @@ final class Workspace {
 
     func chooseFile() {
         guard sheet == nil, let url = interaction.selectDocument(startingAt: folder) else { return }
+        open(url)
+    }
+
+    func open(_ url: URL) {
         do { sheet = .editor(try Document(url: url)) }
         catch { self.error = error.localizedDescription }
     }

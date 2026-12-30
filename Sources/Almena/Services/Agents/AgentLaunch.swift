@@ -53,7 +53,8 @@ struct AgentLaunch: Equatable {
         func handler(_ command: String, _ timeout: Int) -> [[String: Any]] {
             [["hooks": [["type": "command", "command": command, "timeout": timeout]]]]
         }
-        let names = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "MessageDisplay", "Notification", "Stop", "StopFailure"]
+        let names = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "MessageDisplay", "Notification", "Stop", "StopFailure",
+                     "SubagentStart", "SubagentStop"]
         var events = Dictionary(uniqueKeysWithValues: names.map { ($0, handler(hookCommand, 5)) })
         events["PermissionRequest"] = handler(permissionCommand, 600)
         let settings: [String: Any] = ["hooks": events, "statusLine": UsageLimits.setting(own: statusLine)]

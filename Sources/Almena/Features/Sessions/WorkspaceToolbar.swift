@@ -22,6 +22,12 @@ struct WorkspaceToolbar: ToolbarContent {
             }
             .help(tip(work.concentrating ? .concentrate : .sidebar))
         }
+        ToolbarItem(placement: .navigation) {
+            if work.current != nil, !work.concentrating {
+                Button { work.perform(.files) } label: { Label(Command.files.title, systemImage: work.showsFiles ? "folder.fill" : "folder") }
+                    .help(tip(.files))
+            }
+        }
         ToolbarItem(placement: .principal) {
             Button { work.perform(.palette) } label: {
                 HStack(spacing: 7) {

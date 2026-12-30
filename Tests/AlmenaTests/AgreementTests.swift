@@ -141,10 +141,11 @@ private let environment = ["PATH": "/usr/bin:/bin"]
     var agreement = Agreement([test, lint, look])
     agreement.record(Proof(passed: true, version: "a", seconds: 12.4, output: "secret /Users/me"), for: test)
     agreement.record(Proof(passed: false, version: "a", seconds: 0.2, output: "token"), for: lint)
-    let report = ProofReport(agreement: agreement, version: "a", code: .init(commit: "abc1234", complete: true)).markdown
+    let report = ProofReport(agreement: agreement, version: "a", code: .init(commit: "abc1234", complete: true), examined: .done(partial: false)).markdown
     // In the language of the app, whichever it is.
     #expect(report.components(separatedBy: "\n") == [
         "## " + L("Checks"), "", "**\(L("{0} of {1} checks", "1", "3"))** · \(L("Commit {0}", "`abc1234`"))", "",
+        "### " + L("To look at"), "- " + L("Our rules found nothing in what changed since the task began."), "",
         "### " + L("Failed"), "- `npm run lint` · 1 s", "",
         "### " + L("Passed when run"), "- `npm test` · 12 s", "",
         "### " + L("Not checked"), "- The button is centered", "",

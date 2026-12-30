@@ -25,6 +25,6 @@ Please do not open a public issue. Use [**Report a vulnerability**](https://gith
 
 ## How it is built
 
-- One dependency, [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), fixed to an exact version.
+- One dependency, fixed to an exact version: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), for the terminal.
 - The hardened runtime of macOS is on.
 - The actions that build it are fixed to an exact commit, and the ones that check changes cannot write to the repository.

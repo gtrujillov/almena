@@ -23,8 +23,14 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     /// While the checks run there is nothing to decide yet.
     var needsYou: Bool { !ended && activity.blocks || unread && !verification.busy }
     let verification: Verification
+    let examiner: Examiner
+    /// Looks again at what changed since the task began.
+    func examine() async { await examiner.refresh(commands: verification.agreement.commands.map(\.text)) }
     let history: History
     let talk: Talk
+    let crew: Crew
+    /// Text for the message field, such as the path of a file.
+    var handed: String?
     /// Shows the readable console instead of the original terminal. Only for agents that report what they write.
     var friendly: Bool
     var talks: Bool { program.kind == .claude }
@@ -73,11 +79,13 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     private(set) var focusRequests = 0
     /// The state, with the result of the checks once the agent has finished.
     var headline: String {
-        guard activity == .finished, !verification.agreement.isEmpty else { return activity.title }
+        guard activity == .finished else { return activity.title }
+        let look = examiner.places > 0 ? " · " + L("To look at: {0}", String(examiner.places)) : ""
+        guard !verification.agreement.isEmpty else { return activity.title + look }
         if verification.busy { return L("Checking…") }
         let score = verification.score
-        return score.failed > 0 ? L("Checks that fail: {0}", String(score.failed))
-            : L("Finished · {0} of {1} checks", String(score.passed), String(score.total))
+        return (score.failed > 0 ? L("Checks that fail: {0}", String(score.failed))
+            : L("Finished · {0} of {1} checks", String(score.passed), String(score.total))) + look
     }
     var symbol: String { activity == .finished && verification.score.failed > 0 ? "xmark.circle.fill" : activity.symbol }
 
@@ -117,8 +125,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
 
     init(_ program: Program, folder: URL, name: String? = nil, prompt: String? = nil, worktree: Worktree? = nil,
          id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil, history: History? = nil) {
-        self.history = history ?? History(folder: folder)
+        let history = history ?? History(folder: folder)
+        self.history = history
+        examiner = Examiner(history: history, base: worktree?.base)
         talk = Talk(folder: folder)
+        crew = Crew(folder: folder)
         friendly = program.kind == .claude && UserDefaults.standard.object(forKey: "conversations") as? Bool ?? true
         self.verification = verification ?? Verification(folder: folder)
         self.id = id
@@ -203,6 +214,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         lookout?.cancel()
         watch?.cancel()
         guest = nil
+        crew.settle()
         continueLater(false)
         verification.stop()
         spool?.stop()
@@ -236,6 +248,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             return
         }
         talk.receive(data)
+        crew.receive(data)
         if ticket == nil, let place = requests.firstIndex(where: { $0.ended(with: data) }) {
             // It was answered in the terminal.
             let over = requests.remove(at: place)
@@ -243,7 +256,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         }
         // Another tool ended, but the agent still waits for this answer.
         if ticket == nil, !requests.isEmpty, PermissionRequest.isResult(data) { return }
-        if let event = AgentEvent.claude(data) { receive(event) }
+        if let event = AgentEvent.claude(data) {
+            // A helper can go on after the agent has ended its turn. It is not the agent who works then.
+            if event.activity == .working, AgentEvent.fromHelper(data), !activity.blocks, activity != .working { return }
+            receive(event)
+        }
         guard let ticket else { return }
         if activity == .permission, let next = PermissionRequest(data, ticket: ticket) { requests.append(next) } else { spool?.release(ticket) }
     }
@@ -274,6 +291,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         guard started, !ended, activity == .working else { return }
         terminal.send([27])
         change(to: .idle, reason: "")
+        crew.settle()
     }
 
     func receive(_ event: AgentEvent, watched: Bool? = nil) {
@@ -426,6 +444,24 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             // The commands of the agent do not always start a turn. If they do, it tells.
             if self.program.kind == .codex || self.program.kind == .claude && !message.hasPrefix("/") { self.change(to: .working, reason: "") }
         }
+    }
+
+    /// As agents write files (`@path`), or as a shell needs them.
+    func mentionText(_ url: URL) -> String? {
+        let base = folder.standardizedFileURL.path + "/"
+        let path = url.path.hasPrefix(base) ? String(url.path.dropFirst(base.count)) : url.path
+        // A name can have a line break, and the terminal would run what follows.
+        guard !path.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) }) else { return nil }
+        if program.executable == nil { return "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "' " }
+        return (path.contains(" ") ? "@\"\(path)\"" : "@\(path)") + " "
+    }
+
+    func canMention(_ url: URL) -> Bool { started && !ended && !activity.blocks && mentionText(url) != nil }
+
+    func mention(_ url: URL) {
+        guard canMention(url), let text = mentionText(url) else { return }
+        if friendly { handed = text } else { terminal.pasteText(text) }
+        focus()
     }
 
     func insertPendingPrompt() {
