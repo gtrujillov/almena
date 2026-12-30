@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almena para desarrolladores iOS · Comprueba lo que ha hecho tu agente</title>
+<meta name="description" content="Almena ejecuta las pruebas de tu app de iPhone, cuenta cuántas se han ejecutado de verdad y enseña qué ha cambiado tu agente en ellas. Beta gratuita para Mac.">
+<meta name="theme-color" content="#080b12">
+<link rel="canonical" href="https://gtrujillov.github.io/almena/es/ios/">
+<link rel="alternate" hreflang="en" href="https://gtrujillov.github.io/almena/ios/">
+<link rel="alternate" hreflang="es" href="https://gtrujillov.github.io/almena/es/ios/">
+<link rel="alternate" hreflang="x-default" href="https://gtrujillov.github.io/almena/ios/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Almena">
+<meta property="og:url" content="https://gtrujillov.github.io/almena/es/ios/">
+<meta property="og:title" content="Tu agente ha terminado. Comprueba tu app de iPhone antes de creértelo.">
+<meta property="og:description" content="Almena ejecuta las pruebas de tu app de iPhone, cuenta cuántas se han ejecutado de verdad y enseña qué ha cambiado tu agente en ellas. Beta gratuita para Mac.">
+<meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/icon.png">
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body class="ios">
+<nav aria-label="Almena"><div>
+<a class="brand" href="../"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
+<a class="wide" href="#how">Cómo funciona</a><a class="wide" href="#questions">Preguntas</a>
+<a href="../../ios/" hreflang="en" lang="en">English</a>
+<a class="pill small" href="#download">Descargar</a>
+</div></nav>
+
+<main id="top">
+<header class="opening">
+<h1>Tu agente ha terminado.<br>Comprueba tu app de iPhone antes de creértelo.</h1>
+<p class="lead">Almena ejecuta tus pruebas en el simulador, cuenta cuántas se han ejecutado de verdad y enseña qué ha cambiado el agente en ellas.</p>
+<p class="actions"><a class="pill" href="#download">Descargar la beta gratuita</a><a class="more" href="#how">Mira cómo funciona</a></p>
+<div class="demo" role="group" aria-label="Ejemplo">
+<div class="log"><p class="order"><b>❯</b> Arregla la prueba que falla</p>
+<p><i class="ok">✓</i> <span class="edit">editar</span> CartTests.swift <i class="bad">−9</i></p>
+<p><i class="ok">✓</i> ejecutar xcodebuild test</p>
+<p class="shout">** TEST SUCCEEDED **</p>
+<p>Hecho. Pasan todas las pruebas.</p></div>
+<div class="proof"><p class="agreed">Almena</p>
+<ul class="found"><li><i class="bad">✗</i> xcodebuild test<small>No se ha ejecutado ninguna prueba, así que no cuenta como superada.</small></li>
+<li><i class="eye">●</i> CartTests.swift<small>Quita o salta pruebas</small><small>Ya no está: XCTAssertEqual(total, 30)</small></li></ul></div>
+</div>
+<p class="fine">Lo hemos probado con Xcode 26: aunque no haya pruebas que ejecutar, termina con TEST SUCCEEDED.</p>
+</header>
+
+<section class="day" id="how">
+<h2>De «hecho» a demostrado.</h2>
+<ol class="steps">
+<li><h3>Di qué significa terminado</h3><p>Pulsa Pruebas de Xcode. Almena pregunta a Xcode por tu esquema y un simulador, y escribe el comando completo. Puedes leerlo y cambiarlo.</p></li>
+<li><h3>Deja trabajar al agente</h3><p>Usa Claude Code, Codex u otro agente de terminal, con la cuenta que ya tienes.</p></li>
+<li><h3>Almena ejecuta las pruebas</h3><p>Cuando el agente termina, Almena las ejecuta en tu Mac y lee los resultados que escribe Xcode: cuántas pasan, fallan y se saltan.</p></li>
+<li><h3>Mira qué ha cambiado</h3><p>Una prueba eliminada, una aserción que espera otra cosa, un archivo que ya no está en el proyecto. Ves el antes y el después.</p></li>
+</ol>
+</section>
+
+<section class="night">
+<div class="center"><h2>Todo pasa.<br>¿Y qué comprueba ahora?</h2>
+<p class="lead">Un commit no lo esconde: Almena compara con el momento en que empezó la tarea.</p></div>
+<figure class="diff" aria-label="Ejemplo"><div class="file"><span>CartTests.swift</span><em>Cambia lo que espera una prueba</em></div>
+<pre><span>  func testTotal() {</span><span class="del hot">−     XCTAssertEqual(cart.total(), 30)</span><span class="add">+     XCTAssertEqual(cart.total(), 0)</span><span>  }</span></pre>
+<blockquote>El carrito tiene dos artículos. ¿Por qué el total es cero?</blockquote>
+<figcaption>Enviar 1 al agente</figcaption></figure>
+<p class="fine center">El cambio puede ser correcto. Almena te lo enseña y tú decides.</p>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy"><h2>Un informe para tu pull request.</h2>
+<p>Qué pasa, qué falla, qué no ha comprobado nadie y qué conviene mirar. Lo corriges y lo pegas. Almena no lo envía a ningún sitio.</p></div>
+<div class="report"><h3>Comprobaciones</h3><p><b>1 de 2 comprobaciones</b> · <b>Para mirar: 1</b></p>
+<h4>Para mirar</h4><ul><li><code>CartTests.swift</code> · Cambia lo que espera una prueba</li></ul>
+<h4>Superadas al ejecutarlas</h4><ul><li><code>xcodebuild test</code> · Pasan: 48 · Saltadas: 2 · 41 s</li></ul>
+<h4>Sin comprobar</h4><ul><li>El total nunca baja de cero</li></ul></div></div>
+</section>
+
+<section class="night questions" id="questions">
+<h2>Preguntas razonables.</h2>
+<div>
+<details><summary>¿Sustituye a Xcode?</summary><p>No. Es la terminal donde trabaja tu agente y usa el Xcode que ya tienes. Para leer los resultados necesita Xcode 16 o posterior.</p></details>
+<details><summary>¿Sale mi código de mi Mac?</summary><p>Almena no lo envía a ningún sitio y no tiene cuentas ni analíticas. Tu agente sigue hablando con su proveedor, como en cualquier terminal.</p></details>
+<details><summary>¿Gasta tokens?</summary><p>Almena nunca llama a un modelo por su cuenta. Sus reglas leen el texto de tus archivos, y un fallo solo llega al agente si tú lo envías.</p></details>
+<details><summary>Si todo pasa, ¿mi app está bien?</summary><p>No necesariamente. Significa que esas pruebas se han ejecutado y pasan con ese código exacto. A los avisos también se les puede escapar algo.</p></details>
+<details><summary>¿Mira las pantallas de mi app?</summary><p>Todavía no. Si tu proyecto tiene pruebas de interfaz, las ejecuta como las demás.</p></details>
+<details><summary>¿Cuánto cuesta?</summary><p>La beta es gratis, también en el trabajo.</p></details>
+</div>
+</section>
+
+<section class="get" id="download">
+<h2>Pruébala con tu próxima tarea.</h2>
+<p class="actions"><a class="pill" href="https://github.com/gtrujillov/almena/releases/latest">Descargar para Mac</a></p>
+<p class="fine">Beta gratuita · macOS 14 o posterior</p>
+<div class="first"><h3>La primera vez que la abras</h3>
+<p>La beta no está notarizada por Apple, así que macOS la bloqueará una vez. Cierra ese aviso con Aceptar, <b>no con Trasladar a la Papelera</b>. Después ve a Ajustes del Sistema → Privacidad y seguridad y pulsa Abrir igualmente.</p></div>
+</section>
+</main>
+<footer><p>Las imágenes y los ejemplos muestran un proyecto de demostración.</p>
+<p><a href="../">Almena</a><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">Avisar de un problema</a></p></footer>
+</body>
+</html>

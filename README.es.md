@@ -4,7 +4,7 @@
 
 # Almena
 
-**Tu agente dice que ha terminado. Almena lo comprueba.**
+**Que diga «hecho» no lo demuestra.**
 
 La terminal para Mac pensada para trabajar con agentes. Mira qué hacen, comprueba lo que han hecho y entérate cuando te necesiten.
 

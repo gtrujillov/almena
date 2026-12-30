@@ -4,7 +4,7 @@
 
 # Almena
 
-**Your agent says it’s done. Almena checks.**
+**“Done” is a claim. Almena shows the proof.**
 
 The Mac terminal for working with coding agents. See what they do, prove what they did and know when they need you.
 
