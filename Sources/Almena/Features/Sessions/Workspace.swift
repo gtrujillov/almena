@@ -56,6 +56,19 @@ final class Workspace {
         listings[session.folder] = fresh
         return fresh
     }
+    @ObservationIgnored private var known: [URL: Knowledge] = [:]
+    /// What you have reviewed and explained in the project of a session.
+    func knowledge(of session: Session) -> Knowledge {
+        if let known = known[session.folder] { return known }
+        let fresh = Knowledge(folder: session.folder)
+        known[session.folder] = fresh
+        return fresh
+    }
+    func explanations(of file: URL) -> [Explanation] {
+        guard let session = current else { return [] }
+        let knowledge = knowledge(of: session)
+        return knowledge.place(file.standardizedFileURL.path).map(knowledge.explanations) ?? []
+    }
     var sheet: Sheet?
     var error: String?
     /// Changes whenever an agent finishes something, so the review can refresh.
@@ -158,7 +171,7 @@ final class Workspace {
             let session = Session(program, folder: item.folder, name: item.name, worktree: item.worktree,
                                   id: item.id, conversation: item.conversation,
                                   verification: Verification(folder: item.folder, agreement: item.agreement ?? Agreement()),
-                                  history: History(folder: item.folder, saved: item.history))
+                                  history: History(folder: item.folder, saved: item.history), trail: item.trail ?? [])
             session.note = item.note
             adopt(session)
             Task {
@@ -177,7 +190,7 @@ final class Workspace {
             SavedSession(id: $0.id, name: $0.name, note: $0.note, folder: $0.folder, executable: $0.program.executable,
                          programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree,
                          agreement: $0.verification.agreement.isEmpty ? nil : $0.verification.agreement,
-                         history: $0.history.saved)
+                         history: $0.history.saved, trail: $0.trail.visits.isEmpty ? nil : $0.trail.visits)
         }, selected: selected, layout: layout, looks: looks.isEmpty ? nil : looks))
     }
 
@@ -563,6 +576,7 @@ final class Workspace {
     }
 
     func open(_ url: URL) {
+        if let current { Task { await knowledge(of: current).load() } }
         do { sheet = .editor(try Document(url: url)) }
         catch { self.error = error.localizedDescription }
     }

@@ -32,6 +32,7 @@ An agent that says “done” has not proven anything. And with several at once,
 3. **Answer.** Press `⌘J` to jump there, or reply from the inbox with `⌘I`.
 4. **Prove.** When the agent finishes, Almena runs the commands itself and tells you the result. If one line of code changes, the result is outdated.
 5. **Review.** Press `⌘R`. First you see what everything passing can hide: tests that were removed, skipped or expect something else, checks that changed, possible keys. It counts since the task began, even if the agent commits. Click a line, leave a comment and send them all back to the agent.
+   With Claude Code you also see the way to the solution: what it searched, read and changed, and what it said before. Write in your own words why it is right: it comes back when those files change again.
 6. **Show it.** Press `⇧⌘C` for a report with what to look at, what passed, what failed and what nobody checked. Paste it in your pull request.
 
 Pin your projects in the sidebar and give them a name, a color and an emoji. And if a usage limit or an error stops an agent, you know at once.
@@ -93,6 +94,8 @@ What Almena protects, what it does not and how to report a problem in private: [
 
 - No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
+- What you have reviewed and what you write about a change stay on your Mac, in Almena’s own folder. No agent receives them. They remain after you close the session.
+- The way to the solution is what the agent reports. A command can read other files without saying so, and what it said is its explanation, not a proof.
 - Agents run with your permissions and can read files and send data as they normally do. Almena does not isolate them.
 - Checks run the commands you wrote on the code the agent wrote, with your permissions, as if you typed them. You can turn off that they run by themselves.
 - To go back in time, Almena keeps copies of the files that Git does not ignore, in its own folder on your Mac. They are deleted when you close the session. Your commits and index never change.

@@ -23,7 +23,7 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
 private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
     func tool(_ id: String, _ name: String, _ input: [String: Any], _ output: String) -> [[String: Any]] {
         [["hook_event_name": "PreToolUse", "tool_use_id": id, "tool_name": name, "tool_input": input],
-         ["hook_event_name": "PostToolUse", "tool_use_id": id, "tool_name": name, "tool_response": ["stdout": output]]]
+         ["hook_event_name": "PostToolUse", "tool_use_id": id, "tool_name": name, "tool_input": input, "tool_response": ["stdout": output]]]
     }
     let cart = project.appendingPathComponent("Cart.swift").path
     let start: [String: Any] = ["hook_event_name": "UserPromptSubmit", "prompt": spanish ? "Añade un descuento al carrito y evita los totales negativos."
@@ -134,6 +134,24 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             ("PreToolUse", ["tool_use_id": "e", "tool_name": "Edit", "tool_input": ["file_path": file.path]])
         ] as [(String, [String: Any])] {
             work.sessions[0].crew.receive(try JSONSerialization.data(withJSONObject: more.merging(["hook_event_name": event]) { old, _ in old }))
+        }
+        let trail = work.sessions[0].trail
+        for (tool, input) in [("Grep", ["pattern": "total()"]), ("Read", ["file_path": file.path]), ("Read", ["file_path": project.path + "/Package.swift"]),
+                              ("Edit", ["file_path": file.path]), ("Bash", ["command": "sh test.sh"]), ("Edit", ["file_path": tests.path])] {
+            trail.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": input]),
+                          said: tool != "Edit" ? nil : input["file_path"] == file.path
+                              ? (spanish ? "El total no tiene en cuenta el descuento, así que lo resto al final." : "The total ignores the discount, so I subtract it at the end.")
+                              : (spanish ? "Ajusto la prueba al nuevo cálculo." : "I adjust the test to the new calculation."))
+        }
+        let knowledge = work.knowledge(of: work.sessions[0])
+        await knowledge.load()
+        let words = UUID()
+        knowledge.explain(work.sessions[0].id, spanish ? "El total sumaba precios sin la cantidad ni el descuento." : "The total added prices without quantity or discount.", files: ["Cart.swift"])
+        knowledge.explain(words, spanish ? "Un carrito vacío debe sumar 0: Pagos lo da por hecho." : "An empty cart must be 0: Payments relies on it.", files: ["CartTests.swift"])
+        knowledge.mark("Cart.swift", print: await Knowledge.prints(["Cart.swift"], in: knowledge.root)["Cart.swift"])
+        defer {
+            for id in [words, work.sessions[0].id] { knowledge.explain(id, "", files: []) }
+            knowledge.mark("Cart.swift", print: nil)
         }
         let proof = work.sessions[0].verification
         proof.replace([Criterion("sh test.sh", runs: true), Criterion("sh lint.sh", runs: true),

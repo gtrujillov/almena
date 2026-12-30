@@ -3,6 +3,8 @@ import SwiftUI
 struct Editor: View {
     @Bindable var document: Document
     let style: TerminalStyle
+    /// What you wrote about this file another time.
+    var past: [Explanation] = []
     @Environment(\.dismiss) private var dismiss
     @FocusState private var writing: Bool
     @State private var discard = false
@@ -25,6 +27,7 @@ struct Editor: View {
                 .keyboardShortcut("s")
             }.padding(.horizontal, 18).padding(.vertical, 14)
             Divider()
+            if !past.isEmpty { PastExplanations(items: past).padding(.horizontal, 4); Divider() }
             TextEditor(text: $document.text)
                 .font(Font(style.typeface.font(style.size)))
                 .foregroundStyle(style.palette.text)

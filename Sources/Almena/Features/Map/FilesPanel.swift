@@ -6,6 +6,7 @@ struct FilesPanel: View {
     let session: Session
     let work: Workspace
     let palette: Palette
+    let knowledge: Knowledge
     @State private var query = ""
     @State private var found: [FileNode]?
     /// The helper whose files are the only ones on screen.
@@ -50,6 +51,7 @@ struct FilesPanel: View {
             // An agent changes many files in a row.
             if files.loaded { try? await Task.sleep(for: .milliseconds(400)) }
             if !Task.isCancelled { await files.refresh() }
+            if !Task.isCancelled { await knowledge.refresh() }
         }
         .task(id: "\(query)\n\(work.disk)") {
             if query.trimmingCharacters(in: .whitespaces).isEmpty { found = nil; return }
@@ -113,6 +115,8 @@ struct FilesPanel: View {
     private func row(_ node: FileNode, name: String, depth: Int) -> some View {
         let touch = session.crew.touch(node.id), change = files.changes[node.id], open = files.isOpen(node)
         let stirred = node.folder && !open && files.stirred.contains(node.id)
+        let place = node.folder ? nil : knowledge.place(node.id), known = place.flatMap { knowledge.states[$0] }
+        let words = place.flatMap { knowledge.explanations(of: $0).first?.text }
         return FileRow(palette: palette, action: { act(node) }) {
             HStack(spacing: 5) {
                 Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0))
@@ -127,17 +131,22 @@ struct FilesPanel: View {
                         .foregroundStyle(touch.now ? AnyShapeStyle(palette.tint) : AnyShapeStyle(.secondary))
                         .help(touch.kind == .edited ? L("The agent has changed it in this request") : L("The agent has read it in this request"))
                 }
+                if words != nil { Image(systemName: "text.bubble").font(.system(size: 10)).foregroundStyle(.secondary) }
+                if let known {
+                    Image(systemName: known == .reviewed ? "checkmark" : "clock.arrow.circlepath").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                        .help(known == .reviewed ? L("You have reviewed it") : L("It is not as you reviewed it"))
+                }
                 if stirred { Circle().fill(palette.tint).frame(width: 5, height: 5) }
                 if let change { Text(verbatim: change == .new ? "+" : "~").fontWeight(.bold).foregroundStyle(change == .new ? palette.added : palette.tint) }
             }
             .lineLimit(1).padding(.leading, CGFloat(depth) * 14)
             .opacity(files.isIgnored(node.id) ? 0.45 : 1)
         }
-        .help(node.id)
+        .help([node.id, words.map { L("You wrote: “{0}”", $0) }].compactMap { $0 }.joined(separator: "\n\n"))
         .contextMenu { menu(node) }
         .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
         .accessibilityLabel(name)
-        .accessibilityValue([node.folder ? (open ? L("Open folder") : L("Closed folder")) : "", change == .new ? L("New") : change == .modified ? L("Changed") : "",
+        .accessibilityValue([known.map { $0 == .reviewed ? L("You have reviewed it") : L("It is not as you reviewed it") } ?? "", words.map { L("You wrote: “{0}”", $0) } ?? "", node.folder ? (open ? L("Open folder") : L("Closed folder")) : "", change == .new ? L("New") : change == .modified ? L("Changed") : "",
                              touch.map { $0.kind == .edited ? L("The agent has changed it in this request") : L("The agent has read it in this request") } ?? ""]
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAction { act(node) }

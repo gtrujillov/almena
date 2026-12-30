@@ -11,6 +11,7 @@ struct SavedSession: Codable, Equatable {
     var worktree: Worktree?
     var agreement: Agreement?
     var history: SavedHistory?
+    var trail: [Visit]?
 }
 
 struct SavedWorkspace: Codable, Equatable {

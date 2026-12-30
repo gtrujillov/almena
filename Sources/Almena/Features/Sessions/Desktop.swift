@@ -35,7 +35,7 @@ struct Desktop: View {
                     Divider()
                 }
                 if work.showsFiles, let session = work.current {
-                    FilesPanel(files: work.files(of: session), session: session, work: work, palette: palette)
+                    FilesPanel(files: work.files(of: session), session: session, work: work, palette: palette, knowledge: work.knowledge(of: session))
                         .id(session.id)
                         .frame(width: filesWidth).background(palette.sidebar)
                         .transition(.move(edge: .leading).combined(with: .opacity))
@@ -115,7 +115,7 @@ struct Desktop: View {
         case .report(let session):
             ReportView(session: session, work: work, style: style).frame(width: min(640, size.width), height: min(460, size.height))
         case .editor(let document):
-            Editor(document: document, style: style).frame(width: size.width, height: size.height)
+            Editor(document: document, style: style, past: work.explanations(of: document.url)).frame(width: size.width, height: size.height)
         }
     }
 }

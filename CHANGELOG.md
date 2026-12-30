@@ -5,6 +5,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ## Unreleased
 
 ### New
+- **The way to the solution.** With Claude Code, the review shows where the agent began, what it searched and read, what it changed and what it said before each change. It includes its helpers. Choose a file to see its changes or open it.
+- **In your words.** Write what was happening and why this is the solution. When you or an agent change those files again, your words come back. They stay on your Mac and no agent receives them.
+- **What you already know.** Mark each file when you have reviewed it. The review and the files of the project tell you which ones are no longer as you saw them.
 - **Tests of Xcode projects.** Press **Xcode tests** when you say what done means. Almena asks Xcode for the scheme and a simulator, and writes the command for you to read and change. It needs Xcode 16 or later.
 - **How many tests really ran.** For `xcodebuild`, Almena reads Apple’s own results: passed, failed and skipped. If none ran, it does not count as passed, even if Xcode says “TEST SUCCEEDED”. A failure hidden by a pipe is seen too.
 - **Tests that leave the project.** Almena points out when a test file is taken out of the Xcode project or when a scheme changes.

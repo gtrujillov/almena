@@ -29,6 +29,7 @@ Que un agente diga «hecho» no demuestra nada. Y con varios a la vez, uno puede
 3. **Responde.** Pulsa `⌘J` para ir allí o contesta desde la bandeja con `⌘I`.
 4. **Comprueba.** Cuando el agente termina, Almena ejecuta los comandos y te dice el resultado. Si cambia una sola línea de código, el resultado caduca.
 5. **Revisa.** Pulsa `⌘R`. Primero ves lo que un «todo pasa» puede esconder: pruebas borradas, saltadas o que esperan otra cosa, comprobaciones que han cambiado y posibles claves. Cuenta desde que empezó la tarea, aunque el agente haga commit. Haz clic en una línea, coméntala y envía todos los comentarios al agente.
+   Con Claude Code ves también el recorrido hasta la solución: qué buscó, leyó y cambió, y qué dijo antes. Escribe con tus palabras por qué es correcta: vuelve a aparecer cuando esos archivos cambien otra vez.
 6. **Enséñalo.** Pulsa `⇧⌘C` y tendrás un informe con lo que conviene mirar, lo que ha pasado, lo que ha fallado y lo que no ha comprobado nadie. Pégalo en tu pull request.
 
 Fija tus proyectos en la barra lateral y ponles nombre, color y emoji. Y si un límite de uso o un error para a un agente, lo sabes al momento.
@@ -91,6 +92,8 @@ Qué protege Almena, qué no y cómo avisar de un problema en privado: [SECURITY
 - Sin cuenta y sin analíticas. Una vez al día pregunta a GitHub si hay una versión nueva; puedes desactivarlo.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
+- Lo que has revisado y lo que escribes sobre un cambio se quedan en tu Mac, en la carpeta de Almena. Ningún agente lo recibe. Se conservan al cerrar la sesión.
+- El recorrido es lo que comunica el agente. Un comando puede leer otros archivos sin decirlo, y lo que dijo es su explicación, no una prueba.
 - Las comprobaciones ejecutan los comandos que escribiste sobre el código del agente, con tus permisos, como si los teclearas tú. Puedes evitar que se ejecuten solas.
 - Para volver atrás, Almena guarda copias de los archivos que Git no ignora, en su propia carpeta de tu Mac. Se borran al cerrar la sesión. Tus commits y tu index no cambian nunca.
 - Que una comprobación pase solo significa eso. No dice que el código esté bien. Las alertas son reglas que leen el texto de tus archivos: enseñan qué ha cambiado, no por qué, y se les puede escapar algo.

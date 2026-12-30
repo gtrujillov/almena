@@ -9,12 +9,20 @@ struct ReviewPanel: View {
     @State private var issue: String?
     @State private var loading = true
     @State private var closed: Set<String> = []
+    /// What you knew the last time, so that a file folds or opens by itself only once.
+    @State private var folded: [String: Knowledge.State] = [:]
     @State private var target: Target?
     @State private var draft = ""
     @State private var criteria: [Criterion] = []
     @State private var scope = ReviewScope.start
     @State private var unfinished = ""
     @State private var writing = 0
+    /// What was on screen of each file, to know it again.
+    @State private var prints: [String: String] = [:]
+    @State private var route = Route([]) { _ in nil }
+    @State private var words = ""
+    /// The change that the words are about: the whole task, or one message.
+    @State private var subject: UUID?
 
     /// A line in its file. The list is one for all the files, so its identifier includes the path.
     struct Target: Equatable, Identifiable {
@@ -25,9 +33,14 @@ struct ReviewPanel: View {
     }
     private var palette: Palette { style.palette }
     private var moment: Moment? { scope.moment }
+    private var knowledge: Knowledge { work.knowledge(of: session) }
+    /// A file is reviewed when you have seen all that changed in it, so not in a part of the task.
+    private var reviewable: Bool { scope == .start }
+    private var reviewed: Int { changes.filter { knowledge.states[$0.path] == .reviewed }.count }
     private static let maxLines = 1500
 
     private func refresh() async {
+        let began = Date.now
         do {
             await session.examine()
             let next: [FileChange]
@@ -39,10 +52,57 @@ struct ReviewPanel: View {
                 next = session.examiner.changes
             }
             guard !Task.isCancelled else { return }
+            await knowledge.refresh()
+            let seen = await Knowledge.prints(next.map(\.path), in: knowledge.root, before: began)
+            guard !Task.isCancelled else { return }
             arrange(next)
+            prints = seen
+            // What you know stays folded. What is different from what you saw opens again.
+            for file in next where reviewable && knowledge.states[file.path] != folded[file.path] {
+                if knowledge.states[file.path] == .reviewed { closed.insert(file.id) } else { closed.remove(file.id) }
+            }
+            if reviewable { folded = knowledge.states }
+            follow()
             issue = nil
         } catch { issue = error.localizedDescription }
         loading = false
+    }
+
+    /// The way of this part of the task, and what you wrote about it.
+    private func follow() {
+        var visits = session.trail.visits
+        if let moment, let index = session.history.moments.firstIndex(of: moment) {
+            let end = index + 1 < session.history.moments.count ? session.history.moments[index + 1].date : .distantFuture
+            visits = visits.filter { $0.date >= moment.date && $0.date < end }
+        }
+        let next = Route(visits, changed: Set(changes.map(\.path)), place: knowledge.place)
+        if next != route { route = next }
+        let about = moment?.id ?? session.id
+        if subject != about {
+            subject = about
+            words = knowledge.explanation(about)?.text ?? ""
+        }
+        // The files that it explains can be more by now.
+        if !words.isEmpty { note(words) }
+    }
+
+    private func note(_ text: String) {
+        guard let subject, subject == moment?.id ?? session.id else { return }
+        let files = changes.map(\.path)
+        knowledge.explain(subject, text, files: files.isEmpty ? knowledge.explanation(subject)?.files ?? [] : files)
+    }
+
+    private func toggle(_ file: FileChange) {
+        if knowledge.states[file.path] == .reviewed { knowledge.mark(file.path, print: nil); closed.remove(file.id); return }
+        guard let print = prints[file.path] else {
+            // It was changing while it was read. It is read again before you say that you know it.
+            Task { await refresh() }
+            return
+        }
+        knowledge.mark(file.path, print: print)
+        closed.insert(file.id)
+        // The file could be different by now.
+        Task { await knowledge.refresh() }
     }
 
     /// First what deserves a look, and then the rest in its usual order.
@@ -82,7 +142,7 @@ struct ReviewPanel: View {
                 } else {
                     Button { work.remembering.toggle() } label: {
                         HStack(spacing: 5) {
-                            Text(scope.title).font(.headline)
+                            Text(scope.title).font(.headline).lineLimit(1)
                             Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                         }.contentShape(Rectangle())
                     }
@@ -94,6 +154,12 @@ struct ReviewPanel: View {
                 if !changes.isEmpty {
                     Text("+\(changes.map(\.added).reduce(0, +))").foregroundStyle(palette.added)
                     Text("−\(changes.map(\.removed).reduce(0, +))").foregroundStyle(palette.removed)
+                }
+                if reviewable, !changes.isEmpty, reviewed > 0 {
+                    let text = L("Reviewed: {0} of {1}", String(reviewed), String(changes.count))
+                    Label { Text(verbatim: "\(reviewed)/\(changes.count)") } icon: { Image(systemName: "checkmark") }
+                        .labelStyle(.titleAndIcon).font(.callout).foregroundStyle(.secondary).fixedSize().help(text)
+                        .accessibilityElement(children: .ignore).accessibilityLabel(text)
                 }
                 Spacer()
                 Button { work.agreeing = true } label: { Image(systemName: "checklist") }
@@ -139,13 +205,29 @@ struct ReviewPanel: View {
                                        description: Text(loading ? "" : L("What the agent edits will appear here.")))
                     .frame(maxHeight: .infinity)
             } else {
-                ScrollView {
+                ScrollViewReader { reader in ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                        if !route.stops.isEmpty {
+                            RouteSection(route: route, palette: palette) { stop in
+                                guard changes.contains(where: { $0.path == stop.name }) else { work.open(knowledge.url(stop.name)); return }
+                                closed.remove(stop.name)
+                                withAnimation { reader.scrollTo(stop.name, anchor: .top) }
+                            }
+                            Divider()
+                        }
+                        ExplanationSection(text: Binding(get: { words }, set: { words = $0; note($0) }), palette: palette)
+                        Divider()
                         ForEach(changes) { file in
-                            Section { if !closed.contains(file.id) { lines(file) } } header: { heading(file) }
+                            Section {
+                                if !closed.contains(file.id) {
+                                    let past = knowledge.explanations(of: file.path).filter { $0.id != subject }
+                                    if !past.isEmpty { PastExplanations(items: past); Divider() }
+                                    lines(file)
+                                }
+                            } header: { heading(file) }
                         }
                     }
-                }
+                } }
             }
             if !session.comments.isEmpty { pending }
         }
@@ -162,6 +244,23 @@ struct ReviewPanel: View {
     }
 
     private func heading(_ file: FileChange) -> some View {
+        let state = reviewable ? knowledge.states[file.path] : nil
+        return HStack(spacing: 0) {
+            name(file, state)
+            if reviewable {
+                Button { toggle(file) } label: {
+                    Image(systemName: state == .reviewed ? "checkmark.circle.fill" : "circle").font(.system(size: 14))
+                        .foregroundStyle(state == .reviewed ? AnyShapeStyle(palette.tint) : AnyShapeStyle(.secondary)).frame(width: 38, height: 34).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help(state == .reviewed ? L("Not reviewed yet") : L("I have reviewed it"))
+                .accessibilityLabel("\(L("I have reviewed it")): \(file.path)").accessibilityAddTraits(state == .reviewed ? .isSelected : [])
+            }
+        }
+        .background(palette.sidebar)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private func name(_ file: FileChange, _ state: Knowledge.State?) -> some View {
         Button { closed.formSymmetricDifference([file.id]) } label: {
             HStack(spacing: 8) {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
@@ -173,17 +272,17 @@ struct ReviewPanel: View {
                         let text = reasons.map(\.title).joined(separator: " · ")
                         Label(text, systemImage: "eye").font(.caption.weight(.medium)).foregroundStyle(palette.tint).lineLimit(1).help(text)
                     }
+                    if state == .different { Text(L("It is not as you reviewed it")).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer(minLength: 4)
                 if file.kind == .added { Text(L("New")).foregroundStyle(palette.added) }
                 Text("+\(file.added)").foregroundStyle(palette.added)
                 Text("−\(file.removed)").foregroundStyle(palette.removed)
             }
-            .font(.callout).monospacedDigit().padding(.horizontal, 14).frame(height: attention[file.path] == nil ? 34 : 46)
-            .background(palette.sidebar).contentShape(Rectangle())
+            .font(.callout).monospacedDigit().padding(.leading, 14).padding(.trailing, reviewable ? 4 : 14)
+            .frame(height: 34 + (attention[file.path] == nil ? 0 : 12) + (state == .different ? 13 : 0)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(file.path)
-        .overlay(alignment: .bottom) { Divider() }
     }
 
     @ViewBuilder private func lines(_ file: FileChange) -> some View {
