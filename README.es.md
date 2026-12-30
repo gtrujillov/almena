@@ -109,6 +109,10 @@ swift test
 
 Para añadir un idioma o ayudar de otra forma, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Licencia
+
+El código es público para que puedas leerlo, pero no es código abierto. Almena es gratis, también en el trabajo. No se puede vender ni distribuir, con cambios o sin ellos. Lee la [licencia](LICENSE), en inglés.
+
 ## Gracias
 
 La terminal funciona con [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md).

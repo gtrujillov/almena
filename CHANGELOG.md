@@ -13,6 +13,7 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 - **Start with an agent in one click.** A new terminal offers your agents until you write in it.
 
 ### Better
+- Almena has a [license](LICENSE): free to use, also at work.
 - The change between the Almena view and the terminal is a switch that you can see, with both names.
 - If you open Claude Code by hand in an ordinary terminal, Almena tells you and offers its readable view.
 - When you go to the terminal for one answer or a `/` command, the readable view comes back by itself.

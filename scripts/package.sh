@@ -28,7 +28,7 @@ lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Almena"
 chmod 755 "$app/Contents/MacOS/Almena"
 strip -x "$app/Contents/MacOS/Almena"
 install -m 644 Packaging/Info.plist "$app/Contents/Info.plist"
-install -m 644 Packaging/Almena.icns THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
+install -m 644 Packaging/Almena.icns LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 cp -R Sources/Almena/Resources/. "$app/Contents/Resources/"
 for language in Sources/Almena/Resources/Languages/*.json; do
     code="$(basename "$language" .json)"
@@ -61,6 +61,7 @@ if $release; then
     mkdir "$stage/dmg"
     cp -R "$app" "$stage/dmg/"
     ln -s /Applications "$stage/dmg/Applications"
+    cp LICENSE "$stage/dmg/License.txt"
     # Once it is notarized, macOS opens it without this.
     [[ -n "${NOTARY_PROFILE:-}" ]] || cp "Packaging/First time.txt" "$stage/dmg/"
     hdiutil create -quiet -ov -volname Almena -srcfolder "$stage/dmg" -format UDZO "$dmg"
