@@ -67,6 +67,18 @@ import Testing
     #expect(try await soon { field.string.isEmpty && shown() == line }, sizes())
 }
 
+/// With a mouse, macOS shows bars that take room. The text then needed one more line than it had been given.
+@MainActor @Test func theScrollBarNeverTakesRoomFromTheText() {
+    let scroll = WritingScroll()
+    scroll.frame = NSRect(x: 0, y: 0, width: 300, height: 40)
+    scroll.scrollerStyle = .legacy
+    scroll.writer.string = String(repeating: "line\n", count: 40)
+    scroll.writer.sizeToFit()
+    scroll.tile()
+    #expect(scroll.writer.frame.height > 300)
+    #expect(scroll.contentView.frame.width == 300)
+}
+
 @MainActor @Test func theFieldSendsOnlyWithReturn() throws {
     let scroll = WritingScroll()
     var sent = 0, keys = 0

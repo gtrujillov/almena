@@ -22,6 +22,7 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 - When you go to the terminal for one answer or a `/` command, the readable view comes back by itself.
 
 ### Fixed
+- With a mouse, the message field could hide the last line of what you wrote.
 - **A commit no longer hides what changed.** The review compares with the moment the task began, whether or not the agent commits. You can still see only what is not committed, or one message.
 - A file shows all the reasons to look at it, not only the first one. Lockfiles count too.
 - If something cannot be reviewed, or there was work without a commit before the task, Almena says so instead of showing nothing.
