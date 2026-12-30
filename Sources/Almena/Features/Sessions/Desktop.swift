@@ -12,8 +12,10 @@ struct Desktop: View {
     @AppStorage("metaKey") private var metaKey = false
     @AppStorage("compact") private var compact = false
     @AppStorage("welcomed") private var welcomed = false
-    @AppStorage("filesWidth") private var filesWidth = FilesDivider.usual
-    private static let terminal = 380.0
+    @AppStorage("filesWidth") private var filesWidth = Double(WorkspaceLayout.filesWidth)
+    @AppStorage("sidebarWidth") private var sidebarWidth = Double(WorkspaceLayout.sidebarWidth)
+    @AppStorage("reviewWidth") private var reviewWidth = Double(WorkspaceLayout.reviewWidth)
+    private static let terminal = 380.0, sidebarLimits = 180.0...420.0, filesLimits = 180.0...600.0
 
     private var palette: Palette { theme.palette(scheme) }
     private var style: TerminalStyle {
@@ -21,7 +23,8 @@ struct Desktop: View {
     }
 
     /// What is left without the review and the files themselves.
-    private func room(in width: CGFloat) -> Double { width - (work.reviewing ? min(WorkspaceLayout.reviewWidth, width * 0.5) : 0) }
+    private func room(in width: CGFloat) -> Double { width - (work.reviewing ? PanelDivider.fit(reviewWidth, reviewLimits(in: width)) : 0) }
+    private func reviewLimits(in width: CGFloat) -> ClosedRange<Double> { PanelDivider.limits(min(320, width * 0.5), width * 0.7) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -29,17 +32,17 @@ struct Desktop: View {
             HStack(spacing: 0) {
                 if work.showsSidebar(sidebar) {
                     SessionList(work: work, palette: palette)
-                        .frame(width: WorkspaceLayout.sidebarWidth)
+                        .frame(width: PanelDivider.fit(sidebarWidth, Self.sidebarLimits))
                         .background(palette.sidebar)
                         .transition(.move(edge: .leading).combined(with: .opacity))
-                    Divider()
+                    PanelDivider(size: $sidebarWidth, usual: WorkspaceLayout.sidebarWidth, limits: Self.sidebarLimits)
                 }
                 if work.showsFiles, let session = work.current {
                     FilesPanel(files: work.files(of: session), session: session, work: work, palette: palette, knowledge: work.knowledge(of: session))
                         .id(session.id)
                         .frame(width: filesWidth).background(palette.sidebar)
                         .transition(.move(edge: .leading).combined(with: .opacity))
-                    FilesDivider(width: $filesWidth).zIndex(1)
+                    PanelDivider(size: $filesWidth, usual: WorkspaceLayout.filesWidth, limits: Self.filesLimits)
                 }
                 ZStack {
                     if work.sessions.isEmpty { EmptyDesk(work: work, palette: palette) }
@@ -48,10 +51,10 @@ struct Desktop: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(palette.canvas)
                 if work.reviewing, let session = work.current {
-                    Divider()
+                    PanelDivider(size: $reviewWidth, usual: WorkspaceLayout.reviewWidth, limits: reviewLimits(in: proxy.size.width), side: .right)
                     ReviewPanel(session: session, work: work, style: style)
                         .id(session.id)
-                        .frame(width: min(WorkspaceLayout.reviewWidth, proxy.size.width * 0.5))
+                        .frame(width: PanelDivider.fit(reviewWidth, reviewLimits(in: proxy.size.width)))
                         .background(palette.sidebar)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
@@ -59,17 +62,17 @@ struct Desktop: View {
             .animation(still ? nil : .snappy(duration: 0.2), value: work.showsSidebar(sidebar))
             .animation(still ? nil : .snappy(duration: 0.2), value: work.reviewing)
             .animation(still ? nil : .snappy(duration: 0.2), value: work.showsFiles)
-            .onChange(of: room(in: proxy.size.width), initial: true) { _, room in
+            // Dragging a line must not make another panel disappear under the pointer, so only the window decides.
+            .onChange(of: "\(proxy.size.width) \(work.reviewing) \(size) \(compact)", initial: true) {
+                let room = room(in: proxy.size.width)
                 work.filesFit = room >= filesWidth + Self.terminal
-                work.filesLeaveRoom = room >= filesWidth + Self.terminal + WorkspaceLayout.sidebarWidth
-            }
-            .onChange(of: style.fitsSidebar(in: proxy.size.width, compact: compact), initial: true) {
-                work.sidebarFits = style.fitsSidebar(in: proxy.size.width, compact: compact)
+                work.filesLeaveRoom = room >= filesWidth + Self.terminal + sidebarWidth
+                work.sidebarFits = style.fitsSidebar(in: proxy.size.width, compact: compact, sidebar: sidebarWidth)
             }
             .toolbar { WorkspaceToolbar(work: work, palette: palette, narrow: proxy.size.width < 900) }
             .toolbarBackground(palette.canvas, for: .windowToolbar)
             .sheet(item: $work.sheet, onDismiss: work.finishSheet) { item in
-                content(item, size: sheet)
+                content(item, size: sheet, editor: WorkspaceLayout.editorSize(in: proxy.size))
                     .background(palette.canvas).tint(palette.tint)
                     .environment(\.locale, Localizer.shared.locale)
             }
@@ -98,7 +101,7 @@ struct Desktop: View {
         } message: { Text(work.error ?? "") }
     }
 
-    @ViewBuilder private func content(_ item: Workspace.Sheet, size: CGSize) -> some View {
+    @ViewBuilder private func content(_ item: Workspace.Sheet, size: CGSize, editor: CGSize) -> some View {
         switch item {
         case .palette:
             CommandPalette(work: work, palette: palette).frame(width: min(600, size.width), height: min(460, size.height))
@@ -115,7 +118,7 @@ struct Desktop: View {
         case .report(let session):
             ReportView(session: session, work: work, style: style).frame(width: min(640, size.width), height: min(460, size.height))
         case .editor(let document):
-            Editor(document: document, style: style, past: work.explanations(of: document.url)).frame(width: size.width, height: size.height)
+            Editor(document: document, style: style, past: work.explanations(of: document.url)).frame(width: editor.width, height: editor.height)
         }
     }
 }

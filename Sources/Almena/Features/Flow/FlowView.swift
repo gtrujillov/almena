@@ -10,6 +10,9 @@ struct FlowView: View {
     @State private var stage = Flow.Stage.understand
     @State private var past = false
     @State private var chosen: String?
+    @State private var code: [CodeRow] = []
+    @AppStorage("flowDetailWidth") private var detailWidth = 420.0
+    @AppStorage("flowDetailHeight") private var detailHeight = 280.0
     @Environment(\.accessibilityReduceMotion) private var still
     @FocusState private var focused: Bool
 
@@ -48,12 +51,19 @@ struct FlowView: View {
                 GeometryReader { proxy in
                     let wide = proxy.size.width > 860
                     HStack(spacing: 0) {
+                        let sides = PanelDivider.limits(260, proxy.size.width * 0.7), heights = PanelDivider.limits(120, proxy.size.height * 0.7)
                         VStack(spacing: 0) {
                             heading(flow)
-                            FlowCanvas(flow: flow, lit: flow.lit(stage, about: chosen), stage: stage, past: past, chosen: $chosen, palette: palette)
-                            if !wide, let chosen, let node = flow.node(chosen) { Divider(); detail(flow, node).frame(height: min(230, proxy.size.height * 0.38)) }
+                            FlowCanvas(flow: flow, lit: flow.lit(stage, about: chosen), stage: stage, past: past, chosen: $chosen, palette: palette, reader: reader)
+                            if !wide, let node = flow.node(chosen ?? flow.focus) {
+                                PanelDivider(size: $detailHeight, usual: 280, limits: heights, side: .below)
+                                detail(flow, node).frame(height: PanelDivider.fit(detailHeight, heights))
+                            }
                         }
-                        if wide, let node = flow.node(chosen ?? flow.focus) { Divider(); detail(flow, node).frame(width: 330) }
+                        if wide, let node = flow.node(chosen ?? flow.focus) {
+                            PanelDivider(size: $detailWidth, usual: 420, limits: sides, side: .right)
+                            detail(flow, node).frame(width: PanelDivider.fit(detailWidth, sides))
+                        }
                     }
                 }
                 Divider()
@@ -64,7 +74,16 @@ struct FlowView: View {
         .focusable().focusEffectDisabled().focused($focused)
         .onKeyPress(.rightArrow) { step(1); return .handled }
         .onKeyPress(.leftArrow) { step(-1); return .handled }
+        .onKeyPress(characters: CharacterSet(charactersIn: "+-=0")) { press in
+            if press.characters == "0" { reader.zoomToFit() } else { reader.zoom(by: press.characters == "-" ? 1 / 1.2 : 1.2) }
+            return .handled
+        }
         .onAppear { focused = true }
+        .task(id: "\(flow?.node(chosen ?? flow?.focus ?? "").map { "\($0)" } ?? "") \(session.examiner.version ?? "")") {
+            guard let flow, let node = flow.node(chosen ?? flow.focus) else { code = []; return }
+            let next = await reader.code(of: node, session.examiner, session.history.snapshots)
+            if !Task.isCancelled { code = next }
+        }
         .task(id: work.pulse + work.disk) {
             // An agent changes many files in a row.
             if reader.state != .pending { try? await Task.sleep(for: .milliseconds(700)) }
@@ -207,8 +226,11 @@ struct FlowView: View {
                     Button { work.open(knowledge.url(node.path)) } label: { Text(verbatim: "\(node.path):\(node.line)").truncationMode(.head).lineLimit(1) }
                         .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary).disabled(node.role == .removed).help(node.path)
                 }
-                let lines = code(node)
-                if !lines.isEmpty { block(L("What changed")) { FlowCode(lines: lines, palette: palette) } }
+                if !code.isEmpty {
+                    CodeRows(rows: Array(code.prefix(400)), path: node.path, style: style).equatable()
+                        .padding(.vertical, 8).background(palette.canvas, in: RoundedRectangle(cornerRadius: 8))
+                    if code.count > 400 { Text(L("{0} more lines", String(code.count - 400))).foregroundStyle(.secondary) }
+                }
                 if node.different, let said = said(node.path, knowledge) { block(L("Before changing this file, the agent said")) { Text(L("“{0}”", said)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled) } }
                 let words = knowledge.explanations(of: node.path).filter { $0.id != session.id }
                 if !words.isEmpty { block(L("You wrote another time")) { ForEach(words.prefix(2)) { Text(verbatim: $0.text).fixedSize(horizontal: false, vertical: true) } } }
@@ -248,37 +270,8 @@ struct FlowView: View {
         }
     }
 
-    /// The lines of the review that are inside this function.
-    private func code(_ node: Flow.Node) -> [FileChange.Line] {
-        guard node.different, let change = session.examiner.changes.first(where: { $0.path == node.path || $0.previous == node.path }) else { return [] }
-        var inside = false
-        return Array(change.lines.filter { line in
-            if node.role == .removed { return line.kind == .removed && (node.line...node.end).contains(line.old ?? 0) }
-            // A removed line goes with the ones around it.
-            if let new = line.new { inside = (node.line...node.end).contains(new) }
-            return inside && (line.kind == .added || line.kind == .removed)
-        }.prefix(60))
-    }
-
     private func said(_ path: String, _ knowledge: Knowledge) -> String? {
         session.trail.visits.last { $0.kind == .change && $0.said != nil && knowledge.place($0.place) == path }?.said
-    }
-}
-
-private struct FlowCode: View {
-    let lines: [FileChange.Line]
-    let palette: Palette
-
-    var body: some View {
-        // The space that they all have in front says nothing here.
-        let margin = lines.filter { !$0.text.allSatisfy(\.isWhitespace) }.map { $0.text.prefix(while: \.isWhitespace).count }.min() ?? 0
-        ScrollView(.horizontal, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(lines) { line in
-                    Text(verbatim: (line.kind == .added ? "+ " : "− ") + line.text.dropFirst(margin)).foregroundStyle(line.kind == .added ? palette.added : palette.removed).padding(.vertical, 1.5)
-                }
-            }.font(.system(size: 12, design: .monospaced)).padding(10).textSelection(.enabled)
-        }.background(palette.canvas, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 
@@ -290,6 +283,10 @@ private struct FlowCanvas: View {
     let past: Bool
     @Binding var chosen: String?
     let palette: Palette
+    let reader: FlowReader
+    @State private var handle = ScrollHandle()
+    /// The zoom when two fingers touch.
+    @State private var pinched: Double?
     /// Something goes through the flow once, as a call would.
     @State private var progress = 0.0
     @Environment(\.accessibilityReduceMotion) private var still
@@ -304,9 +301,9 @@ private struct FlowCanvas: View {
     }
 
     /// What must be on the screen in each moment.
-    private var target: Int {
-        let first = flow.nodes.filter { lit.contains($0.id) }.map(\.column).min(), focus = flow.node(chosen ?? flow.focus)?.column
-        return (stage == .understand ? focus : first) ?? 0
+    private var target: String {
+        let first = flow.nodes.filter { lit.contains($0.id) }.min { ($0.column, $0.row) < ($1.column, $1.row) }?.id
+        return (stage == .understand ? chosen : first) ?? flow.focus
     }
 
     var body: some View {
@@ -314,30 +311,66 @@ private struct FlowCanvas: View {
         let size = CGSize(width: columns * (Self.box.width + Self.gap.width) - Self.gap.width + Self.margin * 2,
                           height: rows * (Self.box.height + Self.gap.height) - Self.gap.height + Self.margin * 2 + 20)
         GeometryReader { proxy in
-            let scale = min(1.15, max(0.7, min(proxy.size.width / size.width, proxy.size.height / size.height)))
-            let last = Double(max(1, columns - 1))
-            ScrollViewReader { reader in
-                ScrollView([.horizontal, .vertical]) {
-                    ZStack(alignment: .topLeading) {
-                        // The boxes are placed by hand, so the scroll needs something that really is in each column.
-                        HStack(spacing: 0) { ForEach(0..<Int(columns), id: \.self) { column in Color.clear.id(column) } }.accessibilityHidden(true)
-                        ForEach(flow.edges) { edge in arrow(edge, points(edge, seats, size), last) }
-                        ForEach(flow.nodes) { node in box(node, scale).position(scaled(center(node.column, node.row, seats, size), scale)) }
-                    }
-                    .frame(width: size.width * scale, height: size.height * scale)
-                    .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
-                }
-                .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
-                .environment(\.flowScale, scale)
-                .onAppear { reader.scrollTo(target, anchor: .center); run() }
-                .onChange(of: flow.id) { reader.scrollTo(target, anchor: .center) }
-                .onChange(of: stage) {
-                    withAnimation(still ? nil : .easeInOut(duration: 0.35)) { reader.scrollTo(target, anchor: .center) }
-                    run()
-                }
-                .onChange(of: past) { run() }
+            let whole = min(proxy.size.width / size.width, proxy.size.height / size.height)
+            let scale = reader.zoom.map { CGFloat($0) } ?? min(1.15, max(0.7, whole)), last = Double(max(1, columns - 1))
+            let show = { (id: String, moving: Bool) in
+                guard let node = flow.node(id) else { return }
+                handle.show(center(node.column, node.row, seats, size), of: size, at: scale, moving: moving && !still)
             }
+            ScrollView([.horizontal, .vertical]) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(flow.edges) { edge in arrow(edge, points(edge, seats, size), last) }
+                    ForEach(flow.nodes) { node in box(node, scale).position(scaled(center(node.column, node.row, seats, size), scale)) }
+                }
+                .frame(width: size.width * scale, height: size.height * scale)
+                .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
+                .background(ScrollProbe(handle: handle))
+                .contentShape(Rectangle())
+                // With a mouse, the paper is what you take to move it.
+                .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .global).onChanged { handle.drag($0.translation) }.onEnded { _ in handle.drop() })
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
+            .environment(\.flowScale, scale)
+            .simultaneousGesture(MagnifyGesture().onChanged { value in
+                let from = pinched ?? Double(scale)
+                pinched = from
+                reader.zoom = min(FlowReader.zooms.upperBound, max(min(FlowReader.zooms.lowerBound, whole), from * value.magnification))
+            }.onEnded { _ in pinched = nil })
+            .onAppear { reader.shown = scale; reader.whole = whole; show(target, false); run() }
+            .onChange(of: whole) { reader.whole = whole }
+            .onChange(of: scale) { old, new in
+                reader.shown = new
+                guard reader.zoom != nil else { return }
+                // Two fingers keep what is under them. The buttons go to the function that you are looking at.
+                if pinched != nil { handle.keep(size, from: old, to: new) } else { show(chosen ?? flow.focus, false) }
+            }
+            .onChange(of: flow.id) { show(target, false) }
+            .onChange(of: proxy.size) { show(target, false) }
+            .onChange(of: stage) {
+                show(target, true)
+                run()
+            }
+            .onChange(of: past) { run() }
+            .overlay(alignment: .bottomTrailing) { tools(scale) }
         }
+    }
+
+    private func tools(_ scale: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            tool("minus", L("Zoom out"), "⌘−") { reader.zoom(by: 1 / 1.2) }
+            Button { reader.zoom = nil } label: { Text((Double(scale)).formatted(.percent.precision(.fractionLength(0)))).monospacedDigit().frame(width: 50, height: 28).contentShape(Rectangle()) }
+                .help(L("Size that reads well"))
+            tool("plus", L("Zoom in"), "⌘+") { reader.zoom(by: 1.2) }
+            Divider().frame(height: 16)
+            tool("arrow.up.left.and.down.right.and.arrow.up.right.and.down.left", L("See all of it"), "⌘0") { reader.zoomToFit() }
+        }
+        .buttonStyle(.plain).font(.callout).background(palette.sidebar, in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.separator)).padding(14)
+    }
+
+    private func tool(_ symbol: String, _ title: String, _ keys: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 32, height: 28).contentShape(Rectangle()) }
+            .accessibilityLabel(title).help("\(title)  \(keys)")
     }
 
     private func scaled(_ point: CGPoint, _ scale: CGFloat) -> CGPoint { CGPoint(x: point.x * scale, y: point.y * scale) }
@@ -378,12 +411,14 @@ private struct FlowCanvas: View {
     }
 
     private func box(_ node: Flow.Node, _ scale: CGFloat) -> some View {
+        // Below what reads well, the letters get smaller with their box.
+        let small = min(1, scale / 0.7), big = max(1, scale)
         let on = lit.contains(node.id), absent = past ? node.role == .added : node.role == .removed && stage != .understand
         let label = label(node), color = node.different ? label?.color ?? palette.tint : on ? palette.tint : Color.secondary.opacity(0.5)
         return Button { chosen = node.id } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: node.label.name).font(.system(size: max(11, 13 * scale), weight: .semibold, design: .monospaced)).strikethrough(node.role == .removed).truncationMode(.middle)
-                Text(verbatim: node.label.owner).font(.system(size: max(10, 11 * scale))).foregroundStyle(.secondary)
+                Text(verbatim: node.label.name).font(.system(size: max(11, 13 * scale) * small, weight: .semibold, design: .monospaced)).strikethrough(node.role == .removed).truncationMode(.middle)
+                Text(verbatim: node.label.owner).font(.system(size: max(10, 11 * scale) * small)).foregroundStyle(.secondary)
             }
             .lineLimit(1).padding(.horizontal, 13 * scale).frame(width: Self.box.width * scale, height: Self.box.height * scale, alignment: .leading)
             .background(node.id == chosen ? palette.tint.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 11))
@@ -393,7 +428,7 @@ private struct FlowCanvas: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topLeading) {
-            if let label { Text(label.text).font(.system(size: 11, weight: .semibold)).foregroundStyle(label.color).fixedSize().offset(x: 3, y: -17) }
+            if let label { Text(label.text).font(.system(size: 11 * small * big, weight: .semibold)).foregroundStyle(label.color).fixedSize().offset(x: 3, y: -17 * small * big) }
         }
         .opacity(absent ? 0.08 : on ? 1 : 0.4)
         .help("\(node.title)\n\(node.path):\(node.line)")
@@ -469,4 +504,69 @@ private struct Dot: Shape {
         guard end > start, progress > start, progress < end, let point = arrow.path(in: rect).trimmedPath(from: 0, to: (progress - start) / (end - start)).currentPoint else { return Path() }
         return Path(ellipseIn: CGRect(x: point.x - 4.5, y: point.y - 4.5, width: 9, height: 9))
     }
+}
+
+/// The scroll of the drawing, to move it by hand and to keep in the middle what you were looking at.
+@MainActor private final class ScrollHandle {
+    weak var view: NSView?
+    private var start: CGPoint?
+    private var scroll: NSScrollView? { view?.enclosingScrollView }
+
+    private func go(_ point: CGPoint, moving: Bool = false) {
+        guard let scroll, let document = scroll.documentView else { return }
+        let seen = scroll.contentView.bounds.size
+        let next = CGPoint(x: min(max(0, point.x), max(0, document.frame.width - seen.width)), y: min(max(0, point.y), max(0, document.frame.height - seen.height)))
+        guard !moving else {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.35
+                context.allowsImplicitAnimation = true
+                scroll.contentView.animator().setBoundsOrigin(next)
+            }
+            scroll.reflectScrolledClipView(scroll.contentView)
+            return
+        }
+        scroll.contentView.scroll(to: next)
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
+    func drag(_ move: CGSize) {
+        guard let scroll else { return }
+        let from = start ?? scroll.contentView.bounds.origin
+        start = from
+        go(CGPoint(x: from.x - move.width, y: from.y - move.height))
+    }
+
+    func drop() { start = nil }
+
+    /// Puts a point of the drawing in the middle.
+    func show(_ point: CGPoint, of size: CGSize, at scale: CGFloat, moving: Bool) {
+        // The drawing has its new size after this turn.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let scroll else { return }
+            scroll.layoutSubtreeIfNeeded()
+            let seen = scroll.contentView.bounds.size
+            // What fits is in the middle, with an empty margin around it.
+            let side: CGFloat = max(0, seen.width - size.width * scale) / 2, top: CGFloat = max(0, seen.height - size.height * scale) / 2
+            let x: CGFloat = point.x * scale + side - seen.width / 2, y: CGFloat = point.y * scale + top - seen.height / 2
+            go(CGPoint(x: x, y: y), moving: moving)
+        }
+    }
+
+    func keep(_ size: CGSize, from old: CGFloat, to new: CGFloat) {
+        guard let scroll, old > 0 else { return }
+        let seen = scroll.contentView.bounds
+        func place(_ origin: CGFloat, _ length: CGFloat, _ whole: CGFloat) -> CGFloat {
+            let before: CGFloat = max(0, length - whole * old) / 2, after: CGFloat = max(0, length - whole * new) / 2
+            let middle: CGFloat = (origin + length / 2 - before) / old
+            return middle * new + after - length / 2
+        }
+        let next = CGPoint(x: place(seen.minX, seen.width, size.width), y: place(seen.minY, seen.height, size.height))
+        DispatchQueue.main.async { [weak self] in self?.scroll?.layoutSubtreeIfNeeded(); self?.go(next) }
+    }
+}
+
+private struct ScrollProbe: NSViewRepresentable {
+    let handle: ScrollHandle
+    func makeNSView(context: Context) -> NSView { let view = NSView(); handle.view = view; return view }
+    func updateNSView(_ view: NSView, context: Context) { handle.view = view }
 }

@@ -481,7 +481,6 @@
   "Narrow down": "絞り込む",
   "Understand": "理解する",
   "Reach": "影響範囲",
-  "What changed": "変更点",
   "Before changing this file, the agent said": "このファイルを変更する前のエージェントの発言",
   "“{0}”": "「{0}」",
   "You wrote another time": "以前のあなたのメモ",
@@ -491,5 +490,11 @@
   "Part of the code could not be read, so something can be missing.": "コードの一部を読めなかったため、抜けがあるかもしれません。",
   "Possible": "可能性あり",
   "Gone": "削除",
-  "Beginning": "起点"
+  "Beginning": "起点",
+  "Size of the panel": "パネルのサイズ",
+  "Drag to change the size. Double click for the usual one.": "ドラッグでサイズを変更。ダブルクリックで元に戻ります。",
+  "Zoom in": "拡大",
+  "Zoom out": "縮小",
+  "See all of it": "全体を表示",
+  "Size that reads well": "読みやすいサイズ"
 }

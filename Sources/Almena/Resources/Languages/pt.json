@@ -481,7 +481,6 @@
   "Narrow down": "Delimitar",
   "Understand": "Entender",
   "Reach": "Alcance",
-  "What changed": "O que mudou",
   "Before changing this file, the agent said": "Antes de alterar este ficheiro, o agente disse",
   "“{0}”": "«{0}»",
   "You wrote another time": "Escreveste noutra altura",
@@ -491,5 +490,11 @@
   "Part of the code could not be read, so something can be missing.": "Parte do código não pôde ser lida, por isso pode faltar algo.",
   "Possible": "Possível",
   "Gone": "Removida",
-  "Beginning": "Início"
+  "Beginning": "Início",
+  "Size of the panel": "Tamanho do painel",
+  "Drag to change the size. Double click for the usual one.": "Arrasta para mudar o tamanho. Duplo clique para voltar ao normal.",
+  "Zoom in": "Aproximar",
+  "Zoom out": "Afastar",
+  "See all of it": "Ver tudo",
+  "Size that reads well": "Tamanho que se lê bem"
 }

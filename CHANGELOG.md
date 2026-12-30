@@ -6,6 +6,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ### New
 - **The flow of the change, drawn.** Next to **Almena** and **Terminal** there is now **Flow** (`⇧⌘E`), with any agent. It draws who calls what changed, from the view where it begins, and compares before and after: which call is gone and which one is new. Go through it as you would think it: locate, trace, narrow down, understand and reach. For now it reads Swift. It is made on your Mac from the code: it does not ask a model and does not use tokens.
+- **Code with colors, as in your editor.** Keywords, types, calls, texts and comments have their own color in the flow, the review, the Almena view and the file editor, in light and dark. It knows Swift and the most common languages. The editor now has line numbers, and a long line keeps its indentation where the code is only for reading.
+- **Panels of the size you want.** Drag the edge of the sessions, the files, the review, the inbox or the code of the flow. Almena remembers it, and a double click brings back the usual size.
+- **Zoom in the flow.** Pinch, press `⌘+` and `⌘−`, or use the buttons, and drag to move around. `⌘0` shows it all.
 - **The way to the solution.** With Claude Code, the review shows where the agent began, what it searched and read, what it changed and what it said before each change. It includes its helpers. Choose a file to see its changes or open it.
 - **In your words.** Write what was happening and why this is the solution. When you or an agent change those files again, your words come back. They stay on your Mac and no agent receives them.
 - **What you already know.** Mark each file when you have reviewed it. The review and the files of the project tell you which ones are no longer as you saw them.

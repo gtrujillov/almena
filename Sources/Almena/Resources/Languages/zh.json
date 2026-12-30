@@ -481,7 +481,6 @@
   "Narrow down": "缩小范围",
   "Understand": "理解",
   "Reach": "影响范围",
-  "What changed": "更改内容",
   "Before changing this file, the agent said": "更改此文件前，代理说",
   "“{0}”": "“{0}”",
   "You wrote another time": "你以前写过",
@@ -491,5 +490,11 @@
   "Part of the code could not be read, so something can be missing.": "部分代码无法读取，因此可能有遗漏。",
   "Possible": "可能",
   "Gone": "已移除",
-  "Beginning": "起点"
+  "Beginning": "起点",
+  "Size of the panel": "面板大小",
+  "Drag to change the size. Double click for the usual one.": "拖动可更改大小。双击恢复默认大小。",
+  "Zoom in": "放大",
+  "Zoom out": "缩小",
+  "See all of it": "查看全部",
+  "Size that reads well": "适合阅读的大小"
 }

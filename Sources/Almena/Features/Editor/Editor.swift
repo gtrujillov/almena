@@ -6,7 +6,6 @@ struct Editor: View {
     /// What you wrote about this file another time.
     var past: [Explanation] = []
     @Environment(\.dismiss) private var dismiss
-    @FocusState private var writing: Bool
     @State private var discard = false
     @State private var issue: String?
     @State private var saved = false
@@ -28,14 +27,9 @@ struct Editor: View {
             }.padding(.horizontal, 18).padding(.vertical, 14)
             Divider()
             if !past.isEmpty { PastExplanations(items: past).padding(.horizontal, 4); Divider() }
-            TextEditor(text: $document.text)
-                .font(Font(style.typeface.font(style.size)))
-                .foregroundStyle(style.palette.text)
-                .scrollContentBackground(.hidden).padding(14).background(style.palette.canvas)
-                .focused($writing).disableAutocorrection(true)
-                .accessibilityLabel(L("Contents of {0}", document.url.lastPathComponent))
+            CodeEditor(text: $document.text, path: document.url.path, label: L("Contents of {0}", document.url.lastPathComponent), style: style)
+                .background(style.palette.canvas)
         }
-        .onAppear { writing = true }
         .interactiveDismissDisabled(document.dirty)
         .alert(L("Discard changes?"), isPresented: $discard) {
             Button(L("Keep editing"), role: .cancel) {}

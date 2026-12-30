@@ -62,7 +62,7 @@ Each release includes a SHA-256 file to check the download. The welcome also ver
 | Codex | Yes | Permissions, questions and end of turn | Choose from its list |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code and any other program | Insert the prompt with one click | When it sends a notification or rings the bell | — |
 
-**See the flow, not a list of files.** Choose **Flow** or press `⇧⌘E`: Almena draws who calls what changed, from the view where it begins, and what is different between before and after. A dotted arrow is only possible, not certain. For now it reads Swift. It is made on your Mac from the code, so it does not use tokens.
+**See the flow, not a list of files.** Choose **Flow** or press `⇧⌘E`: Almena draws who calls what changed, from the view where it begins, and what is different between before and after. A dotted arrow is only possible, not certain. For now it reads Swift. Pinch or press `⌘+` and `⌘−` to zoom, and choose a function to read its code with its changes. It is made on your Mac from the code, so it does not use tokens.
 
 **The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: use the **Almena / Terminal** switch or `⌘E` to change, or make it the default in Settings. You can also choose who keeps you company while it works, from discreet dots to a kickflip. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
 
@@ -81,6 +81,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Go back in time | `⌘Y` |
 | Change the terminal view | `⌘E` |
 | Flow of the change | `⇧⌘E` |
+| Zoom in / out / see all of the flow | `⌘+ / ⌘− / ⌘0` |
 | Find in the conversation | `⌘F` |
 | Search or run anything | `⌘K` |
 | New terminal | `⌘T` |

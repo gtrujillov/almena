@@ -59,7 +59,7 @@ Cada versión incluye un archivo SHA-256 para comprobar la descarga. La bienveni
 | Codex | Sí | Permisos, preguntas y fin de turno | Eliges en su lista |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code y cualquier otro programa | Insertas el prompt con un clic | Cuando envía una notificación o toca la campana | — |
 
-**Mira el flujo, no una lista de archivos.** Elige **Flujo** o pulsa `⇧⌘E`: Almena dibuja quién llama a lo que ha cambiado, desde la vista donde empieza, y qué es distinto entre antes y después. Una flecha de puntos es solo posible, no segura. De momento lee Swift. Se hace en tu Mac a partir del código, así que no gasta tokens.
+**Mira el flujo, no una lista de archivos.** Elige **Flujo** o pulsa `⇧⌘E`: Almena dibuja quién llama a lo que ha cambiado, desde la vista donde empieza, y qué es distinto entre antes y después. Una flecha de puntos es solo posible, no segura. De momento lee Swift. Pellizca o pulsa `⌘+` y `⌘−` para acercarlo o alejarlo, y elige una función para leer su código con los cambios. Se hace en tu Mac a partir del código, así que no gasta tokens.
 
 **La terminal, más fácil de leer.** Almena muestra Claude Code como un registro claro con la tipografía de tu terminal: tus órdenes, lo que ejecuta y cada cambio como un diff. Pulsa `y` o `n` para los permisos, `↑` para tus órdenes anteriores y `⌃C` para parar. Debajo sigue la vista original: cambia con el selector **Almena / Terminal** o con `⌘E`, o déjala por defecto en Ajustes. También puedes elegir quién te acompaña mientras trabaja, desde unos puntos discretos hasta un kickflip. Almena la dibuja con lo que el agente ya comunica, así que no gasta tokens extra. Los demás agentes usan la vista original.
 
@@ -78,6 +78,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Volver atrás en el tiempo | `⌘Y` |
 | Cambiar la vista de la terminal | `⌘E` |
 | Flujo del cambio | `⇧⌘E` |
+| Acercar / alejar / ver entero el flujo | `⌘+ / ⌘− / ⌘0` |
 | Buscar en la conversación | `⌘F` |
 | Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |

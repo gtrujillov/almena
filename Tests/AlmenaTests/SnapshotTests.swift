@@ -169,6 +169,15 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         work.reviewing = false
         try await Task.sleep(for: .milliseconds(900))
         try save(window, to: folder.appendingPathComponent("files-\(suffix).png"))
+        work.sessions[0].flowing = true
+        try await Task.sleep(for: .milliseconds(2_000))
+        try save(window, to: folder.appendingPathComponent("flowing-\(suffix).png"))
+        work.sessions[0].flowing = false
+        work.sheet = .editor(try Document(url: file))
+        try await Task.sleep(for: .milliseconds(900))
+        if let sheet = window.attachedSheet { try save(sheet, to: folder.appendingPathComponent("editor-\(suffix).png")) }
+        work.sheet = nil
+        try await Task.sleep(for: .milliseconds(600))
         work.reviewing = true
         let asked = spanish ? ["Añade un descuento al carrito", "Evita los totales negativos", "Escribe las pruebas"]
             : ["Add a discount to the cart", "Prevent negative totals", "Write the tests"]

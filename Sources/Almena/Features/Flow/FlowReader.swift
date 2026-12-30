@@ -29,6 +29,43 @@ final class FlowReader {
         await next.value
     }
 
+    /// How much bigger or smaller the drawing is. Without a value it takes what can be read well.
+    var zoom: Double?
+    /// What is on the screen now, and what would show all of it.
+    @ObservationIgnored var shown = 1.0
+    @ObservationIgnored var whole = 1.0
+    static let zooms = 0.25...3.0
+
+    func zoom(by factor: Double) { zoom = min(Self.zooms.upperBound, max(min(Self.zooms.lowerBound, whole), (zoom ?? shown) * factor)) }
+    func zoomToFit() { zoom = min(1.5, whole) }
+
+    /// The code of a function, with what has changed in its place.
+    func code(of node: Flow.Node, _ examiner: Examiner, _ snapshots: Snapshots) async -> [CodeRow] {
+        guard let origin = examiner.origin, let version = examiner.version, let root = await snapshots.git.root(of: folder),
+              let extra = try? await snapshots.environment(for: root),
+              let text = try? await snapshots.text(node.path, at: node.role == .removed ? origin : version, in: root, extra: extra) else { return [] }
+        return Self.rows(text, node, examiner.changes.first { $0.path == node.path || $0.previous == node.path })
+    }
+
+    nonisolated static func rows(_ text: String, _ node: Flow.Node, _ change: FileChange?) -> [CodeRow] {
+        let lines = text.components(separatedBy: "\n")
+        guard node.line >= 1, node.line <= lines.count, node.end >= node.line else { return [] }
+        let numbers = node.line...min(node.end, lines.count)
+        if node.role == .removed { return numbers.map { CodeRow(number: $0, kind: .removed, text: lines[$0 - 1]) } }
+        var gone: [Int: [CodeRow]] = [:], new: Set<Int> = [], waiting: [CodeRow] = [], last = 0
+        for line in change?.lines ?? [] {
+            if line.kind == .removed { waiting.append(CodeRow(line)); continue }
+            // What was removed goes before the line that follows it.
+            if !waiting.isEmpty { gone[line.new ?? last + 1, default: []] += waiting; waiting = [] }
+            if let number = line.new { last = number; if line.kind == .added { new.insert(number) } }
+        }
+        if !waiting.isEmpty { gone[last + 1, default: []] += waiting }
+        return numbers.flatMap { number in
+            // Before the first line there is another function.
+            (number == numbers.lowerBound && !new.contains(number) ? [] : gone[number] ?? []) + [CodeRow(number: number, kind: new.contains(number) ? .added : .same, text: lines[number - 1])]
+        }
+    }
+
     private func read(_ examiner: Examiner, _ snapshots: Snapshots) async {
         guard let origin = examiner.origin, let version = examiner.version else {
             if case .failed(let reason) = examiner.state { state = .failed(reason) } else { state = .pending }

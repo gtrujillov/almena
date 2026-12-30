@@ -185,22 +185,3 @@ private struct FileRow<Content: View>: View {
         }.buttonStyle(.plain).onHover { hovered = $0 }
     }
 }
-
-/// Changes the width of the panel. A double click brings back the usual one.
-struct FilesDivider: View {
-    @Binding var width: Double
-    @State private var start: Double?
-    static let usual = 260.0, limits = 200.0...460.0
-
-    var body: some View {
-        Rectangle().fill(.separator).frame(width: 1).frame(width: 9).contentShape(Rectangle())
-            .onHover { if $0 { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
-            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global).onChanged { value in
-                let from = start ?? width
-                start = from
-                width = min(Self.limits.upperBound, max(Self.limits.lowerBound, from + value.translation.width))
-            }.onEnded { _ in start = nil })
-            .onTapGesture(count: 2) { width = Self.usual }
-            .frame(width: 1).accessibilityHidden(true)
-    }
-}

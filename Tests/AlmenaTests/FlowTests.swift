@@ -259,6 +259,18 @@ private func project(_ files: [String: String]) throws -> URL {
         try await Task.sleep(for: .milliseconds(1_200))
         let name = real == nil ? "flow" : "flow-real"
         try draw(host, to: output.appendingPathComponent("\(name)-\(language)-3.png"))
+        func scrolls(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrolls) }
+        let widest = try #require(scrolls(host).max { ($0.documentView?.frame.width ?? 0) < ($1.documentView?.frame.width ?? 0) })
+        // The change is in the middle, or as near as the drawing lets it be.
+        let flow = try #require(session.flow.chart.flows.first), node = try #require(flow.node(flow.focus)), scale = session.flow.shown
+        let middle = (26 + Double(node.column) * 250 + 98) * scale, seen = widest.contentView.bounds, most = (widest.documentView?.frame.width ?? 0) - seen.width
+        #expect(abs(seen.minX - min(max(0, middle - seen.width / 2), most)) < 2)
+        for (zoom, mark) in [(nil, "whole"), (1.8, "near")] as [(Double?, String)] {
+            if let zoom { session.flow.zoom = zoom } else { session.flow.zoomToFit() }
+            try await Task.sleep(for: .milliseconds(400))
+            try draw(host, to: output.appendingPathComponent("\(name)-\(language)-\(mark).png"))
+        }
+        session.flow.zoom = nil
         // The keyboard walks through it.
         window.makeKey()
         for stage in [2, 1, 0] {
@@ -271,8 +283,6 @@ private func project(_ files: [String: String]) throws -> URL {
             try draw(host, to: output.appendingPathComponent("\(name)-\(language)-\(stage).png"))
         }
         // At the first moment, the beginning is on the screen.
-        func scrolls(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrolls) }
-        let widest = try #require(scrolls(host).max { ($0.documentView?.frame.width ?? 0) < ($1.documentView?.frame.width ?? 0) })
         #expect(widest.contentView.bounds.origin.x < 1)
         window.close()
     }

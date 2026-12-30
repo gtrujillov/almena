@@ -12,6 +12,8 @@ struct ReviewPanel: View {
     /// What you knew the last time, so that a file folds or opens by itself only once.
     @State private var folded: [String: Knowledge.State] = [:]
     @State private var target: Target?
+    /// What each piece of the code is, by file and line.
+    @State private var colors: [String: [[CodeSpan]]] = [:]
     @State private var draft = ""
     @State private var criteria: [Criterion] = []
     @State private var scope = ReviewScope.start
@@ -55,6 +57,12 @@ struct ReviewPanel: View {
             await knowledge.refresh()
             let seen = await Knowledge.prints(next.map(\.path), in: knowledge.root, before: began)
             guard !Task.isCancelled else { return }
+            let most = Self.maxLines
+            let painted = await Task.detached { [next] in
+                Dictionary(next.map { ($0.path, CodeRow.spans($0.lines.prefix(most).map(CodeRow.init), CodeLanguage.of($0.path))) }) { _, last in last }
+            }.value
+            guard !Task.isCancelled else { return }
+            colors = painted
             arrange(next)
             prints = seen
             // What you know stays folded. What is different from what you saw opens again.
@@ -297,14 +305,16 @@ struct ReviewPanel: View {
                 draft = ""
                 writing += 1
             } label: {
+                let spans = colors[file.path].flatMap { $0.indices.contains(line.id) ? $0[line.id] : nil } ?? []
                 HStack(alignment: .top, spacing: 8) {
                     Text((line.new ?? line.old).map(String.init) ?? "").foregroundStyle(.secondary)
-                        .frame(width: 38, alignment: .trailing)
-                    Text(line.kind == .added ? "+" : (line.kind == .removed ? "−" : " "))
-                    Text(verbatim: line.text.isEmpty ? " " : line.text).frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: style.codeWidth(5), alignment: .trailing)
+                    Text(line.kind == .added ? "+" : (line.kind == .removed ? "−" : " ")).foregroundStyle(line.kind == .added ? palette.added : palette.removed)
+                    Group {
+                        if line.kind == .section { Text(verbatim: line.text).foregroundStyle(.secondary) } else { CodeText(text: line.text, spans: spans, style: style) }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(color(line)).padding(.vertical, 1.5).padding(.trailing, 10)
+                .font(style.codeFont).padding(.vertical, 1.5).padding(.trailing, 10)
                 .background(background(line, active: target == place)).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -332,23 +342,9 @@ struct ReviewPanel: View {
         }
     }
 
-    private func color(_ line: FileChange.Line) -> Color {
-        switch line.kind {
-        case .added: return palette.added
-        case .removed: return palette.removed
-        case .section: return .secondary
-        case .context: return palette.text
-        }
-    }
-
     private func background(_ line: FileChange.Line, active: Bool) -> Color {
         if active { return palette.tint.opacity(0.2) }
-        switch line.kind {
-        case .added: return palette.added.opacity(0.09)
-        case .removed: return palette.removed.opacity(0.09)
-        case .section: return Color.primary.opacity(0.04)
-        case .context: return .clear
-        }
+        return palette.paper(CodeRow(line).kind)
     }
 
     private var pending: some View {

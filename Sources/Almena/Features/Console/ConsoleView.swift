@@ -440,16 +440,7 @@ private struct StepLog: View {
         if !step.changes.isEmpty {
             let shown = open ? step.changes : Array(step.changes.prefix(12))
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(shown.enumerated()), id: \.offset) { _, change in
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text(verbatim: String(repeating: " ", count: max(0, 5 - String(change.number).count)) + "\(change.number) ").foregroundStyle(.tertiary)
-                        Text(verbatim: (change.kind == .added ? "+ " : change.kind == .removed ? "- " : "  ") + change.text)
-                            .foregroundStyle(change.kind == .added ? palette.added : change.kind == .removed ? palette.removed : palette.text.opacity(0.65))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.vertical, 1)
-                    .background(change.kind == .added ? palette.added.opacity(0.1) : change.kind == .removed ? palette.removed.opacity(0.1) : .clear)
-                }
+                CodeRows(rows: shown.map { CodeRow(number: $0.number, kind: $0.kind == .added ? .added : $0.kind == .removed ? .removed : .same, text: $0.text) }, path: step.detail, style: style).equatable()
                 if shown.count < step.changes.count { more(step, step.changes.count - shown.count) }
             }.font(style.font(-1)).textSelection(.enabled)
         } else if step.kind == .run || step.state == .failed || open {
