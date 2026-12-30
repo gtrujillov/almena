@@ -7,7 +7,6 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ### New
 - **The files of your project, next to the terminal.** Open or hide them with the folder button or `⌘B`. Each file shows whether it is new or changed, and whether the agent has read or edited it in this request. A click opens it, and with a right click you can mention it to the agent.
 - **Who is working.** With Claude Code, the helpers that the agent launches appear above the files, with their task and what they do now. Choose one to see only its files.
-- **Does that function already exist?** `⌘K` also finds the functions and types of your project, with their signature, and opens the file at that line. It works with Swift, TypeScript, JavaScript and Python, without the agent and without using tokens. The program that reads the code runs apart, without network and without permission to write.
 - **Everything has a button.** The **Panes** button splits the window to the right or down and opens the agent you choose. Each pane has its own buttons to enlarge, hide and close it, and `+` lists all that you can start. The shortcuts are still there.
 - **Start with an agent in one click.** A new terminal offers your agents until you write in it.
 

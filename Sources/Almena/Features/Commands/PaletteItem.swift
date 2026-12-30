@@ -2,14 +2,13 @@ import Foundation
 
 struct PaletteItem: Identifiable {
     enum Group: Hashable {
-        case sessions, launch, actions, prompts, code
+        case sessions, launch, actions, prompts
         func title(project: String) -> String {
             switch self {
             case .sessions: return L("Sessions")
             case .launch: return L("New session in {0}", project)
             case .actions: return L("Actions")
             case .prompts: return L("Prompts")
-            case .code: return L("Code")
             }
         }
     }
@@ -77,15 +76,6 @@ struct PaletteItem: Identifiable {
                               detail: prompt.file.pathExtension, keywords: "prompt") { work.compose(prompt: prompt) })
         }
         return items
-    }
-
-    @MainActor static func code(_ matches: [CodeMatch], in work: Workspace) -> [Self] {
-        matches.map { match in
-            Self(id: "code/\(match.id)", group: .code, title: match.title, icon: match.symbol.kind == .type ? "cube" : "function",
-                 detail: "\(match.file.lastPathComponent):\(match.symbol.line) · \(match.symbol.signature)", keywords: match.path) {
-                work.open(match.file, line: match.symbol.line)
-            }
-        }
     }
 
     /// Without a query, recent actions go first in their group. With one, the best match wins.

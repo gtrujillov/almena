@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 release=false; [[ "${1:-}" == "--release" ]] && release=true
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Packaging/Info.plist)"
 identity="${SIGN_IDENTITY:--}"
-flags=(-c release --only-use-versions-from-resolved-file)
+flags=(-c release --product Almena --only-use-versions-from-resolved-file)
 archs=("$(uname -m)"); $release && archs=(arm64 x86_64)
 
 stage="$(mktemp -d)"
@@ -15,20 +15,18 @@ trap 'rm -rf "$stage"' EXIT
 # The program keeps the path where it was built: what people download must not name the folders of whoever builds it.
 $release && flags+=(--scratch-path "$stage/build")
 
-binaries=(); indexers=()
+binaries=()
 for arch in "${archs[@]}"; do
     target=("${flags[@]}" --triple "$arch-apple-macosx14.0")
-    swift build "${target[@]}" --product Almena
-    swift build "${target[@]}" --product almena-indexer
+    swift build "${target[@]}"
     products="$(swift build "${target[@]}" --show-bin-path)"
-    binaries+=("$products/Almena"); indexers+=("$products/almena-indexer")
+    binaries+=("$products/Almena")
 done
 app="$stage/Almena.app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources" dist
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
 lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Almena"
-lipo -create "${indexers[@]}" -output "$app/Contents/Helpers/almena-indexer"
-chmod 755 "$app/Contents/MacOS/Almena" "$app/Contents/Helpers/almena-indexer"
-strip -x "$app/Contents/MacOS/Almena" "$app/Contents/Helpers/almena-indexer"
+chmod 755 "$app/Contents/MacOS/Almena"
+strip -x "$app/Contents/MacOS/Almena"
 install -m 644 Packaging/Info.plist "$app/Contents/Info.plist"
 install -m 644 Packaging/Almena.icns THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 cp -R Sources/Almena/Resources/. "$app/Contents/Resources/"
@@ -45,7 +43,6 @@ xattr -cr "$app"
 
 sign=(--force --options runtime --sign "$identity")
 if [[ "$identity" == "-" ]]; then sign+=(--timestamp=none); else sign+=(--timestamp); fi
-codesign "${sign[@]}" "$app/Contents/Helpers/almena-indexer"
 codesign "${sign[@]}" --entitlements Packaging/Almena.entitlements "$app"
 codesign --verify --strict --deep "$app"
 

@@ -18,12 +18,8 @@ struct CommandPalette: View {
     @State private var recent = UserDefaults.standard.stringArray(forKey: "recentActions") ?? []
     private var searchingText: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    private enum Reading { case now, done, failed }
-    @State private var reading = Reading.now
-    @State private var code: [CodeMatch] = []
-
     private var entries: [PaletteItem] {
-        PaletteItem.ranked(PaletteItem.items(for: work, settings: { openSettings() }) + PaletteItem.code(code, in: work), query: query, recent: recent)
+        PaletteItem.ranked(PaletteItem.items(for: work, settings: { openSettings() }), query: query, recent: recent)
     }
 
     private func run(_ entry: PaletteItem) {
@@ -49,7 +45,7 @@ struct CommandPalette: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 AlmenaMark(color: palette.tint, lit: !work.inbox.isEmpty).frame(width: 28, height: 28)
-                TextField(L("Search for a session, an action or a function"), text: $query)
+                TextField(L("Search for a session, note or action"), text: $query)
                     .font(.system(size: 17)).textFieldStyle(.plain)
                     .focused($searching).disableAutocorrection(true)
                     .onSubmit { if let selected { run(selected) } }
@@ -69,7 +65,7 @@ struct CommandPalette: View {
                 ContentUnavailableView {
                     Label(L("No results"), systemImage: "magnifyingglass")
                 } description: {
-                    Text(L("Try the name of a session, an agent or a function."))
+                    Text(L("Try the name of a session, a folder or an agent."))
                 } actions: {
                     Button(L("Clear search")) { query = ""; searching = true }
                 }
@@ -107,12 +103,9 @@ struct CommandPalette: View {
                 Image(systemName: "arrow.up.arrow.down")
                 Text(L("Move"))
                 Spacer()
-                if searchingText, reading != .done {
-                    Text(reading == .now ? L("Reading the code…") : L("The code could not be read")).padding(.trailing, 8)
-                }
                 if let selected {
                     Image(systemName: "return")
-                    Text(selected.group == .sessions ? L("Go to session") : selected.group == .code ? L("Open") : L("Run"))
+                    Text(selected.group == .sessions ? L("Go to session") : L("Run"))
                 }
             }
             .font(.callout).foregroundStyle(.secondary)
@@ -121,17 +114,8 @@ struct CommandPalette: View {
         }
         .background(palette.canvas)
         .tint(palette.tint)
-        .task {
-            do { try await work.code.refresh(work.folder); reading = .done } catch { reading = .failed }
-        }
-        .task(id: "\(reading)\n\(query)") {
-            // While it reads, what it knew could be from another project.
-            let found = reading == .done ? await work.code.search(query) : []
-            if !Task.isCancelled { code = found }
-        }
-        .onAppear { searching = true }
-        // Until you move, the first one is chosen, also when the code arrives after the rest.
-        .onChange(of: query) { selectedID = nil; hoveredID = nil }
+        .onAppear { searching = true; selectedID = results.first?.id }
+        .onChange(of: query) { selectedID = results.first?.id; hoveredID = nil }
     }
 
     private func row(_ item: PaletteItem, selected: Bool) -> some View {

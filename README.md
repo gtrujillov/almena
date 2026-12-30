@@ -78,7 +78,7 @@ Agents use your own account and configuration. Almena passes its settings when i
 | Go back in time | `⌘Y` |
 | Change the terminal view | `⌘E` |
 | Find in the conversation | `⌘F` |
-| Search or run anything, or find a function | `⌘K` |
+| Search or run anything | `⌘K` |
 | New terminal | `⌘T` |
 | Split right / down | `⌘D / ⇧⌘D` |
 | Next / previous pane | `⌘] / ⌘[` |
@@ -95,7 +95,6 @@ What Almena protects, what it does not and how to report a problem in private: [
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
 - Agents run with your permissions and can read files and send data as they normally do. Almena does not isolate them.
 - Checks run the commands you wrote on the code the agent wrote, with your permissions, as if you typed them. You can turn off that they run by themselves.
-- To find functions, a separate program reads the files of the project that Git does not ignore. It has no network and cannot write or open anything else. The result stays in memory.
 - To go back in time, Almena keeps copies of the files that Git does not ignore, in its own folder on your Mac. They are deleted when you close the session. Your commits and index never change.
 - A check that passes only says that. It does not say that the code is right.
 - Programs in the terminal cannot read or change your clipboard. Links ask before opening when their address is hidden.
@@ -115,4 +114,4 @@ To add a language or help in another way, read [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Thanks
 
-The terminal is powered by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) and the search of functions by [tree-sitter](https://github.com/tree-sitter/tree-sitter). See the [third-party notices](THIRD_PARTY_NOTICES.md).
+The terminal is powered by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). See the [third-party notices](THIRD_PARTY_NOTICES.md).

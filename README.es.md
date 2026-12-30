@@ -75,7 +75,7 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Volver atrás en el tiempo | `⌘Y` |
 | Cambiar la vista de la terminal | `⌘E` |
 | Buscar en la conversación | `⌘F` |
-| Buscar o ejecutar, o encontrar una función | `⌘K` |
+| Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |
 | Dividir a la derecha / abajo | `⌘D / ⇧⌘D` |
 | Panel siguiente / anterior | `⌘] / ⌘[` |
@@ -92,7 +92,6 @@ Qué protege Almena, qué no y cómo avisar de un problema en privado: [SECURITY
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
 - Las comprobaciones ejecutan los comandos que escribiste sobre el código del agente, con tus permisos, como si los teclearas tú. Puedes evitar que se ejecuten solas.
-- Para encontrar funciones, un programa aparte lee los archivos del proyecto que Git no ignora. No tiene red y no puede escribir ni abrir nada más. El resultado se queda en memoria.
 - Para volver atrás, Almena guarda copias de los archivos que Git no ignora, en su propia carpeta de tu Mac. Se borran al cerrar la sesión. Tus commits y tu index no cambian nunca.
 - Que una comprobación pase solo significa eso. No dice que el código esté bien.
 - Los programas de la terminal no pueden leer ni cambiar tu portapapeles. Los enlaces piden confirmación si ocultan su dirección.
@@ -112,4 +111,4 @@ Para añadir un idioma o ayudar de otra forma, lee [CONTRIBUTING.md](CONTRIBUTIN
 
 ## Gracias
 
-La terminal funciona con [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) y la búsqueda de funciones con [tree-sitter](https://github.com/tree-sitter/tree-sitter). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md).
+La terminal funciona con [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md).
