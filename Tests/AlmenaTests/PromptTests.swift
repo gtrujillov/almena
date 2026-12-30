@@ -30,42 +30,41 @@ import Testing
     window.contentView = NSHostingView(rootView: ConsoleView(session: session, work: work, style: style).frame(width: 700, height: 500))
     window.orderBack(nil)
     defer { window.close() }
-    func settle() async throws { try await Task.sleep(for: .milliseconds(150)) }
-    try await settle()
+    try await Task.sleep(for: .milliseconds(150))
     let field = try #require(writer(in: window.contentView))
     func shown() -> CGFloat { field.enclosingScrollView?.frame.height ?? 0 }
     /// All the lines are on screen, none is cut.
     func whole() -> Bool { field.visibleRect.height >= field.frame.height - 1 }
+    func sizes() -> Comment { "shown \(shown()), frame \(field.frame), visible \(field.visibleRect)" }
+    /// A busy Mac takes longer to draw. What matters is where it ends.
+    func soon(_ condition: () -> Bool) async throws -> Bool {
+        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(50)) }
+        return condition()
+    }
     let line = shown()
     #expect(line > 10 && line < 30)
 
     field.insertText("one two", replacementRange: field.selectedRange())
-    try await settle()
-    #expect(shown() == line && whole())
+    #expect(try await soon { shown() == line && whole() }, sizes())
     // The new line goes where the cursor is, not to the end.
     field.setSelectedRange(NSRange(location: 3, length: 0))
     try press(36, "\r", .shift, in: field)
-    try await settle()
-    #expect(field.string == "one\n two" && field.selectedRange().location == 4)
-    #expect(abs(shown() - line * 2) < 2 && whole())
+    #expect(try await soon { field.string == "one\n two" && field.selectedRange().location == 4 }, sizes())
+    #expect(try await soon { abs(shown() - line * 2) < 2 && whole() }, sizes())
     // A line that is still empty also has its place.
     field.setSelectedRange(NSRange(location: 8, length: 0))
     try press(36, "\r", .option, in: field)
-    try await settle()
-    #expect(abs(shown() - line * 3) < 2 && whole())
+    #expect(try await soon { abs(shown() - line * 3) < 2 && whole() }, sizes())
     // Long sentences wrap.
     field.insertText(String(repeating: "a rather long message ", count: 12), replacementRange: field.selectedRange())
-    try await settle()
-    #expect(shown() > line * 5 && whole())
+    #expect(try await soon { shown() > line * 5 && whole() }, sizes())
     // From twenty lines on it scrolls, and the cursor stays in sight.
     field.insertText(String(repeating: "line\n", count: 40), replacementRange: field.selectedRange())
-    try await settle()
-    #expect(abs(shown() - line * 20) < 3 && !whole())
-    #expect(field.visibleRect.maxY >= field.frame.maxY - line)
+    #expect(try await soon { abs(shown() - line * 20) < 3 && !whole() }, sizes())
+    #expect(try await soon { field.visibleRect.maxY >= field.frame.maxY - line }, sizes())
     // ⌃C clears it and it is one line again.
     try press(8, "c", .control, in: field)
-    try await settle()
-    #expect(field.string.isEmpty && shown() == line)
+    #expect(try await soon { field.string.isEmpty && shown() == line }, sizes())
 }
 
 @MainActor @Test func theFieldSendsOnlyWithReturn() throws {
