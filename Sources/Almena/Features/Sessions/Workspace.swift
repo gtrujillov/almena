@@ -161,7 +161,10 @@ final class Workspace {
                                   history: History(folder: item.folder, saved: item.history))
             session.note = item.note
             adopt(session)
-            Task { await session.verification.refresh() }
+            Task {
+                await session.verification.refresh()
+                if session.history.start != nil || session.worktree != nil { await session.examine() }
+            }
         }
         let known = Set(sessions.map(\.id))
         layout = (saved.layout?.sessions ?? []).filter { !known.contains($0) }
@@ -196,6 +199,7 @@ final class Workspace {
 
     private func handle(_ session: Session, alert: Bool) {
         let proof = session.verification
+        if session.activity != .working, session.program.executable != nil { Task { await session.examine() } }
         if session.activity == .working { proof.workStarted() }
         else if session.activity == .finished, !session.ended, !proof.agreement.commands.isEmpty, checksByThemselves {
             check(session, onlyPending: true)
@@ -218,7 +222,9 @@ final class Workspace {
         let checks = session.verification.check(onlyPending: onlyPending)
         Task {
             // One notice, with the result, instead of one when it ends and another when it is checked.
-            if await checks.value, session.checksEnded() { announce(session) }
+            let ended = await checks.value
+            await session.examine()
+            if ended, session.checksEnded() { announce(session) }
             notifier?.badge(inbox.count)
             pulse += 1
         }

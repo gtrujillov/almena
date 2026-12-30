@@ -1,19 +1,34 @@
 import SwiftUI
 
 /// Your messages, newest first. Each one shows what it changed and is a place to return to.
+/// Which changes are on screen.
+enum ReviewScope: Equatable {
+    case start, uncommitted, moment(Moment)
+    var moment: Moment? { if case .moment(let moment) = self { return moment } else { return nil } }
+    var title: String {
+        switch self {
+        case .start: return L("Since the task began")
+        case .uncommitted: return L("Not committed")
+        case .moment: return L("One message")
+        }
+    }
+}
+
 struct MomentList: View {
     let history: History
-    @Binding var chosen: Moment?
+    @Binding var chosen: ReviewScope
     let close: () -> Void
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
-                row(L("All changes"), detail: "", symbol: "square.stack.3d.up", selected: chosen == nil) { chosen = nil }
-                Divider().padding(.vertical, 4)
+                ForEach([ReviewScope.start, .uncommitted], id: \.title) { scope in
+                    row(scope.title, detail: "", symbol: scope == .start ? "flag" : "square.stack.3d.up", selected: chosen == scope) { chosen = scope }
+                }
+                if !history.moments.isEmpty { Divider().padding(.vertical, 4) }
                 ForEach(history.moments.reversed()) { moment in
                     row(moment.label, detail: moment.date.formatted(Date.FormatStyle(date: Calendar.current.isDateInToday(moment.date) ? .omitted : .abbreviated, time: .shortened, locale: Localizer.shared.locale)),
-                        symbol: moment.returned ? "arrow.uturn.backward.circle" : "circle", selected: chosen == moment) { chosen = moment }
+                        symbol: moment.returned ? "arrow.uturn.backward.circle" : "circle", selected: chosen.moment == moment) { chosen = .moment(moment) }
                 }
             }.padding(8)
         }

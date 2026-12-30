@@ -23,6 +23,9 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     /// While the checks run there is nothing to decide yet.
     var needsYou: Bool { !ended && activity.blocks || unread && !verification.busy }
     let verification: Verification
+    let examiner: Examiner
+    /// Looks again at what changed since the task began.
+    func examine() async { await examiner.refresh(commands: verification.agreement.commands.map(\.text)) }
     let history: History
     let talk: Talk
     let crew: Crew
@@ -76,11 +79,13 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     private(set) var focusRequests = 0
     /// The state, with the result of the checks once the agent has finished.
     var headline: String {
-        guard activity == .finished, !verification.agreement.isEmpty else { return activity.title }
+        guard activity == .finished else { return activity.title }
+        let look = examiner.places > 0 ? " · " + L("To look at: {0}", String(examiner.places)) : ""
+        guard !verification.agreement.isEmpty else { return activity.title + look }
         if verification.busy { return L("Checking…") }
         let score = verification.score
-        return score.failed > 0 ? L("Checks that fail: {0}", String(score.failed))
-            : L("Finished · {0} of {1} checks", String(score.passed), String(score.total))
+        return (score.failed > 0 ? L("Checks that fail: {0}", String(score.failed))
+            : L("Finished · {0} of {1} checks", String(score.passed), String(score.total))) + look
     }
     var symbol: String { activity == .finished && verification.score.failed > 0 ? "xmark.circle.fill" : activity.symbol }
 
@@ -120,7 +125,9 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
 
     init(_ program: Program, folder: URL, name: String? = nil, prompt: String? = nil, worktree: Worktree? = nil,
          id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil, history: History? = nil) {
-        self.history = history ?? History(folder: folder)
+        let history = history ?? History(folder: folder)
+        self.history = history
+        examiner = Examiner(history: history, base: worktree?.base)
         talk = Talk(folder: folder)
         crew = Crew(folder: folder)
         friendly = program.kind == .claude && UserDefaults.standard.object(forKey: "conversations") as? Bool ?? true

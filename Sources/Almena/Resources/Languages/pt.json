@@ -9,7 +9,6 @@
   "Add program…": "Adicionar programa…",
   "Agent": "Agente",
   "Agents": "Agentes",
-  "All changes": "Todas as alterações",
   "Allow": "Permitir",
   "Allow once": "Permitir uma vez",
   "Allow the programs of “{0}”?": "Permitir os programas de “{0}”?",
@@ -399,5 +398,19 @@
   "Mention it to the agent": "Mencionar ao agente",
   "Copy path": "Copiar caminho",
   "Show or hide the files": "Mostrar ou ocultar os arquivos",
-  "Finished": "Concluído"
+  "Finished": "Concluído",
+  "Changes how the project is checked": "Muda como o projeto é verificado",
+  "Changes what a test expects": "Muda o que um teste espera",
+  "Since the task began": "Desde o início da tarefa",
+  "Not committed": "Sem commit",
+  "To look at": "Para olhar",
+  "To look at: {0}": "Para olhar: {0}",
+  "To look at since the task began: {0}": "Para olhar desde o início da tarefa: {0}",
+  "Part of the changes could not be reviewed.": "Parte das mudanças não pôde ser revisada.",
+  "The changes could not be reviewed.": "As mudanças não puderam ser revisadas.",
+  "Before: {0} Now: {1}": "Antes: {0} Agora: {1}",
+  "No longer there: {0}": "Não está mais: {0}",
+  "{0} more": "Mais {0}",
+  "Our rules found nothing in what changed since the task began.": "Nossas regras não encontraram nada no que mudou desde o início da tarefa.",
+  "There were changes without a commit before the task began. They are not reviewed here.": "Já havia mudanças sem commit antes da tarefa. Elas não são revisadas aqui."
 }

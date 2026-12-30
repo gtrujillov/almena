@@ -5,14 +5,14 @@ struct ReviewPanel: View {
     let work: Workspace
     let style: TerminalStyle
     @State private var changes: [FileChange] = []
-    @State private var attention: [String: Attention] = [:]
+    @State private var attention: [String: [Attention]] = [:]
     @State private var issue: String?
     @State private var loading = true
     @State private var closed: Set<String> = []
     @State private var target: Target?
     @State private var draft = ""
     @State private var criteria: [Criterion] = []
-    @State private var moment: Moment?
+    @State private var scope = ReviewScope.start
     @State private var unfinished = ""
     @State private var writing = 0
 
@@ -24,15 +24,22 @@ struct ReviewPanel: View {
         static func all(in file: FileChange) -> [Target] { file.lines.prefix(maxLines).map { Target(path: file.path, line: $0) } }
     }
     private var palette: Palette { style.palette }
+    private var moment: Moment? { scope.moment }
     private static let maxLines = 1500
 
     private func refresh() async {
         do {
+            await session.examine()
             let next: [FileChange]
-            if let moment { next = try await session.history.changes(during: moment) }
-            else { next = try await Git().changes(in: session.folder, since: session.worktree?.base) }
+            switch scope {
+            case .moment(let moment): next = try await session.history.changes(during: moment)
+            case .uncommitted: next = try await Git().changes(in: session.folder, since: nil)
+            case .start:
+                if case .failed(let text) = session.examiner.state { throw Git.Failure(message: text) }
+                next = session.examiner.changes
+            }
             guard !Task.isCancelled else { return }
-            if next != changes { arrange(next) }
+            arrange(next)
             issue = nil
         } catch { issue = error.localizedDescription }
         loading = false
@@ -40,10 +47,11 @@ struct ReviewPanel: View {
 
     /// First what deserves a look, and then the rest in its usual order.
     private func arrange(_ next: [FileChange]) {
-        var found: [String: Attention] = [:]
-        for file in next { found[file.path] = Attention(file) }
-        attention = found
-        changes = next.filter { found[$0.path] != nil }.sorted { found[$0.path]! < found[$1.path]! } + next.filter { found[$0.path] == nil }
+        let found = Dictionary(grouping: session.examiner.findings, by: \.path).mapValues { $0.map(\.kind).sorted() }
+        let first = next.filter { found[$0.path] != nil }.sorted { found[$0.path]![0] < found[$1.path]![0] }
+        let all = first + next.filter { found[$0.path] == nil }
+        if found != attention { attention = found }
+        if all != changes { changes = all }
     }
 
     private func agree() {
@@ -69,18 +77,18 @@ struct ReviewPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                if session.history.moments.isEmpty {
+                if session.history.moments.isEmpty, scope == .start {
                     Text(L("Changes")).font(.headline).accessibilityAddTraits(.isHeader)
                 } else {
                     Button { work.remembering.toggle() } label: {
                         HStack(spacing: 5) {
-                            Text(moment == nil ? L("Changes") : L("One message")).font(.headline)
+                            Text(scope.title).font(.headline)
                             Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                         }.contentShape(Rectangle())
                     }
                     .help("\(Command.history.title) · \(ShortcutStore.shared[.history].label)")
                     .popover(isPresented: Binding(get: { work.remembering }, set: { work.remembering = $0 }), arrowEdge: .bottom) {
-                        MomentList(history: session.history, chosen: $moment) { work.remembering = false }
+                        MomentList(history: session.history, chosen: $scope) { work.remembering = false }
                     }
                 }
                 if !changes.isEmpty {
@@ -103,6 +111,22 @@ struct ReviewPanel: View {
             .buttonStyle(.plain).monospacedDigit().padding(.horizontal, 16).frame(height: 46)
             Divider()
             if let moment { past(moment); Divider() }
+            if scope != .start, session.examiner.places > 0 {
+                Button { scope = .start } label: {
+                    Label(L("To look at since the task began: {0}", String(session.examiner.places)), systemImage: "eye").frame(maxWidth: .infinity, alignment: .leading)
+                }.buttonStyle(.plain).foregroundStyle(palette.tint).padding(.horizontal, 16).padding(.vertical, 8)
+                Divider()
+            }
+            if scope == .start, session.examiner.skipsEarlierWork {
+                Label(L("There were changes without a commit before the task began. They are not reviewed here."), systemImage: "info.circle")
+                    .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8)
+                Divider()
+            }
+            if case .done(partial: true) = session.examiner.state {
+                Label(L("Part of the changes could not be reviewed."), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8)
+                Divider()
+            }
             if !session.verification.agreement.isEmpty, moment == nil {
                 AgreementSection(session: session, work: work, palette: palette)
                 Divider()
@@ -125,8 +149,8 @@ struct ReviewPanel: View {
             }
             if !session.comments.isEmpty { pending }
         }
-        .task(id: "\(work.pulse) \(moment?.id.uuidString ?? "")") { await refresh() }
-        .onChange(of: session.history.moments) { if let moment, !session.history.moments.contains(moment) { self.moment = nil } }
+        .task(id: "\(work.pulse) \(scope.title) \(moment?.id.uuidString ?? "")") { await refresh() }
+        .onChange(of: session.history.moments) { if let moment, !session.history.moments.contains(moment) { scope = .start } }
     }
 
     private func past(_ moment: Moment) -> some View {
@@ -145,8 +169,9 @@ struct ReviewPanel: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(file.path).fontWeight(.medium).lineLimit(1).truncationMode(.head)
                         .strikethrough(file.kind == .deleted)
-                    if let reason = attention[file.path] {
-                        Label(reason.title, systemImage: "eye").font(.caption.weight(.medium)).foregroundStyle(palette.tint)
+                    if let reasons = attention[file.path] {
+                        let text = reasons.map(\.title).joined(separator: " · ")
+                        Label(text, systemImage: "eye").font(.caption.weight(.medium)).foregroundStyle(palette.tint).lineLimit(1).help(text)
                     }
                 }
                 Spacer(minLength: 4)

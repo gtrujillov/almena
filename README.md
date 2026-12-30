@@ -31,8 +31,8 @@ An agent that says “done” has not proven anything. And with several at once,
 2. **Notice.** The light turns on when someone needs you. Permissions and questions go first.
 3. **Answer.** Press `⌘J` to jump there, or reply from the inbox with `⌘I`.
 4. **Prove.** When the agent finishes, Almena runs the commands itself and tells you the result. If one line of code changes, the result is outdated.
-5. **Review.** Press `⌘R`. First you see what can hurt: removed tests, possible keys, dependencies. Click a line, leave a comment and send them all back to the agent.
-6. **Show it.** Press `⇧⌘C` for a report with what passed, what failed and what nobody checked. Paste it in your pull request.
+5. **Review.** Press `⌘R`. First you see what everything passing can hide: tests that were removed, skipped or expect something else, checks that changed, possible keys. It counts since the task began, even if the agent commits. Click a line, leave a comment and send them all back to the agent.
+6. **Show it.** Press `⇧⌘C` for a report with what to look at, what passed, what failed and what nobody checked. Paste it in your pull request.
 
 Pin your projects in the sidebar and give them a name, a color and an emoji. And if a usage limit or an error stops an agent, you know at once.
 
@@ -96,7 +96,7 @@ What Almena protects, what it does not and how to report a problem in private: [
 - Agents run with your permissions and can read files and send data as they normally do. Almena does not isolate them.
 - Checks run the commands you wrote on the code the agent wrote, with your permissions, as if you typed them. You can turn off that they run by themselves.
 - To go back in time, Almena keeps copies of the files that Git does not ignore, in its own folder on your Mac. They are deleted when you close the session. Your commits and index never change.
-- A check that passes only says that. It does not say that the code is right.
+- A check that passes only says that. It does not say that the code is right. The alerts are rules that read the text of your files: they show what changed, not why, and they can miss something.
 - Programs in the terminal cannot read or change your clipboard. Links ask before opening when their address is hidden.
 - Almena never commits, merges or pushes. It only removes a worktree if you accept and everything is committed.
 

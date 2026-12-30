@@ -9,7 +9,6 @@
   "Add program…": "プログラムを追加…",
   "Agent": "エージェント",
   "Agents": "エージェント",
-  "All changes": "すべての変更",
   "Allow": "許可",
   "Allow once": "一度だけ許可",
   "Allow the programs of “{0}”?": "「{0}」のプログラムを許可しますか？",
@@ -399,5 +398,19 @@
   "Mention it to the agent": "エージェントに伝える",
   "Copy path": "パスをコピー",
   "Show or hide the files": "ファイルを表示／隠す",
-  "Finished": "完了"
+  "Finished": "完了",
+  "Changes how the project is checked": "プロジェクトの確認方法を変更",
+  "Changes what a test expects": "テストの期待値を変更",
+  "Since the task began": "タスク開始から",
+  "Not committed": "未コミット",
+  "To look at": "確認が必要なもの",
+  "To look at: {0}": "要確認：{0}",
+  "To look at since the task began: {0}": "タスク開始からの要確認：{0}",
+  "Part of the changes could not be reviewed.": "変更の一部を確認できませんでした。",
+  "The changes could not be reviewed.": "変更を確認できませんでした。",
+  "Before: {0} Now: {1}": "変更前：{0} 変更後：{1}",
+  "No longer there: {0}": "なくなりました：{0}",
+  "{0} more": "ほか {0} 件",
+  "Our rules found nothing in what changed since the task began.": "タスク開始からの変更に、ルールに該当するものはありませんでした。",
+  "There were changes without a commit before the task began. They are not reviewed here.": "タスク開始前から未コミットの変更がありました。ここでは確認していません。"
 }

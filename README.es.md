@@ -28,8 +28,8 @@ Que un agente diga «hecho» no demuestra nada. Y con varios a la vez, uno puede
 2. **Entérate.** La luz se enciende cuando alguien te necesita. Primero van los permisos y las preguntas.
 3. **Responde.** Pulsa `⌘J` para ir allí o contesta desde la bandeja con `⌘I`.
 4. **Comprueba.** Cuando el agente termina, Almena ejecuta los comandos y te dice el resultado. Si cambia una sola línea de código, el resultado caduca.
-5. **Revisa.** Pulsa `⌘R`. Primero ves lo que puede doler: pruebas borradas, posibles claves, dependencias. Haz clic en una línea, coméntala y envía todos los comentarios al agente.
-6. **Enséñalo.** Pulsa `⇧⌘C` y tendrás un informe con lo que ha pasado, lo que ha fallado y lo que no ha comprobado nadie. Pégalo en tu pull request.
+5. **Revisa.** Pulsa `⌘R`. Primero ves lo que un «todo pasa» puede esconder: pruebas borradas, saltadas o que esperan otra cosa, comprobaciones que han cambiado y posibles claves. Cuenta desde que empezó la tarea, aunque el agente haga commit. Haz clic en una línea, coméntala y envía todos los comentarios al agente.
+6. **Enséñalo.** Pulsa `⇧⌘C` y tendrás un informe con lo que conviene mirar, lo que ha pasado, lo que ha fallado y lo que no ha comprobado nadie. Pégalo en tu pull request.
 
 Fija tus proyectos en la barra lateral y ponles nombre, color y emoji. Y si un límite de uso o un error para a un agente, lo sabes al momento.
 
@@ -93,7 +93,7 @@ Qué protege Almena, qué no y cómo avisar de un problema en privado: [SECURITY
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
 - Las comprobaciones ejecutan los comandos que escribiste sobre el código del agente, con tus permisos, como si los teclearas tú. Puedes evitar que se ejecuten solas.
 - Para volver atrás, Almena guarda copias de los archivos que Git no ignora, en su propia carpeta de tu Mac. Se borran al cerrar la sesión. Tus commits y tu index no cambian nunca.
-- Que una comprobación pase solo significa eso. No dice que el código esté bien.
+- Que una comprobación pase solo significa eso. No dice que el código esté bien. Las alertas son reglas que leen el texto de tus archivos: enseñan qué ha cambiado, no por qué, y se les puede escapar algo.
 - Los programas de la terminal no pueden leer ni cambiar tu portapapeles. Los enlaces piden confirmación si ocultan su dirección.
 - Almena nunca hace commit, merge ni push. Solo quita un worktree si lo aceptas y todo está en commits.
 

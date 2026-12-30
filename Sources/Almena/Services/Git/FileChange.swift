@@ -12,6 +12,8 @@ struct FileChange: Identifiable, Equatable {
     }
 
     var path: String
+    /// Its name before, if it changed.
+    var previous: String?
     var kind = Kind.modified
     var binary = false
     var lines: [Line] = []
@@ -76,6 +78,7 @@ struct FileChange: Identifiable, Equatable {
             else if row.hasPrefix("--- ") { if let path = name(row.dropFirst(4)) { files[last].path = path } }
             else if row.hasPrefix("new file") { files[last].kind = .added }
             else if row.hasPrefix("deleted file") { files[last].kind = .deleted }
+            else if row.hasPrefix("rename from ") { files[last].previous = String(row.dropFirst(12)) }
             else if row.hasPrefix("rename to ") { files[last].kind = .renamed; files[last].path = String(row.dropFirst(10)) }
             else if row.hasPrefix("Binary files") { files[last].binary = true }
         }

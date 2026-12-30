@@ -9,7 +9,6 @@
   "Add program…": "添加程序…",
   "Agent": "智能体",
   "Agents": "智能体",
-  "All changes": "所有更改",
   "Allow": "允许",
   "Allow once": "允许一次",
   "Allow the programs of “{0}”?": "允许“{0}”的程序？",
@@ -399,5 +398,19 @@
   "Mention it to the agent": "向智能体提及",
   "Copy path": "拷贝路径",
   "Show or hide the files": "显示或隐藏文件",
-  "Finished": "已完成"
+  "Finished": "已完成",
+  "Changes how the project is checked": "更改了项目的检查方式",
+  "Changes what a test expects": "更改了测试的预期",
+  "Since the task began": "自任务开始以来",
+  "Not committed": "未提交",
+  "To look at": "需要查看",
+  "To look at: {0}": "需要查看：{0}",
+  "To look at since the task began: {0}": "自任务开始以来需要查看：{0}",
+  "Part of the changes could not be reviewed.": "部分更改无法检查。",
+  "The changes could not be reviewed.": "更改无法检查。",
+  "Before: {0} Now: {1}": "之前：{0} 现在：{1}",
+  "No longer there: {0}": "已不存在：{0}",
+  "{0} more": "另外 {0} 项",
+  "Our rules found nothing in what changed since the task began.": "我们的规则在任务开始以来的更改中没有发现任何内容。",
+  "There were changes without a commit before the task began. They are not reviewed here.": "任务开始前已有未提交的更改。此处不检查这些更改。"
 }

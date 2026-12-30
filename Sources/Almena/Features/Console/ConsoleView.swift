@@ -380,6 +380,10 @@ private struct TurnLog: View {
                         Text(verbatim: item.text)
                     }
                 }
+                if !proof.busy, session.examiner.places > 0 {
+                    Button("→ \(L("To look at: {0}", String(session.examiner.places))) \(ShortcutStore.shared[.review].label)") { work.reviewing = true }
+                        .buttonStyle(.plain).foregroundStyle(palette.tint)
+                }
                 if !proof.busy, !proof.agreement.proofs.isEmpty {
                     Button("→ \(L("Proof report…")) \(ShortcutStore.shared[.report].label)") { work.sheet = .report(session) }
                         .buttonStyle(.plain).foregroundStyle(.secondary)
