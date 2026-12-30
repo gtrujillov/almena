@@ -29,8 +29,17 @@ enum Attention: Int, Comparable, CaseIterable {
         if path.hasPrefix(".github/workflows/") || name == ".gitlab-ci.yml" || name == "dockerfile" || name.hasSuffix(".entitlements")
             || name == "androidmanifest.xml" || folders.contains(".husky") { found.insert(.automation) }
         if manifests.contains(name) || locks.contains(name) { found.insert(.dependencies) }
-        if rules.contains(name) || rulePrefixes.contains(where: name.hasPrefix) || name.hasSuffix(".xctestplan") { found.insert(.checks) }
+        if rules.contains(name) || rulePrefixes.contains(where: name.hasPrefix) || name.hasSuffix(".xctestplan") || name.hasSuffix(".xcscheme") { found.insert(.checks) }
+        if name == "project.pbxproj", dropsTests(change) { found.insert(.tests) }
         return found
+    }
+
+    /// A test file that is still in its folder, but that Xcode no longer builds.
+    private static func dropsTests(_ change: FileChange) -> Bool {
+        func files(_ kind: FileChange.Line.Kind) -> Set<String> {
+            Set(change.lines.filter { $0.kind == kind }.compactMap { $0.text.firstMatch(of: #/\/\* (.+) in Sources \*\//#).map { String($0.1) } })
+        }
+        return files(.removed).subtracting(files(.added)).contains(where: isTest)
     }
 
     private static let manifests: Set = ["package.swift", "podfile", "cartfile", "cargo.toml", "go.mod", "gemfile", "pyproject.toml",

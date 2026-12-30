@@ -412,5 +412,15 @@
   "No longer there: {0}": "なくなりました：{0}",
   "{0} more": "ほか {0} 件",
   "Our rules found nothing in what changed since the task began.": "タスク開始からの変更に、ルールに該当するものはありませんでした。",
-  "There were changes without a commit before the task began. They are not reviewed here.": "タスク開始前から未コミットの変更がありました。ここでは確認していません。"
+  "There were changes without a commit before the task began. They are not reviewed here.": "タスク開始前から未コミットの変更がありました。ここでは確認していません。",
+  "Passed: {0}": "成功: {0}",
+  "Failed: {0}": "失敗: {0}",
+  "Skipped: {0}": "スキップ: {0}",
+  "No tests ran, so this does not count as passed.": "テストが1件も実行されていないため、成功とは見なされません。",
+  "Almena could not read how many tests ran, so this does not count as passed.": "実行されたテストの件数を読み取れなかったため、成功とは見なされません。",
+  "This Xcode project has no schemes to test.": "このXcodeプロジェクトにはテストできるスキームがありません。",
+  "Asking Xcode…": "Xcodeに問い合わせ中…",
+  "Xcode tests": "Xcodeのテスト",
+  "Asks Xcode how to test this project": "このプロジェクトのテスト方法をXcodeに問い合わせます",
+  "Choose a scheme": "スキームを選択"
 }

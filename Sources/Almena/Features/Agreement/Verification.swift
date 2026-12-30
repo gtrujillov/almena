@@ -91,7 +91,7 @@ final class Verification {
                 let result = await CheckRunner().run(item.text, in: folder, environment: environment)
                 guard !Task.isCancelled else { break }
                 // The proof belongs to the code as it was before running: a change in between makes it outdated.
-                agreement.record(Proof(passed: result.passed, version: now, seconds: result.seconds, output: result.output), for: item)
+                agreement.record(Proof(passed: result.passed, version: now, seconds: result.seconds, output: result.output, tests: result.tests), for: item)
                 now = await read()
                 version = now
             }

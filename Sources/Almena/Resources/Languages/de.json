@@ -412,5 +412,15 @@
   "No longer there: {0}": "Nicht mehr da: {0}",
   "{0} more": "{0} weitere",
   "Our rules found nothing in what changed since the task began.": "Unsere Regeln haben in den Änderungen seit Beginn der Aufgabe nichts gefunden.",
-  "There were changes without a commit before the task began. They are not reviewed here.": "Vor Beginn der Aufgabe gab es schon Änderungen ohne Commit. Sie werden hier nicht geprüft."
+  "There were changes without a commit before the task began. They are not reviewed here.": "Vor Beginn der Aufgabe gab es schon Änderungen ohne Commit. Sie werden hier nicht geprüft.",
+  "Passed: {0}": "Bestanden: {0}",
+  "Failed: {0}": "Fehlgeschlagen: {0}",
+  "Skipped: {0}": "Übersprungen: {0}",
+  "No tests ran, so this does not count as passed.": "Es lief kein Test, daher zählt dies nicht als bestanden.",
+  "Almena could not read how many tests ran, so this does not count as passed.": "Almena konnte nicht lesen, wie viele Tests liefen, daher zählt dies nicht als bestanden.",
+  "This Xcode project has no schemes to test.": "Dieses Xcode-Projekt hat keine Schemes zum Testen.",
+  "Asking Xcode…": "Xcode wird gefragt…",
+  "Xcode tests": "Xcode-Tests",
+  "Asks Xcode how to test this project": "Fragt Xcode, wie dieses Projekt getestet wird",
+  "Choose a scheme": "Scheme wählen"
 }

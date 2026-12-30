@@ -27,7 +27,7 @@ Free beta · macOS 14 or later · Apple silicon and Intel · 7 languages
 
 An agent that says “done” has not proven anything. And with several at once, one can be stuck for ten minutes on a permission. Almena puts the whole loop in one place:
 
-1. **Agree.** Press `⌘N`, write the task and, if you like, what done means: a command such as `npm test`, or a sentence. The agent can work in its own Git worktree.
+1. **Agree.** Press `⌘N`, write the task and, if you like, what done means: a command such as `npm test`, or a sentence. In an Xcode project, **Xcode tests** writes the command for you, and Almena counts how many tests really ran. The agent can work in its own Git worktree.
 2. **Notice.** The light turns on when someone needs you. Permissions and questions go first.
 3. **Answer.** Press `⌘J` to jump there, or reply from the inbox with `⌘I`.
 4. **Prove.** When the agent finishes, Almena runs the commands itself and tells you the result. If one line of code changes, the result is outdated.

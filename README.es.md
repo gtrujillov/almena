@@ -24,7 +24,7 @@ Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · 7 idiomas
 
 Que un agente diga «hecho» no demuestra nada. Y con varios a la vez, uno puede llevar diez minutos parado esperando un permiso. Almena reúne todo el ciclo:
 
-1. **Acuerda.** Pulsa `⌘N`, escribe la tarea y, si quieres, qué significa terminado: un comando como `npm test` o una frase. El agente puede trabajar en su propio worktree de Git.
+1. **Acuerda.** Pulsa `⌘N`, escribe la tarea y, si quieres, qué significa terminado: un comando como `npm test` o una frase. En un proyecto de Xcode, **Pruebas de Xcode** te escribe el comando, y Almena cuenta cuántas pruebas se han ejecutado de verdad. El agente puede trabajar en su propio worktree de Git.
 2. **Entérate.** La luz se enciende cuando alguien te necesita. Primero van los permisos y las preguntas.
 3. **Responde.** Pulsa `⌘J` para ir allí o contesta desde la bandeja con `⌘I`.
 4. **Comprueba.** Cuando el agente termina, Almena ejecuta los comandos y te dice el resultado. Si cambia una sola línea de código, el resultado caduca.

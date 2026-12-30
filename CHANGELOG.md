@@ -5,6 +5,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ## Unreleased
 
 ### New
+- **Tests of Xcode projects.** Press **Xcode tests** when you say what done means. Almena asks Xcode for the scheme and a simulator, and writes the command for you to read and change. It needs Xcode 16 or later.
+- **How many tests really ran.** For `xcodebuild`, Almena reads Apple’s own results: passed, failed and skipped. If none ran, it does not count as passed, even if Xcode says “TEST SUCCEEDED”. A failure hidden by a pipe is seen too.
+- **Tests that leave the project.** Almena points out when a test file is taken out of the Xcode project or when a scheme changes.
 - **What everything passing can hide.** Almena points out when a test is removed, skipped, commented out or expects something else, and when the checks themselves change: the scripts, the `Makefile` or the settings of the tests. It shows what each assertion was and what it is now.
 - **It is also in the report.** “3 of 3 checks” now goes with what you should look at, before what passed. A possible key is never copied, only the name of its file.
 - **The files of your project, next to the terminal.** Open or hide them with the folder button or `⌘B`. Each file shows whether it is new or changed, and whether the agent has read or edited it in this request. A click opens it, and with a right click you can mention it to the agent.

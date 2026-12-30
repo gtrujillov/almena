@@ -101,7 +101,9 @@ struct AgreementSection: View {
         switch state {
         case .outdated: return L("The code has changed")
         case .unchecked: return item.runs ? "" : L("You check it")
-        case .passed, .failed: return item.runs ? "\(max(1, Int((result?.seconds ?? 0).rounded()))) s" : ""
+        case .passed, .failed: 
+            guard item.runs else { return "" }
+            return [result?.tests?.text, "\(max(1, Int((result?.seconds ?? 0).rounded()))) s"].compactMap { $0 }.joined(separator: " · ")
         }
     }
 }
