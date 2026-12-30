@@ -7,6 +7,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ### Fixed
 - A repository that arrives with its own Git programs, for example in a `.zip`, can no longer run them just because Almena shows its changes. Almena tells you which ones they are and asks first.
 
+### Better
+- Almena only keeps the Claude Code status line that you wrote. A command that comes inside a project is not passed on.
+
 ## 0.5.0 · 2026-12-29
 
 ### New

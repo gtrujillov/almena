@@ -55,15 +55,11 @@ struct UsageLimits: Equatable {
         return "\(save)\nprintf %s \"$i\" | {\n\(own)\n}"
     }
 
-    /// The status line that Claude Code would use here. The nearest file wins, as it does there.
-    static func statusLine(for folder: URL, home: URL) -> [String: Any]? {
-        let project = folder.appendingPathComponent(".claude")
-        for file in [project.appendingPathComponent("settings.local.json"), project.appendingPathComponent("settings.json"),
-                     home.appendingPathComponent("settings.json")] {
-            if let data = try? Data(contentsOf: file), let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let line = body["statusLine"] as? [String: Any] { return line }
-        }
-        return nil
+    /// The status line of the user. The one of a project is a command written by somebody else, so Almena never passes it on.
+    static func statusLine(home: URL) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: home.appendingPathComponent("settings.json")),
+              let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return body["statusLine"] as? [String: Any]
     }
 
     static func setting(own: [String: Any]?) -> [String: Any] {
