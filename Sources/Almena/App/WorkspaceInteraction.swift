@@ -5,6 +5,12 @@ protocol WorkspaceInteraction {
     func selectFolder(startingAt folder: URL) -> URL?
     func selectDocument(startingAt folder: URL) -> URL?
     func confirm(_ title: String, _ detail: String, action: String) -> Bool
+    /// For what may be dangerous: Return does not accept it.
+    func warn(_ title: String, _ detail: String, action: String) -> Bool
+}
+
+extension WorkspaceInteraction {
+    func warn(_ title: String, _ detail: String, action: String) -> Bool { confirm(title, detail, action: action) }
 }
 
 @MainActor
@@ -32,5 +38,15 @@ struct MacWorkspaceInteraction: WorkspaceInteraction {
         alert.addButton(withTitle: action)
         alert.addButton(withTitle: L("Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    func warn(_ title: String, _ detail: String, action: String) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = title
+        alert.informativeText = detail
+        alert.addButton(withTitle: L("Cancel"))
+        alert.addButton(withTitle: action)
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }
