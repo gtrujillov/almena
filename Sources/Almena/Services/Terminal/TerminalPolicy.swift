@@ -45,15 +45,18 @@ final class TerminalPolicy: TerminalViewDelegate {
     }
 
     func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
-        guard let link = Self.webLink(request.link) else { return }
-        if request.isExplicit {
-            let alert = NSAlert()
-            alert.messageText = L("Open this link in your browser?")
-            alert.informativeText = link.absoluteString
-            alert.addButton(withTitle: L("Cancel"))
-            alert.addButton(withTitle: L("Open"))
-            guard alert.runModal() == .alertSecondButtonReturn else { return }
-        }
+        if request.isExplicit { Self.ask(toOpen: request.link) } else if let link = Self.webLink(request.link) { NSWorkspace.shared.open(link) }
+    }
+
+    /// The visible text of a link may say something else, so its address is shown first.
+    static func ask(toOpen text: String) {
+        guard let link = webLink(text) else { return }
+        let alert = NSAlert()
+        alert.messageText = L("Open this link in your browser?")
+        alert.informativeText = link.absoluteString
+        alert.addButton(withTitle: L("Cancel"))
+        alert.addButton(withTitle: L("Open"))
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
         NSWorkspace.shared.open(link)
     }
 }

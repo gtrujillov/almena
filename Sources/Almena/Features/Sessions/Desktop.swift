@@ -57,10 +57,20 @@ struct Desktop: View {
                     .environment(\.locale, Localizer.shared.locale)
             }
         }
+        .overlay {
+            if work.touring {
+                TourView(work: work, tour: Tour()) {
+                    welcomed = true
+                    work.touring = false
+                    work.focusCurrent()
+                }
+            }
+        }
+        .toolbar(work.touring ? .hidden : .automatic, for: .windowToolbar)
         .tint(palette.tint)
         .onAppear {
             work.library.load(for: work.folder)
-            if !welcomed { work.sheet = .welcome }
+            if !welcomed { work.touring = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             work.library.load(for: work.folder)
@@ -81,10 +91,12 @@ struct Desktop: View {
             TaskComposer(work: work, draft: draft, style: style).frame(width: min(660, size.width))
         case .shortcuts:
             ShortcutSheet().frame(width: min(700, size.width), height: size.height)
-        case .welcome:
-            WelcomeView(work: work, palette: palette) { welcomed = true }.frame(width: 540)
+        case .project(let folder):
+            ProjectDetails(folder: folder, work: work)
         case .details(let session):
             SessionDetails(session: session, save: work.save)
+        case .report(let session):
+            ReportView(session: session, work: work, style: style).frame(width: min(640, size.width), height: min(460, size.height))
         case .editor(let document):
             Editor(document: document, style: style).frame(width: size.width, height: size.height)
         }

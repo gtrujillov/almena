@@ -58,6 +58,8 @@ private struct AgentSettings: View {
     let agents: AgentCatalog
     @State private var issue: String?
     @State private var found: Int?
+    @AppStorage("autoChecks") private var autoChecks = true
+    @AppStorage("conversations") private var conversations = true
 
     var body: some View {
         Form {
@@ -78,6 +80,10 @@ private struct AgentSettings: View {
                     }
                     if found == 0 { Text(L("Nothing new")).foregroundStyle(.secondary) }
                 }
+                Toggle(L("Improve how Claude Code looks in the terminal"), isOn: $conversations)
+                    .help(L("Both views show the same session. Change between them at any time."))
+                Toggle(L("Run the checks when an agent finishes"), isOn: $autoChecks)
+                    .help(L("They run your commands on what the agent wrote, with your permissions."))
             } footer: {
                 Text(L("Add only programs you trust: they run with your permissions. Options are added each time the agent starts, for example --model."))
             }
@@ -171,7 +177,7 @@ private struct ShortcutSettings: View {
     }
 }
 
-private struct AppearanceSettings: View {
+struct AppearanceSettings: View {
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage("theme") private var theme = Theme.almena
     @AppStorage("typeSize") private var size = 14
@@ -179,6 +185,7 @@ private struct AppearanceSettings: View {
     @AppStorage("sidebarMode") private var sidebar = SidebarMode.automatic
     @AppStorage("metaKey") private var metaKey = false
     @AppStorage("compact") private var compact = false
+    @AppStorage(Companion.key) private var companion = Companion.dots
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -209,6 +216,16 @@ private struct AppearanceSettings: View {
                     }
                 }
             }
+            Section {
+                Picker(L("While an agent works"), selection: $companion) {
+                    ForEach(Companion.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                if companion != .dots {
+                    CompanionView(companion: companion, palette: theme.palette(scheme), height: 64)
+                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+                        .background(theme.palette(scheme).canvas, in: RoundedRectangle(cornerRadius: 10))
+                }
+            } footer: { Text(L("It appears in the improved view of Claude Code.")) }
             Section(L("Terminal")) {
                 Picker(L("Typeface"), selection: $typeface) {
                     ForEach(Typeface.allCases, id: \.self) { Text($0.rawValue).tag($0) }

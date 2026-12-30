@@ -20,6 +20,8 @@ struct WorkspaceToolbar: ToolbarContent {
                 HStack(spacing: 7) {
                     AlmenaMark(color: palette.tint, lit: !work.inbox.isEmpty).frame(width: 22, height: 22)
                     if !work.concentrating && !narrow, let session = work.current {
+                        let look = work.look(work.project(session))
+                        if !look.emoji.isEmpty || look.color != nil { ProjectBadge(look: look, size: 18) }
                         Text(work.projectName(work.project(session))).foregroundStyle(.secondary)
                             .truncationMode(.middle).frame(maxWidth: 166).fixedSize(horizontal: true, vertical: false)
                         Image(systemName: "chevron.right").font(.caption2.weight(.medium)).foregroundStyle(.secondary)
@@ -52,6 +54,11 @@ struct WorkspaceToolbar: ToolbarContent {
                     Button { session.insertPendingPrompt(); work.focusCurrent() } label: {
                         Label(L("Insert the prompt"), systemImage: "text.insert").labelStyle(.titleAndIcon)
                     }.help(L("Writes the prompt in the terminal without sending it"))
+                }
+                if let session = work.current, session.talks {
+                    Button { work.perform(.conversation) } label: {
+                        Label(Command.conversation.title, systemImage: session.friendly ? "terminal" : "text.alignleft")
+                    }.help(tip(.conversation))
                 }
                 if work.current != nil {
                     Button { work.perform(.review) } label: { Label(Command.review.title, systemImage: Command.review.symbol) }

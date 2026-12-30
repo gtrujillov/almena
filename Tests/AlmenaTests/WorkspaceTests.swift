@@ -131,3 +131,130 @@ private let place = URL(fileURLWithPath: "/tmp")
     #expect(draft.title == "Login")
     #expect(TaskDraft(program: agent, folder: place).title == "Claude Code")
 }
+
+@MainActor @Test func finishedTasksAreCheckedBeforeAskingForAttention() async throws {
+    ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
+    let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let notices = Notices(), store = MemoryStore()
+    let work = workspace(store, notices)
+    func settle(_ done: () -> Bool) async throws {
+        for _ in 0..<100 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(done())
+    }
+    var draft = TaskDraft(program: agent, folder: folder, prompt: "Write ready.txt")
+    draft.criteria = [Criterion("test -f ready.txt", runs: true)]
+    draft.pendingCriterion = "It reads well"
+    try await work.start(draft)
+    let session = work.sessions[0], proof = session.verification
+    #expect(proof.agreement.criteria.map(\.runs) == [true, false])
+
+    session.receive(AgentEvent(activity: .finished, reason: "Done"), watched: false)
+    #expect(proof.busy && work.inbox.isEmpty && notices.posted.isEmpty)
+    try await settle { !notices.posted.isEmpty }
+    #expect(notices.posted.count == 1 && work.inbox.count == 1)
+    #expect(proof.score == .init(passed: 0, failed: 1, total: 2) && proof.failures?.contains("test -f ready.txt") == true)
+
+    // More work makes every result outdated, and the next turn checks again.
+    session.receive(AgentEvent(activity: .working, started: true))
+    await proof.refresh()
+    #expect(proof.score.failed == 0 && proof.failures == nil)
+    try "x".write(to: folder.appendingPathComponent("ready.txt"), atomically: true, encoding: .utf8)
+    session.receive(AgentEvent(activity: .finished, reason: "Done"), watched: false)
+    try await settle { notices.posted.count == 2 }
+    #expect(proof.score == .init(passed: 1, failed: 0, total: 2))
+    proof.mark(proof.agreement.criteria[1], true)
+    try await settle { proof.score.passed == 2 }
+    #expect(store.saved?.sessions[0].agreement == proof.agreement)
+
+    // Agreement and results come back when the app reopens.
+    #expect(workspace(store).sessions[0].verification.agreement == proof.agreement)
+    work.sessions.forEach { $0.stop() }
+}
+
+@Test func workspacesSavedByEarlierVersionsStillOpen() throws {
+    let old = """
+        {"sessions":[{"id":"\(UUID().uuidString)","name":"Login","note":"","folder":"file:///tmp/","programName":"Terminal"}]}
+        """
+    #expect(try JSONDecoder().decode(SavedWorkspace.self, from: Data(old.utf8)).sessions[0].agreement == nil)
+}
+
+@MainActor @Test func silentAgentsAreNotTakenForBusyOnes() async throws {
+    ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
+    let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("claude")
+    try "#!/bin/sh\nexec sleep 30\n".write(to: file, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+    let session = Session(Program(name: "Claude Code", executable: file), folder: folder, prompt: "Hello")
+    session.launch()
+    for _ in 0..<60 where session.activity != .working { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(session.activity == .working && !session.reply("too early"))
+    session.suspectQuestion(watched: false)
+    #expect(session.activity == .question && session.needsYou && !session.reply("too early"))
+    session.receive(AgentEvent(activity: .idle, conversation: "talk"))
+    #expect(!session.needsYou && session.acceptsReply)
+    session.suspectQuestion(watched: false)
+    #expect(session.activity == .idle)
+    session.stop()
+}
+
+@MainActor @Test func projectsKeepTheirLookAndTheirPlace() throws {
+    let store = MemoryStore(), work = workspace(store)
+    let one = URL(fileURLWithPath: "/tmp"), two = URL(fileURLWithPath: "/usr")
+    work.add(agent, in: one, name: "a")
+    work.add(agent, in: two, name: "b")
+    work.add(agent, in: one, name: "c")
+    #expect(work.projects == [one, two] && work.ordered.map(\.name) == ["a", "c", "b"])
+    work.pin(two, true)
+    #expect(work.projects == [two, one] && work.ordered.map(\.name) == ["b", "a", "c"])
+    work.set(ProjectLook(folder: one, name: " Shop ", emoji: "🛒", color: .teal))
+    #expect(work.projectName(one) == "Shop" && work.projectName(two) == "usr")
+
+    // It survives closing the app, and a pinned project survives without sessions.
+    let again = workspace(store)
+    #expect(again.look(one).emoji == "🛒" && again.look(one).color == .teal && again.projects == [two, one])
+    let session = try #require(again.sessions(in: two).first)
+    again.close(session)
+    #expect(again.projects == [two, one] && again.sessions(in: two).isEmpty)
+    again.pin(two, false)
+    #expect(again.projects == [one] && again.looks.map(\.folder) == [one])
+
+    // A file saved by an earlier version has no looks.
+    let old = try JSONDecoder().decode(SavedWorkspace.self, from: Data(#"{"sessions":[]}"#.utf8))
+    #expect(old.looks == nil)
+}
+
+@Test func onlyOneEmojiIsKept() {
+    #expect(ProjectLook.emoji(in: "🚀🛒") == "🛒")
+    #expect(ProjectLook.emoji(in: "👩‍💻") == "👩‍💻" && ProjectLook.emoji(in: "🇪🇸") == "🇪🇸" && ProjectLook.emoji(in: "❤️") == "❤️")
+    #expect(ProjectLook.emoji(in: "a1#") == "")
+}
+
+@MainActor @Test func aTaskStartsOnlyInAPreparedCopy() async throws {
+    let base = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    let root = base.appendingPathComponent("repo"), git = Git()
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: base) }
+    try await git.run(["init", "-q"], in: root)
+    try await git.run(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "start", "--allow-empty"], in: root)
+    ShellEnvironment.shared.load()
+    let work = workspace()
+    var draft = TaskDraft(program: agent, folder: root, prompt: "do it", separate: true, setup: "echo broken; exit 3")
+    do {
+        try await work.start(draft)
+        Issue.record("It started without being ready")
+    } catch { #expect(error.localizedDescription.contains("broken")) }
+    let copies = base.appendingPathComponent("repo-worktrees")
+    let left = try FileManager.default.contentsOfDirectory(atPath: copies.path)
+    #expect(work.sessions.isEmpty && left.isEmpty)
+
+    draft.setup = "echo ready > made.txt"
+    try await work.start(draft)
+    let session = try #require(work.sessions.first)
+    #expect(FileManager.default.fileExists(atPath: session.folder.appendingPathComponent("made.txt").path))
+    #expect(session.worktree?.branch == "almena/do-it" && work.project(session) == session.worktree?.repository)
+    session.stop()
+}
