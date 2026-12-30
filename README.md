@@ -89,6 +89,8 @@ Every shortcut can be changed in Settings → Shortcuts.
 
 ## Privacy and limits
 
+What Almena protects, what it does not and how to report a problem in private: [SECURITY.md](SECURITY.md).
+
 - No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
 - Agents run with your permissions and can read files and send data as they normally do. Almena does not isolate them.

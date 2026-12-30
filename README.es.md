@@ -86,6 +86,8 @@ Todos los atajos se pueden cambiar en Ajustes → Atajos.
 
 ## Privacidad y límites
 
+Qué protege Almena, qué no y cómo avisar de un problema en privado: [SECURITY.md](SECURITY.md) (en inglés).
+
 - Sin cuenta y sin analíticas. Una vez al día pregunta a GitHub si hay una versión nueva; puedes desactivarlo.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
