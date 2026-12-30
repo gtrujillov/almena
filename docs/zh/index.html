@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Almena · 替你验证智能体的 Mac 终端</title>
-<meta name="description" content="编程智能体说完成了。Almena 会运行约定好的检查，展示更改，并在需要你时通知你。Mac 免费测试版。">
+<title>Almena · 看懂 AI 写的代码</title>
+<meta name="description" content="AI 写代码的速度比你理解的速度更快。Almena 画出更改的内容，告诉你它属于项目的哪一部分，并检查是否真的完成。Mac 免费测试版。">
 <meta name="theme-color" content="#04060b">
 <link rel="canonical" href="https://gtrujillov.github.io/almena/zh/">
 <link rel="alternate" hreflang="en" href="https://gtrujillov.github.io/almena/">
@@ -18,8 +18,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Almena">
 <meta property="og:url" content="https://gtrujillov.github.io/almena/zh/">
-<meta property="og:title" content="智能体说完成了。Almena 来验证。">
-<meta property="og:description" content="编程智能体说完成了。Almena 会运行约定好的检查，展示更改，并在需要你时通知你。Mac 免费测试版。">
+<meta property="og:title" content="代码由 AI 来写。你依然看得懂。">
+<meta property="og:description" content="AI 写代码的速度比你理解的速度更快。Almena 画出更改的内容，告诉你它属于项目的哪一部分，并检查是否真的完成。Mac 免费测试版。">
 <meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -31,7 +31,7 @@
 <body>
 <nav aria-label="Almena"><div>
 <a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
-<a class="wide" href="#terminal">终端</a><a class="wide" href="#review">审查</a><a class="wide" href="#questions">问题</a>
+<a class="wide" href="#understand">理解</a><a class="wide" href="#terminal">终端</a><a class="wide" href="../ios/">iOS</a><a class="wide" href="#review">审查</a><a class="wide" href="#questions">问题</a>
 <select id="lang" aria-label="语言"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="fr" lang="fr">Français</option><option value="de" lang="de">Deutsch</option><option value="pt" lang="pt">Português</option><option value="ja" lang="ja">日本語</option><option value="zh" lang="zh" selected>中文</option></select>
 <a class="pill small" href="#download">下载</a>
 </div></nav>
@@ -40,17 +40,40 @@
 <header class="sky">
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="words">
-<h1>智能体说完成了。<br>Almena 来验证。</h1>
-<p class="lead">专为与编程智能体协作而生的 Mac 终端。看清它们在做什么，验证它们做了什么，在需要你时及时知晓。</p>
+<h1>代码由 AI 来写。<br>你依然看得懂。</h1>
+<p class="lead">一款 Mac 终端，让你与智能体协作时不会失去对自己项目的了解。看清它们在做什么、改动了哪一部分、是否真的完成。</p>
 <p class="actions"><a class="pill" href="#download">下载免费测试版</a><a class="more" href="https://github.com/gtrujillov/almena">在 GitHub 上查看</a></p>
 </div>
 </header>
+
+<section class="night debt" id="understand">
+<div class="center reveal"><h2>它能用了。<br>你知道为什么吗？</h2>
+<p class="lead">每一次没有理解就接受的更改，都会留下一笔债。它不在代码里，而在你的脑海里。这叫认知债务，出问题的那天就得偿还。</p>
+<p class="fine">在一项 52 人参加的实验中，使用 AI 学习一个库的人，在理解测试中的得分低了 17%。 <a href="https://arxiv.org/abs/2601.20245">阅读研究</a></p></div>
+</section>
+
+<section class="flow" id="flow">
+<div class="center reveal"><h2>看清它改了什么。<br>影响到哪里。</h2>
+<p class="lead">Almena 画出从起点到更改处的路径，包括更改前后。它还会告诉你这属于项目的哪个部分：API 的服务、网页的组件、MVVM 的 VM……</p></div>
+<div class="stage reveal"><img src="../assets/flow-en-dark.png" width="2480" height="1440" alt="一次更改的流程：地址调用控制器，控制器调用服务，服务现在使用购物车总额。项目结构图中服务被点亮" loading="lazy"></div>
+<p class="fine center">支持 TypeScript、JavaScript、Python、Java、Kotlin、Go、Rust、Ruby、C#、PHP、C、C++ 和 Swift。仅为可能的调用用虚线表示。一切在你的 Mac 上完成，不消耗 token。</p>
+</section>
+
+<section class="day alt facts">
+<h2 class="reveal">这笔债，<br>一点一点还。</h2>
+<dl>
+<div class="reveal"><dt>它走过的路</dt><dd>使用 Claude Code 时，你能看到智能体搜索、读取和更改了什么，以及每次更改前说了什么。</dd></div>
+<div class="reveal"><dt>用你自己的话</dt><dd>写下为什么这样解决。当这些文件再次更改时，你写的话会重新出现。</dd></div>
+<div class="reveal"><dt>你已经了解的</dt><dd>任务结束时，一行文字告诉你还有什么没看。项目地图会显示哪些部分已经和你看到时不同。</dd></div>
+<div class="reveal"><dt>按你的节奏</dt><dd>没有任何强制要求，也没有智能体等着你看完。想看的时候再看。</dd></div>
+</dl>
+</section>
 
 <section class="hero" aria-labelledby="demo">
 <h2 id="demo">完成了？试试看。</h2>
 <div class="demo" role="group" aria-label="Demo">
 <div class="log" id="log"><p class="order"><b>❯</b> 给购物车添加折扣</p>
-<p><i class="ok">✓</i> <span class="edit">编辑</span> Cart.swift <i class="ok">+3</i> <i class="bad">−1</i></p>
+<p><i class="ok">✓</i> <span class="edit">编辑</span> cart.ts <i class="ok">+3</i> <i class="bad">−1</i></p>
 <p>完成了。一切正常。</p></div>
 <div class="proof"><p class="agreed">完成标准…<output id="score"></output></p>
 <ul id="checks"><li><i>○</i> npm test</li><li><i>○</i> npm run lint</li><li><i>○</i> 总额永远不会低于零</li></ul>
@@ -86,10 +109,10 @@
 <section class="night" id="review">
 <div class="center reveal"><h2>先看<br>可能出问题的地方。</h2>
 <p class="lead">被删除的测试、代码中的密钥、新增的依赖。Almena 会把它们放在最前面，并说明原因。</p></div>
-<figure class="diff reveal" aria-label="示例"><div class="file"><span>CartTests.swift</span><em>删除或跳过了测试</em><s>−1</s></div>
-<pre><span>  @Test func total() {</span><span>      #expect(cart.total() == 30)</span><span class="del hot">−     #expect(Cart().total() == 0)</span></pre>
+<figure class="diff reveal" aria-label="示例"><div class="file"><span>cart.test.ts</span><em>删除或跳过了测试</em><s>−1</s></div>
+<pre><span>  test("total", () =&gt; {</span><span>    expect(cart.total()).toBe(30)</span><span class="del hot">−   expect(new Cart().total()).toBe(0)</span></pre>
 <blockquote>这个测试怎么没了？请恢复它。</blockquote>
-<pre><span>  }</span></pre>
+<pre><span>  })</span></pre>
 <figcaption>将 1 条发送给智能体</figcaption></figure>
 </section>
 
@@ -121,7 +144,7 @@
 <section class="day alt facts">
 <h2 class="reveal">为 Mac 打造。<br>也为你的信任。</h2>
 <dl>
-<div class="reveal"><dt>原生</dt><dd>使用 Swift 构建，支持 Apple 芯片和 Intel。下载约 6 MB。</dd></div>
+<div class="reveal"><dt>原生</dt><dd>使用 Swift 构建，支持 Apple 芯片和 Intel。下载约 15 MB。</dd></div>
 <div class="reveal"><dt>私密</dt><dd>无需账户，没有分析统计。它只向 GitHub 查询新版本，你也可以关闭。</dd></div>
 <div class="reveal"><dt>你的智能体</dt><dd>提供来自 Claude Code 和 Codex 的详细通知。Gemini CLI、OpenCode、Copilot 和其他命令行智能体也能运行。</dd></div>
 <div class="reveal"><dt>你的键盘</dt><dd>每个操作都有快捷键，而且全部可以更改。</dd></div>
@@ -133,6 +156,8 @@
 <section class="night questions" id="questions">
 <h2>合理的疑问。</h2>
 <div>
+<details><summary>我必须研究每一次更改吗？</summary><p>不必。Almena 不会拖慢你，也不会拖慢智能体。它把重要的内容放在你面前，由你决定哪些值得理解。</p></details>
+<details><summary>适用于哪些类型的项目？</summary><p>任何软件：网页、服务器、应用、命令行工具、系统……终端、通知、检查和审查适用于任何语言。流程图支持十三种语言，但无法看到只有在程序运行时才决定的调用。</p></details>
 <details><summary>会消耗更多 token 吗？</summary><p>Almena 从不自行调用模型。你在“完成标准”中写的内容会随请求一起发送，未通过的检查只有在你按下按钮时才会发送。</p></details>
 <details><summary>我必须放弃 Claude Code 或 Codex 吗？</summary><p>不用。Almena 打开的就是你已有的那个，使用你的账户和设置，并且不会修改它们。</p></details>
 <details><summary>检查都通过了，代码就是对的吗？</summary><p>不一定。这只表示这些检查在这份确切的代码上通过了。所以你会看到“3 项检查已通过 2 项”，而不会看到“正确”。</p></details>
@@ -152,7 +177,7 @@
 </main>
 <footer><p>图片和示例展示的是演示项目。</p>
 <p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/blob/main/CHANGELOG.md">新功能</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">报告问题</a></p></footer>
-<script type="application/json" id="texts">{"Working": "工作中", "You answered “{0}”. The next light is on.": "你已回复“{0}”。下一盏灯亮了。", "May I run the tests?": "可以运行测试吗？", "May I run the payment tests?": "可以运行支付测试吗？", "Remove the old client?": "要移除旧客户端吗？", "Which color for links?": "链接用什么颜色？", "{0} of 3": "{0} / 3", "The code has changed": "代码已更改", "You checked it": "你已检查", "Cart.swift:7: line too long": "Cart.swift:7: 行过长", "Shortened the line.": "已缩短该行。", "You add a line to": "你添加了一行到", "Send the failure to the agent": "将失败发送给智能体", "Now change one line": "现在改动一行", "Check it again": "再检查一次", "It wasn’t done. Almena ran it and one check failed.": "其实没有完成。Almena 运行后，有一项检查未通过。", "Fixed, and Almena checked it again by itself.": "已修复，Almena 又自动检查了一遍。", "One line changed, so the proof no longer counts.": "有一行代码变了，所以这份证据不再有效。", "edit": "编辑", "Check it": "检查", "The total never goes below zero": "总额永远不会低于零"}</script>
+<script type="application/json" id="texts">{"Working": "工作中", "You answered “{0}”. The next light is on.": "你已回复“{0}”。下一盏灯亮了。", "May I run the tests?": "可以运行测试吗？", "May I run the payment tests?": "可以运行支付测试吗？", "Remove the old client?": "要移除旧客户端吗？", "Which color for links?": "链接用什么颜色？", "{0} of 3": "{0} / 3", "The code has changed": "代码已更改", "You checked it": "你已检查", "cart.ts:7: line too long": "cart.ts:7: 行过长", "Shortened the line.": "已缩短该行。", "You add a line to": "你添加了一行到", "Send the failure to the agent": "将失败发送给智能体", "Now change one line": "现在改动一行", "Check it again": "再检查一次", "It wasn’t done. Almena ran it and one check failed.": "其实没有完成。Almena 运行后，有一项检查未通过。", "Fixed, and Almena checked it again by itself.": "已修复，Almena 又自动检查了一遍。", "One line changed, so the proof no longer counts.": "有一行代码变了，所以这份证据不再有效。", "edit": "编辑", "Check it": "检查", "The total never goes below zero": "总额永远不会低于零"}</script>
 <script src="../scene.js"></script>
 <script src="../site.js"></script>
 </body>

@@ -77,7 +77,7 @@ function prove() {
   checks.replaceChildren(...["npm test", "npm run lint", say("The total never goes below zero")].map((name, index) => {
     const [mark, tone] = marks[results[index]], item = element("li", "");
     item.append(element("i", mark, tone), " " + name);
-    const note = step === 3 && !checking ? say("The code has changed") : results[index] === "fail" ? say("Cart.swift:7: line too long") : index === 2 && results[2] === "pass" ? say("You checked it") : "";
+    const note = step === 3 && !checking ? say("The code has changed") : results[index] === "fail" ? say("cart.ts:7: line too long") : index === 2 && results[2] === "pass" ? say("You checked it") : "";
     if (note) item.append(element("small", note));
     return item;
   }));

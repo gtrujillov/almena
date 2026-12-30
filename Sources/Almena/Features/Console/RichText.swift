@@ -3,13 +3,13 @@ import SwiftUI
 /// The part of Markdown that agents use. Anything else stays readable as it was written.
 struct RichText: View {
     enum Block: Equatable {
-        case paragraph(String), heading(String), item(mark: String, depth: Int, String), code(String), quote(String), rule
+        case paragraph(String), heading(String), item(mark: String, depth: Int, String), code(String, String = ""), quote(String), rule
     }
     let text: String
     let style: TerminalStyle
 
     static func blocks(_ text: String) -> [Block] {
-        var result: [Block] = [], paragraph: [String] = [], code: [String]?, table = false
+        var result: [Block] = [], paragraph: [String] = [], code: [String]?, language = "", table = false
         func close() {
             if !paragraph.isEmpty { result.append(.paragraph(paragraph.joined(separator: "\n"))) }
             paragraph = []
@@ -19,7 +19,7 @@ struct RichText: View {
             let inTable = table
             table = code == nil && line.hasPrefix("|")
             if line.hasPrefix("```") {
-                if let lines = code { result.append(.code(lines.joined(separator: "\n"))); code = nil } else { close(); code = [] }
+                if let lines = code { result.append(.code(lines.joined(separator: "\n"), language)); code = nil } else { close(); code = []; language = String(line.dropFirst(3).prefix { !$0.isWhitespace && $0 != "{" && $0 != ":" }) }
                 continue
             }
             if code != nil { code?.append(row); continue }
@@ -27,7 +27,7 @@ struct RichText: View {
             let depth = min(4, row.prefix { $0 == " " || $0 == "\t" }.count / 2)
             if line.hasPrefix("|") {
                 close()
-                if inTable, case .code(let rows) = result.last { result[result.count - 1] = .code(rows + "\n" + line) } else { result.append(.code(line)) }
+                if inTable, case .code(let rows, _) = result.last { result[result.count - 1] = .code(rows + "\n" + line) } else { result.append(.code(line)) }
             } else if let heading = line.firstMatch(of: #/^#{1,6} (.+)/#) { close(); result.append(.heading(String(heading.1))) }
             else if ["---", "***", "___"].contains(line) { close(); result.append(.rule) }
             else if let item = line.firstMatch(of: #/^[-*+] (.+)/#) { close(); result.append(.item(mark: "•", depth: depth, String(item.1))) }
@@ -37,7 +37,7 @@ struct RichText: View {
         }
         close()
         // It is still being written.
-        if let code { result.append(.code(code.joined(separator: "\n"))) }
+        if let code { result.append(.code(code.joined(separator: "\n"), language)) }
         return result
     }
 
@@ -64,7 +64,7 @@ struct RichText: View {
                         Text(verbatim: String(repeating: "  ", count: depth) + mark + " ").foregroundStyle(style.palette.tint)
                         Text(inline(text))
                     }
-                case .code(let text): CodeBlock(text: text, style: style)
+                case .code(let text, let language): CodeBlock(text: text, language: language, style: style)
                 }
             }
         }
@@ -77,13 +77,14 @@ struct RichText: View {
 
 struct CodeBlock: View {
     let text: String
+    var language = ""
     let style: TerminalStyle
     @State private var hovered = false
     @State private var copied = false
 
     var body: some View {
         ScrollView(.horizontal) {
-            Text(verbatim: text).lineSpacing(2).textSelection(.enabled).fixedSize().padding(.leading, 14).padding(.vertical, 2)
+            Text(CodeLanguage.of("." + language).map { style.palette.painted(text, CodeReader.spans(text, $0)) } ?? AttributedString(text)).lineSpacing(2).textSelection(.enabled).fixedSize().padding(.leading, 14).padding(.vertical, 2)
         }
         .scrollIndicators(.never).frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .leading) { Rectangle().fill(style.palette.tint.opacity(0.5)).frame(width: 2) }

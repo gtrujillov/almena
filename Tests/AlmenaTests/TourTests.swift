@@ -88,7 +88,7 @@ import Testing
         if seen.last != tour.step { seen.append(tour.step) }
     }
     #expect(seen == Tour.Step.allCases)
-    #expect(Tour.Step.allCases.compactMap(\.teaches) == [.answerNext, .check])
+    #expect(Tour.Step.allCases.compactMap(\.teaches) == [.answerNext, .check, .flow])
     tour.back()
     #expect(tour.step == .shield)
     for _ in 0..<20 { tour.back() }
@@ -138,17 +138,20 @@ import Testing
         window.level = .floating
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        func press(_ text: String, _ code: UInt16, command: Bool = false) throws {
-            let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: command ? .command : [], timestamp: 0, windowNumber: window.windowNumber,
+        func press(_ text: String, _ code: UInt16, command: Bool = false, shift: Bool = false) throws {
+            let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: shift ? [.command, .shift] : command ? .command : [], timestamp: 0, windowNumber: window.windowNumber,
                                                     context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code))
             if !window.performKeyEquivalent(with: key) { window.sendEvent(key) }
         }
         /// The tests do not start the app, so the system does not say that the window is visible: each image is asked for.
         func live(_ seconds: Double) async throws {
             func scene(in view: NSView?) -> MTKView? { view as? MTKView ?? view?.subviews.lazy.compactMap(scene).first }
+            // A busy Mac gives fewer images each second, and the shape needs all of them to arrive.
             let end = Date.now.addingTimeInterval(seconds)
-            while Date.now < end {
+            var images = 0
+            while Date.now < end || Double(images) < seconds * 50 {
                 scene(in: window.contentView)?.draw()
+                images += 1
                 try await Task.sleep(for: .milliseconds(8))
             }
         }
@@ -165,7 +168,8 @@ import Testing
         try press("y", 16); try await shot(.claim)
         try press("u", 32, command: true); try await shot(.failed)
         try press("\r", 36); try await shot(.proven)
-        try press("\r", 36); try await shot(.shield)
+        try press("\r", 36); try await shot(.flow)
+        try press("e", 14, shift: true); try await shot(.shield)
         try press("\r", 36); try await shot(.ready)
         try press("\u{1b}", 53)
         try await Task.sleep(for: .milliseconds(900))

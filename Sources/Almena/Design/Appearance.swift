@@ -90,17 +90,21 @@ struct TerminalStyle: Equatable {
     let size: Int
     let metaKey: Bool
 
-    func fitsSidebar(in width: CGFloat, compact: Bool) -> Bool {
+    func fitsSidebar(in width: CGFloat, compact: Bool, sidebar: CGFloat = WorkspaceLayout.sidebarWidth) -> Bool {
         let font = typeface.font(size)
         let column = ceil(("M" as NSString).size(withAttributes: [.font: font]).width)
         let gutters: CGFloat = compact ? 16 : 40
-        return width >= WorkspaceLayout.sidebarWidth + 1 + gutters + 80 * column
+        return width >= sidebar + 1 + gutters + 80 * column
     }
 }
 
 enum WorkspaceLayout {
-    static let sidebarWidth: CGFloat = 244
-    static let reviewWidth: CGFloat = 460
+    static let sidebarWidth: CGFloat = 244, filesWidth: CGFloat = 260, reviewWidth: CGFloat = 460
+
+    /// A file needs as much room as the window can give.
+    static func editorSize(in window: CGSize) -> CGSize {
+        CGSize(width: min(1300, max(520, window.width - 64)), height: min(1000, max(330, window.height - 50)))
+    }
 
     static func sheetSize(in window: CGSize) -> CGSize {
         CGSize(width: min(810, max(520, window.width - 64)),

@@ -9,7 +9,8 @@ struct PaneArea: View {
         GeometryReader { proxy in
             let area = CGRect(origin: .zero, size: proxy.size)
             let layout = work.visiblePanes?.frames(in: area) ?? (panes: [:], dividers: [])
-            let several = layout.panes.count > 1
+            // Enlarged, it needs the button that brings the others back.
+            let several = layout.panes.count > 1 || work.zoomed && !work.concentrating && (work.layout?.sessions.count ?? 0) > 1
             ZStack(alignment: .topLeading) {
                 ForEach(work.sessions) { session in
                     let frame = layout.panes[session.id]
@@ -30,25 +31,24 @@ struct PaneArea: View {
         let selected = session.id == work.selected
         return VStack(spacing: 0) {
             if several {
-                HStack(spacing: 7) {
-                    StateIcon(session: session, palette: style.palette)
-                    Text(session.name).fontWeight(selected ? .semibold : .regular)
-                    if session.needsYou { Text(session.activity.title).foregroundStyle(style.palette.signal) }
-                    Spacer(minLength: 0)
-                }
-                .font(.callout).lineLimit(1).foregroundStyle(selected ? .primary : .secondary)
-                .padding(.horizontal, 12).frame(height: 28)
-                .background(selected ? style.palette.tint.opacity(0.1) : .clear)
-                .contentShape(Rectangle()).onTapGesture { work.select(session) }
+                PaneHeading(session: session, work: work, palette: style.palette)
             }
             ZStack {
                 TerminalPane(session: session, visible: visible, selected: selected, style: style)
                     .padding(.horizontal, compact ? 8 : (several ? 12 : 20))
                     .padding(.vertical, compact ? 6 : (several ? 8 : 14))
-                    .opacity(session.friendly ? 0 : 1).allowsHitTesting(!session.friendly).accessibilityHidden(session.friendly)
-                if session.friendly { ConsoleView(session: session, work: work, style: style, visible: visible) }
+                    .opacity(session.friendly || session.flowing ? 0 : 1).allowsHitTesting(!session.friendly && !session.flowing).accessibilityHidden(session.friendly || session.flowing)
+                if session.friendly {
+                    ConsoleView(session: session, work: work, style: style, visible: visible && !session.flowing)
+                        .opacity(session.flowing ? 0 : 1).allowsHitTesting(!session.flowing).accessibilityHidden(session.flowing)
+                }
+                if session.flowing, visible { FlowView(session: session, work: work, style: style) }
             }
-            if session.ended { EndedBar(session: session, work: work) }
+            // The other view has it at the end of its text.
+            if !session.friendly, !session.flowing, session.activity == .finished {
+                FlowNote(session: session, work: work, style: style).font(.callout).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if session.ended { EndedBar(session: session, work: work) } else { AgentBar(session: session, work: work) }
         }
     }
 }

@@ -56,6 +56,11 @@ struct AgentEvent: Equatable {
     /// Only counts while the agent looked busy: it repeats what a previous event already said.
     var onlyIfWorking = false
 
+    static func fromHelper(_ data: Data) -> Bool {
+        let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return (body?["agent_id"] as? String)?.isEmpty == false
+    }
+
     static func claude(_ data: Data) -> AgentEvent? {
         guard let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let name = body["hook_event_name"] as? String else { return nil }

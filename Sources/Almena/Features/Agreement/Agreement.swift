@@ -35,6 +35,7 @@ struct Proof: Codable, Equatable {
     var seconds = 0.0
     /// Last lines of the command.
     var output = ""
+    var tests: TestCount?
 }
 
 struct Agreement: Codable, Equatable {

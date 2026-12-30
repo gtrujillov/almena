@@ -7,6 +7,21 @@ struct WorkspaceToolbar: ToolbarContent {
 
     private func tip(_ command: Command) -> String { "\(command.title) · \(ShortcutStore.shared[command].label)" }
 
+    private enum Face { case almena, flow, terminal }
+
+    private func show(_ face: Face, _ session: Session) {
+        if face != .flow, session.friendly != (face == .almena) { session.changeView() }
+        session.flowing = face == .flow
+        work.focusCurrent()
+    }
+
+    private func programs(_ action: @escaping (Program) -> Void) -> some View {
+        // Agents first: a terminal is what you already had.
+        ForEach(work.agents.agents + [.shell]) { program in
+            Button(program.name, systemImage: program.symbol) { action(program) }
+        }
+    }
+
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             Button { if work.concentrating { work.perform(.concentrate) } else { work.toggleSidebar() } } label: {
@@ -14,6 +29,12 @@ struct WorkspaceToolbar: ToolbarContent {
                       systemImage: work.concentrating ? "arrow.down.right.and.arrow.up.left" : "sidebar.left")
             }
             .help(tip(work.concentrating ? .concentrate : .sidebar))
+        }
+        ToolbarItem(placement: .navigation) {
+            if work.current != nil, !work.concentrating {
+                Button { work.perform(.files) } label: { Label(Command.files.title, systemImage: work.showsFiles ? "folder.fill" : "folder") }
+                    .help(tip(.files))
+            }
         }
         ToolbarItem(placement: .principal) {
             Button { work.perform(.palette) } label: {
@@ -55,17 +76,37 @@ struct WorkspaceToolbar: ToolbarContent {
                         Label(L("Insert the prompt"), systemImage: "text.insert").labelStyle(.titleAndIcon)
                     }.help(L("Writes the prompt in the terminal without sending it"))
                 }
-                if let session = work.current, session.talks {
-                    Button { work.perform(.conversation) } label: {
-                        Label(Command.conversation.title, systemImage: session.friendly ? "terminal" : "text.alignleft")
-                    }.help(tip(.conversation))
+                if let session = work.current {
+                    Picker(Command.conversation.title, selection: Binding(get: { session.flowing ? Face.flow : session.friendly ? .almena : .terminal }, set: { show($0, session) })) {
+                        if session.talks { Text(verbatim: "Almena").tag(Face.almena) }
+                        Text(L("Flow")).tag(Face.flow)
+                        Text(verbatim: "Terminal").tag(Face.terminal)
+                    }.pickerStyle(.segmented).fixedSize().help("\(tip(.flow))\n\(tip(.conversation))")
                 }
                 if work.current != nil {
                     Button { work.perform(.review) } label: { Label(Command.review.title, systemImage: Command.review.symbol) }
                         .help(tip(.review))
                 }
-                Button { work.perform(.newTask) } label: { Label(Command.newTask.title, systemImage: "plus") }
-                    .help(tip(.newTask))
+                if work.current != nil {
+                    Menu {
+                        Menu(Command.splitRight.title, systemImage: Command.splitRight.symbol) { programs { work.split(.horizontal, with: $0) } }
+                        Menu(Command.splitDown.title, systemImage: Command.splitDown.symbol) { programs { work.split(.vertical, with: $0) } }
+                        if work.available(.zoomPane) {
+                            Divider()
+                            Button(work.zoomed ? L("Show all the panes") : Command.zoomPane.title) { work.perform(.zoomPane) }
+                            Button(Command.hidePane.title) { work.perform(.hidePane) }
+                        }
+                    } label: { Label(L("Panes"), systemImage: "rectangle.split.2x1") }
+                        .help(L("Panes"))
+                }
+                Menu {
+                    Button(Command.newTask.title, systemImage: Command.newTask.symbol) { work.perform(.newTask) }
+                    Divider()
+                    programs { work.add($0) }
+                    Divider()
+                    Button(Command.openFolder.title, systemImage: Command.openFolder.symbol) { work.perform(.openFolder) }
+                } label: { Label(L("New session"), systemImage: "plus") }
+                    .help(L("New session"))
             }
         }
     }

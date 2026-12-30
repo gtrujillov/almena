@@ -27,6 +27,10 @@ struct AgreementSection: View {
             }
             .buttonStyle(.borderless).controlSize(.small).frame(height: 22)
             ForEach(proof.agreement.criteria) { row($0) }
+            if session.examiner.places > 0 {
+                Label(L("To look at: {0}", String(session.examiner.places)), systemImage: "eye")
+                    .font(.callout.weight(.medium)).foregroundStyle(palette.tint).padding(.vertical, 4)
+            }
             if proof.failures != nil, !proof.busy {
                 HStack {
                     if let obstacle = session.replyObstacle { Text(obstacle).font(.callout).foregroundStyle(.secondary) }
@@ -97,8 +101,26 @@ struct AgreementSection: View {
         switch state {
         case .outdated: return L("The code has changed")
         case .unchecked: return item.runs ? "" : L("You check it")
-        case .passed, .failed: return item.runs ? "\(max(1, Int((result?.seconds ?? 0).rounded()))) s" : ""
+        case .passed, .failed: 
+            guard item.runs else { return "" }
+            return [result?.tests?.text, "\(max(1, Int((result?.seconds ?? 0).rounded()))) s"].compactMap { $0 }.joined(separator: " · ")
         }
+    }
+}
+
+/// Something to look at, even if everything passes.
+struct LookBadge: View {
+    let places: Int
+    let palette: Palette
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "eye").font(.caption2)
+            Text(verbatim: String(places)).font(.caption.weight(.medium)).monospacedDigit()
+        }
+        .foregroundStyle(palette.tint).fixedSize()
+        .accessibilityElement(children: .ignore).accessibilityLabel(L("To look at: {0}", String(places)))
+        .help(L("To look at: {0}", String(places)))
     }
 }
 

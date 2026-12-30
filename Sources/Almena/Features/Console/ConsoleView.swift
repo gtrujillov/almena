@@ -11,7 +11,8 @@ struct ConsoleView: View {
     @State private var draft = ""
     /// Position in the previous messages while going through them with the arrows.
     @State private var recalled: Int?
-    @FocusState private var writing: Bool
+    /// Each change brings the keyboard to the message.
+    @State private var writing = 0
     @State private var query = ""
     @State private var found = 0
     @FocusState private var looking: Bool
@@ -49,17 +50,23 @@ struct ConsoleView: View {
                     .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .topLeading)
                     .contentShape(Rectangle()).onTapGesture {
                         if work.selected != session.id { work.select(session) }
-                        writing = true
+                        writing += 1
                     }
                 }
                 .defaultScrollAnchor(.bottom)
                 .onChange(of: session.talk.turns.count) { reader.scrollTo(Self.bottom, anchor: .bottom) }
                 .onChange(of: session.activity) { if session.activity.blocks { reader.scrollTo(Self.bottom, anchor: .bottom) } }
             } } }
-            StatusLine(session: session, style: style)
+            StatusLine(session: session, work: work, style: style)
         }
         .font(style.font()).foregroundStyle(palette.text).tint(palette.tint).background(palette.canvas)
-        .onChange(of: session.focusRequests, initial: true) { if session.active { writing = true } }
+        .onChange(of: session.focusRequests, initial: true) { if session.active { writing += 1 } }
+        .onChange(of: session.handed) {
+            guard let text = session.handed else { return }
+            draft += (draft.isEmpty || draft.last?.isWhitespace == true ? "" : " ") + text
+            session.handed = nil
+            writing += 1
+        }
         .environment(\.openURL, OpenURLAction { url in TerminalPolicy.ask(toOpen: url.absoluteString); return .handled })
     }
 
@@ -104,7 +111,7 @@ struct ConsoleView: View {
     private func close() {
         session.searching = false
         query = ""
-        writing = true
+        writing += 1
     }
 
     private var banner: some View {
@@ -136,11 +143,11 @@ struct ConsoleView: View {
                 HStack(spacing: 20) {
                     choice("y", L("Allow once")) { session.decide(allow: true) }
                     choice("n", L("Deny")) { session.decide(allow: false) }
-                    choice(ShortcutStore.shared[.conversation].label, L("More options in the terminal")) { work.perform(.conversation) }
+                    choice(ShortcutStore.shared[.conversation].label, L("More options in the terminal")) { session.lendTerminal() }
                 }
             } else {
                 Text(verbatim: session.reason).textSelection(.enabled)
-                choice(ShortcutStore.shared[.conversation].label, L("Answer in the terminal")) { work.perform(.conversation) }
+                choice(ShortcutStore.shared[.conversation].label, L("Answer in the terminal")) { session.lendTerminal() }
             }
         }
         .padding(.leading, 14).padding(.vertical, 2)
@@ -159,41 +166,48 @@ struct ConsoleView: View {
     // MARK: Prompt
 
     private var prompt: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             Text(verbatim: "❯ ").fontWeight(.bold).foregroundStyle(session.acceptsReply ? palette.tint : .secondary)
                 .accessibilityHidden(true)
-            TextField(text: $draft, axis: .vertical) { Text(verbatim: "") }
-                .textFieldStyle(.plain).lineLimit(1...20).focused($writing).onSubmit(send)
-                .accessibilityLabel(L("Message for {0}…", session.program.name))
-                .onKeyPress(phases: .down, action: press)
+            WritingField(text: $draft, label: L("Message for {0}…", session.program.name), font: style.typeface.font(style.size),
+                         ink: NSColor(rgb: palette.ink), accent: NSColor(rgb: palette.accent), focus: writing, submit: send, press: press)
+                .overlay(alignment: .topLeading) {
+                    if draft.isEmpty {
+                        Text(L("Message for {0}…", session.program.name)).foregroundStyle(.tertiary).lineLimit(1)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                }
+            // It always keeps its place, so the lines do not move when you begin to write.
+            Button(action: send) { Text(verbatim: "↩ \(L("Send"))").contentShape(Rectangle()) }
+                .buttonStyle(.plain).foregroundStyle(session.acceptsReply ? AnyShapeStyle(palette.tint) : AnyShapeStyle(.secondary))
+                .disabled(!session.acceptsReply).padding(.leading, 14).help("\(session.replyObstacle ?? L("Send")) · ⇧↩ \(L("New line"))")
+                .opacity(draft.isEmpty ? 0 : 1).accessibilityHidden(draft.isEmpty)
         }
     }
 
-    private func press(_ key: KeyPress) -> KeyPress.Result {
-        if key.modifiers.contains(.control), key.characters == "c" || key.characters == "\u{3}" {
-            if session.activity == .working { session.interrupt() } else { draft = ""; recalled = nil }
-            return .handled
+    private func press(_ key: WritingField.Key) -> Bool {
+        switch key {
+        case .interrupt: if session.activity == .working { session.interrupt() } else { draft = ""; recalled = nil }
+        case .escape: if session.activity == .working { session.interrupt() }
+        case .up: return recall(-1)
+        case .down: return recall(1)
+        case .letter(let letter):
+            // The pause avoids answering with a key that was meant for the previous line.
+            guard draft.isEmpty, session.request != nil, ["y", "n"].contains(letter), Date.now.timeIntervalSince(session.since) > 0.6 else { return false }
+            session.decide(allow: letter == "y")
         }
-        if key.key == .escape, session.activity == .working { session.interrupt(); return .handled }
-        if key.key == .return, key.modifiers.contains(.shift) { draft += "\n"; return .handled }
-        // The pause avoids answering with a key that was meant for the previous line.
-        if draft.isEmpty, session.request != nil, key.modifiers.isEmpty, Date.now.timeIntervalSince(session.since) > 0.6 {
-            if key.characters == "y" { session.decide(allow: true); return .handled }
-            if key.characters == "n" { session.decide(allow: false); return .handled }
-        }
-        if key.key == .upArrow || key.key == .downArrow { return recall(key.key == .upArrow ? -1 : 1) }
-        return .ignored
+        return true
     }
 
-    private func recall(_ step: Int) -> KeyPress.Result {
+    private func recall(_ step: Int) -> Bool {
         let past = session.talk.turns.map(\.prompt).filter { !$0.isEmpty }
         // Inside a longer text the arrows move the cursor.
-        guard !past.isEmpty, draft.isEmpty || recalled.map({ $0 < past.count && past[$0] == draft }) == true else { return .ignored }
+        guard !past.isEmpty, draft.isEmpty || recalled.map({ $0 < past.count && past[$0] == draft }) == true else { return false }
         let next = (draft.isEmpty ? past.count : recalled ?? past.count) + step
-        guard next >= 0 else { return .handled }
+        guard next >= 0 else { return true }
         recalled = next < past.count ? next : nil
         draft = next < past.count ? past[next] : ""
-        return .handled
+        return true
     }
 
     private func send() {
@@ -202,7 +216,7 @@ struct ConsoleView: View {
         draft = ""
         recalled = nil
         // The commands of the agent draw their own menus.
-        if text.hasPrefix("/") { work.perform(.conversation) }
+        if text.hasPrefix("/") { session.lendTerminal() }
     }
 }
 
@@ -213,6 +227,7 @@ extension TerminalStyle {
 
 private struct StatusLine: View {
     let session: Session
+    let work: Workspace
     let style: TerminalStyle
 
     var body: some View {
@@ -225,8 +240,16 @@ private struct StatusLine: View {
         .font(style.font(-2)).lineLimit(1).padding(.horizontal, 20).frame(height: 26).background(style.palette.sidebar)
     }
 
+    private func act(_ command: Command) {
+        if work.selected != session.id { work.select(session) }
+        work.perform(command)
+    }
+
     private func line(hints: Bool, words: Bool) -> some View {
-        func hint(_ keys: String, _ word: String) -> Text { Text(words ? "\(keys) \(word)" : keys) }
+        func hint(_ keys: String, _ word: String, action: @escaping () -> Void) -> some View {
+            Button(action: action) { Text(words ? "\(keys) \(word)" : word).frame(maxHeight: .infinity).contentShape(Rectangle()) }
+                .buttonStyle(.plain).help(keys)
+        }
         return HStack(spacing: 14) {
             Text(session.folder.lastPathComponent).foregroundStyle(style.palette.tint)
             Text(session.status).foregroundStyle(session.needsYou ? AnyShapeStyle(style.palette.signal) : AnyShapeStyle(.secondary))
@@ -235,13 +258,13 @@ private struct StatusLine: View {
                     .help(L("How full the memory of this conversation is"))
             }
             Spacer(minLength: 0)
-            if hints {
-                Group {
-                    if session.activity == .working { hint("⌃C", L("Stop")) } else { hint("↑", L("Previous")) }
-                    hint(ShortcutStore.shared[.review].label, L("Changes"))
-                    hint(ShortcutStore.shared[.conversation].label, L("Original"))
-                }.foregroundStyle(.secondary)
-            }
+            Group {
+                if session.activity == .working { hint("⌃C", L("Stop")) { session.interrupt() } }
+                if hints {
+                    hint(ShortcutStore.shared[.review].label, L("Changes")) { act(.review) }
+                    hint(ShortcutStore.shared[.conversation].label, L("Original")) { act(.conversation) }
+                }
+            }.foregroundStyle(.secondary)
         }
     }
 }
@@ -326,6 +349,7 @@ private struct TurnLog: View {
             }
             if !(last && session.activity == .working) {
                 if !turn.edited.isEmpty { summary }
+                if last { FlowNote(session: session, work: work, style: style, fresh: !turn.edited.isEmpty) }
                 if last { checks }
             }
         }
@@ -356,6 +380,10 @@ private struct TurnLog: View {
                             .foregroundStyle(state == .passed ? AnyShapeStyle(palette.added) : state == .failed ? AnyShapeStyle(palette.removed) : AnyShapeStyle(.secondary))
                         Text(verbatim: item.text)
                     }
+                }
+                if !proof.busy, session.examiner.places > 0 {
+                    Button("→ \(L("To look at: {0}", String(session.examiner.places))) \(ShortcutStore.shared[.review].label)") { work.reviewing = true }
+                        .buttonStyle(.plain).foregroundStyle(palette.tint)
                 }
                 if !proof.busy, !proof.agreement.proofs.isEmpty {
                     Button("→ \(L("Proof report…")) \(ShortcutStore.shared[.report].label)") { work.sheet = .report(session) }
@@ -413,16 +441,7 @@ private struct StepLog: View {
         if !step.changes.isEmpty {
             let shown = open ? step.changes : Array(step.changes.prefix(12))
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(shown.enumerated()), id: \.offset) { _, change in
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text(verbatim: String(repeating: " ", count: max(0, 5 - String(change.number).count)) + "\(change.number) ").foregroundStyle(.tertiary)
-                        Text(verbatim: (change.kind == .added ? "+ " : change.kind == .removed ? "- " : "  ") + change.text)
-                            .foregroundStyle(change.kind == .added ? palette.added : change.kind == .removed ? palette.removed : palette.text.opacity(0.65))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.vertical, 1)
-                    .background(change.kind == .added ? palette.added.opacity(0.1) : change.kind == .removed ? palette.removed.opacity(0.1) : .clear)
-                }
+                CodeRows(rows: shown.map { CodeRow(number: $0.number, kind: $0.kind == .added ? .added : $0.kind == .removed ? .removed : .same, text: $0.text) }, path: step.detail, style: style).equatable()
                 if shown.count < step.changes.count { more(step, step.changes.count - shown.count) }
             }.font(style.font(-1)).textSelection(.enabled)
         } else if step.kind == .run || step.state == .failed || open {

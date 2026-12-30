@@ -3,10 +3,10 @@ import Observation
 
 enum Command: String, CaseIterable, Identifiable {
     case newTask, newTerminal, openFolder, openFile, close
-    case palette, inbox, answerNext, review, check, history, conversation, report
+    case palette, inbox, answerNext, review, flow, check, history, conversation, report
     case previousSession, nextSession, rename, find
     case splitRight, splitDown, nextPane, previousPane, zoomPane, hidePane
-    case sidebar, concentrate, shortcuts
+    case files, sidebar, concentrate, shortcuts
 
     enum Group: CaseIterable {
         case agents, sessions, panes, view
@@ -23,10 +23,10 @@ enum Command: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var group: Group {
         switch self {
-        case .newTask, .inbox, .answerNext, .review, .check, .history, .conversation, .report: return .agents
+        case .newTask, .inbox, .answerNext, .review, .flow, .check, .history, .conversation, .report: return .agents
         case .newTerminal, .openFolder, .openFile, .close, .previousSession, .nextSession, .rename, .find: return .sessions
         case .splitRight, .splitDown, .nextPane, .previousPane, .zoomPane, .hidePane: return .panes
-        case .palette, .sidebar, .concentrate, .shortcuts: return .view
+        case .palette, .files, .sidebar, .concentrate, .shortcuts: return .view
         }
     }
 
@@ -41,6 +41,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .inbox: return L("Inbox")
         case .answerNext: return L("Go to who needs you")
         case .review: return L("Review changes")
+        case .flow: return L("Flow of the change")
         case .check: return L("Check the work")
         case .report: return L("Proof report…")
         case .history: return L("Go back in time…")
@@ -55,6 +56,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .previousPane: return L("Previous pane")
         case .zoomPane: return L("Enlarge pane")
         case .hidePane: return L("Hide pane")
+        case .files: return L("Show or hide the files")
         case .sidebar: return L("Show or hide sidebar")
         case .concentrate: return L("Concentration")
         case .shortcuts: return L("Keyboard shortcuts")
@@ -72,6 +74,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .inbox: return "tray"
         case .answerNext: return "arrow.turn.down.right"
         case .review: return "plus.forwardslash.minus"
+        case .flow: return "point.topleft.down.to.point.bottomright.curvepath"
         case .check: return "checklist"
         case .report: return "doc.text"
         case .history: return "clock.arrow.circlepath"
@@ -85,6 +88,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .nextPane, .previousPane: return "rectangle.on.rectangle"
         case .zoomPane: return "arrow.up.left.and.arrow.down.right"
         case .hidePane: return "eye.slash"
+        case .files: return "folder"
         case .sidebar: return "sidebar.left"
         case .concentrate: return "viewfinder"
         case .shortcuts: return "keyboard"
@@ -102,6 +106,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .inbox: return Shortcut("i")
         case .answerNext: return Shortcut("j")
         case .review: return Shortcut("r")
+        case .flow: return Shortcut("e", [.command, .shift])
         case .check: return Shortcut("u")
         case .report: return Shortcut("c", [.command, .shift])
         case .history: return Shortcut("y")
@@ -116,6 +121,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .previousPane: return Shortcut("[")
         case .zoomPane: return Shortcut("return", [.command, .shift])
         case .hidePane: return Shortcut("w", [.command, .option])
+        case .files: return Shortcut("b")
         case .sidebar: return Shortcut("s", [.command, .control])
         case .concentrate: return Shortcut("f", [.command, .shift])
         case .shortcuts: return Shortcut("/")
@@ -217,7 +223,8 @@ extension Workspace {
         case .check: checkCurrent()
         case .report: if let current { sheet = .report(current) }
         case .history: reviewing = true; remembering = true
-        case .conversation: current?.friendly.toggle(); focusCurrent()
+        case .conversation: if current?.flowing == true { current?.flowing = false } else { current?.changeView() }; focusCurrent()
+        case .flow: current?.flowing.toggle(); focusCurrent()
         case .previousSession: cycle(-1)
         case .nextSession: cycle(1)
         case .rename: if let current { sheet = .details(current) }
@@ -228,6 +235,7 @@ extension Workspace {
         case .previousPane: cyclePane(-1)
         case .zoomPane: zoomed.toggle(); focusCurrent()
         case .hidePane: hidePane()
+        case .files: toggleFiles()
         case .sidebar: toggleSidebar()
         case .concentrate: concentrating.toggle(); focusCurrent()
         case .shortcuts: sheet = .shortcuts
@@ -236,7 +244,7 @@ extension Workspace {
 
     func available(_ command: Command) -> Bool {
         switch command {
-        case .close, .rename, .find, .review, .check, .concentrate: return current != nil
+        case .close, .rename, .find, .review, .check, .files, .concentrate: return current != nil
         case .previousSession, .nextSession: return sessions.count > 1
         case .nextPane, .previousPane, .zoomPane, .hidePane: return (layout?.sessions.count ?? 0) > 1
         case .answerNext: return !inbox.isEmpty
@@ -247,10 +255,21 @@ extension Workspace {
         }
     }
 
+    func toggleFiles() {
+        let shown = showsFiles
+        concentrating = false
+        filesWanted = !shown
+        if !shown, !filesFit { reviewing = false }
+        focusCurrent()
+    }
+
     func toggleSidebar() {
         let defaults = UserDefaults.standard
         let mode = SidebarMode(rawValue: defaults.string(forKey: "sidebarMode") ?? "") ?? .automatic
-        defaults.set((showsSidebar(mode) ? SidebarMode.hidden : .visible).rawValue, forKey: "sidebarMode")
+        let shown = showsSidebar(mode)
+        defaults.set((shown ? SidebarMode.hidden : .visible).rawValue, forKey: "sidebarMode")
+        // Without room for both, the last one you ask for wins.
+        if !shown, !filesLeaveRoom { filesWanted = false }
         concentrating = false
         focusCurrent()
     }

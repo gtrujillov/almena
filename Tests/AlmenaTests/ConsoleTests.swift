@@ -47,7 +47,7 @@ private func data(_ name: String, _ more: [String: Any] = [:]) throws -> Data {
 @Test func messagesKeepTheirShape() {
     #expect(RichText.blocks("# Title\nOne\ntwo\n\n- a\n  - b\n1. c\n> q\n---\n```swift\nlet x = 1\n\n```\n| a | b |\n| - | - |") == [
         .heading("Title"), .paragraph("One\ntwo"), .item(mark: "•", depth: 0, "a"), .item(mark: "•", depth: 1, "b"),
-        .item(mark: "1.", depth: 0, "c"), .quote("q"), .rule, .code("let x = 1\n"), .code("| a | b |\n| - | - |")])
+        .item(mark: "1.", depth: 0, "c"), .quote("q"), .rule, .code("let x = 1\n", "swift"), .code("| a | b |\n| - | - |")])
     // Still being written.
     #expect(RichText.blocks("Look:\n```\nhalf") == [.paragraph("Look:"), .code("half")])
 }

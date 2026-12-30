@@ -155,6 +155,7 @@ private struct SessionRow: View {
                     Text(session.name).lineLimit(1).truncationMode(.middle)
                         .fontWeight(selected ? .semibold : .regular)
                     Spacer(minLength: 2)
+                    if session.activity != .working, session.examiner.places > 0 { LookBadge(places: session.examiner.places, palette: palette) }
                     if !session.verification.agreement.isEmpty { ScoreBadge(verification: session.verification, palette: palette) }
                     if selected && differentiate {
                         Image(systemName: "checkmark").foregroundStyle(palette.tint)

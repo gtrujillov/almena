@@ -6,7 +6,7 @@ struct Snapshots: Sendable {
     let store: URL
     var git = Git()
 
-    private func environment(for root: URL) async throws -> [String: String] {
+    func environment(for root: URL) async throws -> [String: String] {
         let path = try await git.run(["rev-parse", "--path-format=absolute", "--git-path", "objects"], in: root)
         try FileManager.default.createDirectory(at: store, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return ["GIT_OBJECT_DIRECTORY": store.path, "GIT_ALTERNATE_OBJECT_DIRECTORIES": path.trimmingCharacters(in: .newlines)]
@@ -32,9 +32,20 @@ struct Snapshots: Sendable {
 
     func changes(in folder: URL, from old: String, to new: String) async throws -> [FileChange] {
         guard let root = await git.root(of: folder) else { return [] }
+        return try await compare(in: root, from: old, to: new).changes
+    }
+
+    /// Everything that differs, and whether it was too much to read whole.
+    func compare(in root: URL, from old: String, to new: String, limit: Int = 32_000_000) async throws -> (changes: [FileChange], whole: Bool) {
         let text = try await git.run(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-M", "--src-prefix=a/", "--dst-prefix=b/", old, new, "--"],
-                                     in: root, extra: try await environment(for: root))
-        return FileChange.parse(text).sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+                                     in: root, limit: limit, extra: try await environment(for: root))
+        return (FileChange.parse(text).sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }, text.utf8.count <= limit)
+    }
+
+    /// A file as it was, or nil if it is too large to read.
+    func text(_ path: String, at tree: String, in root: URL, limit: Int = 2_000_000, extra: [String: String]) async throws -> String? {
+        let text = try await git.run(["cat-file", "blob", "\(tree):\(path)"], in: root, limit: limit, extra: extra)
+        return text.utf8.count <= limit ? text : nil
     }
 
     /// Leaves the files as they were. `current` must be a photograph of this very moment: everything that is
