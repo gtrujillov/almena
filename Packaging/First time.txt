@@ -1,0 +1,15 @@
+ENGLISH
+1. Drag Almena to Applications and open it.
+2. macOS says that it cannot verify the app, because the beta is not notarized by Apple.
+   Click Done. Do not click Move to Trash.
+3. Open System Settings > Privacy & Security, scroll down and click Open Anyway.
+You only do this once with each version.
+
+ESPAÑOL
+1. Arrastra Almena a Aplicaciones y ábrela.
+2. macOS dirá que no puede verificar la app, porque la beta no está notarizada por Apple.
+   Pulsa Aceptar. No pulses Trasladar a la Papelera.
+3. Abre Ajustes del Sistema > Privacidad y seguridad, baja y pulsa Abrir igualmente.
+Solo se hace una vez con cada versión.
+
+https://gtrujillov.github.io/almena/

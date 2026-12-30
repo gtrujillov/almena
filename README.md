@@ -49,7 +49,7 @@ The first time you open it, more than a hundred thousand points of light tell th
 ## Install
 
 1. Download the `.dmg` from [Releases](https://github.com/gtrujillov/almena/releases/latest) and drag Almena to Applications.
-2. Open it. **The beta is not notarized by Apple yet**, so macOS will block it the first time. Go to **System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
+2. Open it. **The beta is not notarized by Apple**, so macOS will block it the first time. Close that message with **Done**, not with *Move to Trash*. Then go to **System Settings → Privacy & Security** and click **Open Anyway**. You only do this once.
 
 Each release includes a SHA-256 file to check the download. The welcome also verifies the signature of the app on your Mac.
 
