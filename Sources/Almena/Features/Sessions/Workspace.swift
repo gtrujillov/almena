@@ -351,9 +351,10 @@ final class Workspace {
         return layout
     }
 
-    func split(_ axis: PaneLayout.Axis) {
-        guard let selected, let layout else { add(.shell); return }
-        let session = make(.shell, in: folder)
+    func split(_ axis: PaneLayout.Axis, with program: Program = .shell) {
+        guard let selected, let layout else { add(program); return }
+        let session = make(program, in: folder)
+        if program.executable != nil { notifier?.requestAccess() }
         adopt(session)
         zoomed = false
         concentrating = false
@@ -470,6 +471,28 @@ final class Workspace {
         layout = layout?.replacing(session.id, with: fresh.id)
         if selected == session.id { selected = fresh.id }
         select(fresh)
+    }
+
+    /// A terminal where nothing was written becomes the agent, in the same place.
+    func swap(_ session: Session, for program: Program) {
+        guard session.untouched, let index = sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        let fresh = make(program, in: session.folder, worktree: session.worktree)
+        session.stop()
+        session.history.forget()
+        adopt(fresh)
+        sessions.removeLast()
+        sessions[index] = fresh
+        layout = layout?.replacing(session.id, with: fresh.id)
+        if selected == session.id { selected = nil }
+        notifier?.requestAccess()
+        select(fresh)
+    }
+
+    func openGuest(of session: Session, with program: Program) {
+        guard let guest = session.guest else { return }
+        session.dismissGuest()
+        if selected != session.id { select(session) }
+        add(program, in: guest.folder)
     }
 
     func close(_ session: Session) {

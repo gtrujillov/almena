@@ -217,7 +217,7 @@ extension Workspace {
         case .check: checkCurrent()
         case .report: if let current { sheet = .report(current) }
         case .history: reviewing = true; remembering = true
-        case .conversation: current?.friendly.toggle(); focusCurrent()
+        case .conversation: current?.changeView(); focusCurrent()
         case .previousSession: cycle(-1)
         case .nextSession: cycle(1)
         case .rename: if let current { sheet = .details(current) }

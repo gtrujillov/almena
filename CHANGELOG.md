@@ -4,6 +4,15 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+### New
+- **Everything has a button.** The **Panes** button splits the window to the right or down and opens the agent you choose. Each pane has its own buttons to enlarge, hide and close it, and `+` lists all that you can start. The shortcuts are still there.
+- **Start with an agent in one click.** A new terminal offers your agents until you write in it.
+
+### Better
+- The change between the Almena view and the terminal is a switch that you can see, with both names.
+- If you open Claude Code by hand in an ordinary terminal, Almena tells you and offers its readable view.
+- When you go to the terminal for one answer or a `/` command, the readable view comes back by itself.
+
 ### Fixed
 - The voice mode of your agents can use the microphone inside Almena. macOS asks you the first time, and Almena does not record or send audio.
 - A repository that arrives with its own Git programs, for example in a `.zip`, can no longer run them just because Almena shows its changes. Almena tells you which ones they are and asks first.

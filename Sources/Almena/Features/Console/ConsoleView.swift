@@ -56,7 +56,7 @@ struct ConsoleView: View {
                 .onChange(of: session.talk.turns.count) { reader.scrollTo(Self.bottom, anchor: .bottom) }
                 .onChange(of: session.activity) { if session.activity.blocks { reader.scrollTo(Self.bottom, anchor: .bottom) } }
             } } }
-            StatusLine(session: session, style: style)
+            StatusLine(session: session, work: work, style: style)
         }
         .font(style.font()).foregroundStyle(palette.text).tint(palette.tint).background(palette.canvas)
         .onChange(of: session.focusRequests, initial: true) { if session.active { writing = true } }
@@ -136,11 +136,11 @@ struct ConsoleView: View {
                 HStack(spacing: 20) {
                     choice("y", L("Allow once")) { session.decide(allow: true) }
                     choice("n", L("Deny")) { session.decide(allow: false) }
-                    choice(ShortcutStore.shared[.conversation].label, L("More options in the terminal")) { work.perform(.conversation) }
+                    choice(ShortcutStore.shared[.conversation].label, L("More options in the terminal")) { session.lendTerminal() }
                 }
             } else {
                 Text(verbatim: session.reason).textSelection(.enabled)
-                choice(ShortcutStore.shared[.conversation].label, L("Answer in the terminal")) { work.perform(.conversation) }
+                choice(ShortcutStore.shared[.conversation].label, L("Answer in the terminal")) { session.lendTerminal() }
             }
         }
         .padding(.leading, 14).padding(.vertical, 2)
@@ -166,6 +166,11 @@ struct ConsoleView: View {
                 .textFieldStyle(.plain).lineLimit(1...20).focused($writing).onSubmit(send)
                 .accessibilityLabel(L("Message for {0}…", session.program.name))
                 .onKeyPress(phases: .down, action: press)
+            if !draft.isEmpty {
+                Button(action: send) { Text(verbatim: "↩ \(L("Send"))").contentShape(Rectangle()) }
+                    .buttonStyle(.plain).foregroundStyle(session.acceptsReply ? AnyShapeStyle(palette.tint) : AnyShapeStyle(.secondary))
+                    .disabled(!session.acceptsReply).padding(.leading, 14).help(session.replyObstacle ?? L("Send"))
+            }
         }
     }
 
@@ -202,7 +207,7 @@ struct ConsoleView: View {
         draft = ""
         recalled = nil
         // The commands of the agent draw their own menus.
-        if text.hasPrefix("/") { work.perform(.conversation) }
+        if text.hasPrefix("/") { session.lendTerminal() }
     }
 }
 
@@ -213,6 +218,7 @@ extension TerminalStyle {
 
 private struct StatusLine: View {
     let session: Session
+    let work: Workspace
     let style: TerminalStyle
 
     var body: some View {
@@ -225,8 +231,16 @@ private struct StatusLine: View {
         .font(style.font(-2)).lineLimit(1).padding(.horizontal, 20).frame(height: 26).background(style.palette.sidebar)
     }
 
+    private func act(_ command: Command) {
+        if work.selected != session.id { work.select(session) }
+        work.perform(command)
+    }
+
     private func line(hints: Bool, words: Bool) -> some View {
-        func hint(_ keys: String, _ word: String) -> Text { Text(words ? "\(keys) \(word)" : keys) }
+        func hint(_ keys: String, _ word: String, action: @escaping () -> Void) -> some View {
+            Button(action: action) { Text(words ? "\(keys) \(word)" : word).frame(maxHeight: .infinity).contentShape(Rectangle()) }
+                .buttonStyle(.plain).help(keys)
+        }
         return HStack(spacing: 14) {
             Text(session.folder.lastPathComponent).foregroundStyle(style.palette.tint)
             Text(session.status).foregroundStyle(session.needsYou ? AnyShapeStyle(style.palette.signal) : AnyShapeStyle(.secondary))
@@ -235,13 +249,13 @@ private struct StatusLine: View {
                     .help(L("How full the memory of this conversation is"))
             }
             Spacer(minLength: 0)
-            if hints {
-                Group {
-                    if session.activity == .working { hint("⌃C", L("Stop")) } else { hint("↑", L("Previous")) }
-                    hint(ShortcutStore.shared[.review].label, L("Changes"))
-                    hint(ShortcutStore.shared[.conversation].label, L("Original"))
-                }.foregroundStyle(.secondary)
-            }
+            Group {
+                if session.activity == .working { hint("⌃C", L("Stop")) { session.interrupt() } }
+                if hints {
+                    hint(ShortcutStore.shared[.review].label, L("Changes")) { act(.review) }
+                    hint(ShortcutStore.shared[.conversation].label, L("Original")) { act(.conversation) }
+                }
+            }.foregroundStyle(.secondary)
         }
     }
 }
