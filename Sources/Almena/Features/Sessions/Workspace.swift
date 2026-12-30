@@ -4,19 +4,22 @@ import Observation
 @MainActor @Observable
 final class Workspace {
     enum Sheet: Identifiable {
-        case palette, inbox, shortcuts, welcome
+        case palette, inbox, shortcuts
         case task(TaskDraft)
         case details(Session)
+        case project(URL)
         case editor(Document)
+        case report(Session)
         var id: String {
             switch self {
             case .palette: return "palette"
             case .inbox: return "inbox"
             case .shortcuts: return "shortcuts"
-            case .welcome: return "welcome"
             case .task: return "task"
             case .details(let session): return "details/\(session.id)"
+            case .project(let folder): return "project/\(folder.path)"
             case .editor(let document): return "editor/\(document.id)"
+            case .report(let session): return "report/\(session.id)"
             }
         }
     }
@@ -41,10 +44,19 @@ final class Workspace {
     var error: String?
     /// Changes whenever an agent finishes something, so the review can refresh.
     private(set) var pulse = 0
+    var remembering = false
+    /// The plan is the same for all the sessions, so the last report is enough.
+    private(set) var limits: UsageLimits?
+    /// Shows the editor of the agreement in the review.
+    var agreeing = false
+    @ObservationIgnored private var watcher: FolderWatcher?
+    @ObservationIgnored private var watched: URL?
     @ObservationIgnored var pendingAction: (() -> Void)?
 
     var folder: URL { current?.folder ?? lastFolder }
-    var hasSheet: Bool { sheet != nil }
+    /// The welcome covers the window.
+    var touring = false
+    var hasSheet: Bool { sheet != nil || touring }
     var current: Session? { sessions.first { $0.id == selected } }
     var editing: Document? { if case .editor(let document) = sheet { return document } else { return nil } }
 
@@ -55,15 +67,42 @@ final class Workspace {
         }
     }
 
+    /// Pinned ones first, in the order in which they were pinned.
     var projects: [URL] {
         var seen = Set<URL>()
-        return sessions.map(project).filter { seen.insert($0).inserted }
+        return (looks.filter(\.pinned).map(\.folder) + sessions.map(project)).filter { seen.insert($0).inserted }
+    }
+
+    /// The order of the sidebar, which is also the one of ⌘1–9.
+    var ordered: [Session] { projects.flatMap(sessions(in:)) }
+    func sessions(in folder: URL) -> [Session] { sessions.filter { project($0) == folder } }
+
+    private(set) var looks: [ProjectLook] = []
+    func look(_ folder: URL) -> ProjectLook { looks.first { $0.folder == folder } ?? ProjectLook(folder: folder) }
+
+    func set(_ look: ProjectLook) {
+        var look = look
+        look.name = look.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let place = looks.firstIndex { $0.folder == look.folder }
+        if let place, looks[place].pinned == look.pinned, !look.isPlain { looks[place] = look } else {
+            if let place { looks.remove(at: place) }
+            if !look.isPlain { looks.append(look) }
+        }
+        save()
+    }
+
+    func pin(_ folder: URL, _ pinned: Bool) {
+        var look = look(folder)
+        look.pinned = pinned
+        set(look)
     }
 
     /// Worktrees stay under the project they came from.
     func project(_ session: Session) -> URL { session.worktree?.repository ?? session.folder }
 
     func projectName(_ url: URL) -> String {
+        let chosen = look(url).name
+        if !chosen.isEmpty { return chosen }
         let name = url.lastPathComponent
         let duplicate = projects.contains { $0 != url && $0.lastPathComponent == name }
         return duplicate ? (url.path as NSString).abbreviatingWithTildeInPath : name
@@ -94,14 +133,18 @@ final class Workspace {
 
     private func restore() {
         guard let saved = store?.load() else { return }
+        looks = saved.looks ?? []
         for item in saved.sessions {
             let program = item.executable.map { url in
                 agents.agents.first { $0.executable == url } ?? Program(name: item.programName, executable: url)
             } ?? .shell
             let session = Session(program, folder: item.folder, name: item.name, worktree: item.worktree,
-                                  id: item.id, conversation: item.conversation)
+                                  id: item.id, conversation: item.conversation,
+                                  verification: Verification(folder: item.folder, agreement: item.agreement ?? Agreement()),
+                                  history: History(folder: item.folder, saved: item.history))
             session.note = item.note
             adopt(session)
+            Task { await session.verification.refresh() }
         }
         let known = Set(sessions.map(\.id))
         layout = (saved.layout?.sessions ?? []).filter { !known.contains($0) }
@@ -112,8 +155,10 @@ final class Workspace {
     func save() {
         store?.save(SavedWorkspace(sessions: sessions.map {
             SavedSession(id: $0.id, name: $0.name, note: $0.note, folder: $0.folder, executable: $0.program.executable,
-                         programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree)
-        }, selected: selected, layout: layout))
+                         programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree,
+                         agreement: $0.verification.agreement.isEmpty ? nil : $0.verification.agreement,
+                         history: $0.history.saved)
+        }, selected: selected, layout: layout, looks: looks.isEmpty ? nil : looks))
     }
 
     private func adopt(_ session: Session) {
@@ -122,16 +167,87 @@ final class Workspace {
             self.select($0)
         }
         session.onEvent = { [weak self] session, alert in self?.handle(session, alert: alert) }
+        session.onLimits = { [weak self] in if $0.short != nil || $0.week != nil { self?.limits = $0 } }
+        session.verification.changed = { [weak self] in self?.save() }
+        session.history.changed = { [weak self] in self?.save() }
         sessions.append(session)
     }
 
+    private func announce(_ session: Session) {
+        notifier?.post(session: session.id, title: "\(session.name) · \(session.headline)", body: session.reason)
+    }
+
     private func handle(_ session: Session, alert: Bool) {
-        if alert {
-            notifier?.post(session: session.id, title: "\(session.name) · \(session.activity.title)", body: session.reason)
-        } else if !session.needsYou { notifier?.clear(session: session.id) }
+        let proof = session.verification
+        if session.activity == .working { proof.workStarted() }
+        else if session.activity == .finished, !session.ended, !proof.agreement.commands.isEmpty, checksByThemselves {
+            check(session, onlyPending: true)
+            notifier?.badge(inbox.count)
+            pulse += 1
+            save()
+            return
+        } else { Task { await proof.refresh() } }
+        if alert { announce(session) } else if !session.needsYou { notifier?.clear(session: session.id) }
         notifier?.badge(inbox.count)
         if session.activity != .working { pulse += 1 }
         save()
+    }
+
+    // MARK: Checks
+
+    private var checksByThemselves: Bool { defaults.object(forKey: "autoChecks") as? Bool ?? true }
+
+    func check(_ session: Session, onlyPending: Bool = false) {
+        let checks = session.verification.check(onlyPending: onlyPending)
+        Task {
+            // One notice, with the result, instead of one when it ends and another when it is checked.
+            if await checks.value, session.checksEnded() { announce(session) }
+            notifier?.badge(inbox.count)
+            pulse += 1
+        }
+    }
+
+    func checkCurrent() {
+        guard let current else { return }
+        reviewing = true
+        if current.verification.agreement.commands.isEmpty { agreeing = true } else { check(current) }
+    }
+
+    func sendFailures(_ session: Session) {
+        guard let text = session.verification.failures, session.reply(text) else { return }
+        session.seen()
+        notifier?.badge(inbox.count)
+    }
+
+    // MARK: Going back
+
+    func goBack(_ session: Session, to moment: Moment) {
+        // Two hands on the same files would mix the present with the past.
+        if let busy = sessions.first(where: { $0.folder == session.folder && $0.activity == .working && !$0.ended }) {
+            error = L("{0} is working on these files. Wait for it to finish, or stop it.", busy.name)
+            return
+        }
+        guard interaction.confirm(L("Go back to before “{0}”?", moment.label),
+                                  L("The files return to how they were, also those you edited yourself. Commits and ignored files do not change. You can undo it from the same list. The agent will not know, so tell it in your next message."),
+                                  action: L("Go back")) else { return }
+        Task {
+            do { try await session.history.goBack(to: moment) } catch { self.error = error.localizedDescription }
+            pulse += 1
+            await session.verification.refresh()
+        }
+    }
+
+    /// Follows the files of the visible session, whoever edits them.
+    private func watch(_ session: Session) {
+        guard watched != session.folder else { return }
+        watched = session.folder
+        watcher = FolderWatcher(session.folder) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let current = self.current else { return }
+                if self.reviewing { self.pulse += 1 }
+                if !current.verification.busy { Task { await current.verification.refresh() } }
+            }
+        }
     }
 
     func seeCurrent() {
@@ -155,13 +271,15 @@ final class Workspace {
         seeCurrent()
         if lastFolder != session.folder { library.load(for: project(session)) }
         lastFolder = session.folder
+        watch(session)
         save()
         focusCurrent()
     }
 
     func cycle(_ offset: Int) {
-        guard let index = sessions.firstIndex(where: { $0.id == selected }) else { return }
-        select(sessions[(index + offset + sessions.count) % sessions.count])
+        let all = ordered
+        guard let index = all.firstIndex(where: { $0.id == selected }) else { return }
+        select(all[(index + offset + all.count) % all.count])
     }
 
     func cyclePane(_ offset: Int) {
@@ -194,7 +312,7 @@ final class Workspace {
     }
 
     func showsSidebar(_ mode: SidebarMode) -> Bool {
-        !concentrating && (mode == .visible || (mode == .automatic && sidebarFits && sessions.count > 1))
+        !concentrating && (mode == .visible || (mode == .automatic && sidebarFits && (sessions.count > 1 || projects.count > 1)))
     }
 
     // MARK: Panes
@@ -227,7 +345,7 @@ final class Workspace {
     // MARK: Sessions
 
     private func make(_ program: Program, in directory: URL, name: String? = nil, prompt: String? = nil,
-                      worktree: Worktree? = nil) -> Session {
+                      worktree: Worktree? = nil, criteria: [Criterion] = []) -> Session {
         let base = name ?? program.name
         let names = Set(sessions.map(\.name))
         var title = base
@@ -236,12 +354,13 @@ final class Workspace {
             title = "\(base) \(index)"
             index += 1
         }
-        return Session(program, folder: directory, name: title, prompt: prompt, worktree: worktree)
+        return Session(program, folder: directory, name: title, prompt: prompt, worktree: worktree,
+                       verification: Verification(folder: directory, agreement: Agreement(criteria)))
     }
 
     func add(_ program: Program, in directory: URL? = nil, name: String? = nil, prompt: String? = nil,
-             worktree: Worktree? = nil) {
-        let session = make(program, in: directory ?? folder, name: name, prompt: prompt, worktree: worktree)
+             worktree: Worktree? = nil, criteria: [Criterion] = []) {
+        let session = make(program, in: directory ?? folder, name: name, prompt: prompt, worktree: worktree, criteria: criteria)
         adopt(session)
         if program.executable != nil { notifier?.requestAccess() }
         select(session)
@@ -250,9 +369,36 @@ final class Workspace {
     func start(_ draft: TaskDraft) async throws {
         let text = draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = draft.title
-        let worktree = draft.separate ? try await git.addWorktree(for: draft.folder, name: title) : nil
-        add(draft.program, in: worktree?.folder ?? draft.folder, name: title, prompt: text, worktree: worktree)
+        let worktree = draft.separate ? try await prepare(draft) : nil
+        let criteria = draft.agreed
+        remember(criteria, for: draft.folder)
+        add(draft.program, in: worktree?.folder ?? draft.folder, name: title,
+            prompt: Agreement.request(text, criteria: criteria), worktree: worktree, criteria: criteria)
     }
+
+    /// A new copy only has what Git keeps. This adds the files the project asks for and runs its command.
+    private func prepare(_ draft: TaskDraft) async throws -> Worktree {
+        let command = draft.setup.trimmingCharacters(in: .whitespacesAndNewlines)
+        var all = rememberedSetups
+        all[draft.folder.path] = command.isEmpty ? nil : command
+        defaults.set(all, forKey: "setups")
+        let worktree = try await git.addWorktree(for: draft.folder, name: draft.title)
+        do {
+            try await git.copy(await git.included(in: worktree.repository), from: worktree.repository, to: worktree.folder)
+            if !command.isEmpty {
+                let result = await CheckRunner().run(command, in: worktree.folder, environment: await ShellEnvironment.shared.forChecks())
+                try Task.checkCancellation()
+                if !result.passed { throw Git.Failure(message: L("“{0}” failed, so the task has not started.", command) + "\n" + String(result.output.suffix(400))) }
+            }
+            try Task.checkCancellation()
+            return worktree
+        } catch {
+            await git.discard(worktree)
+            throw error
+        }
+    }
+
+    private var rememberedSetups: [String: String] { defaults.dictionary(forKey: "setups") as? [String: String] ?? [:] }
 
     func compose(prompt: Prompt? = nil, in directory: URL? = nil) {
         guard let program = agents.agents.first(where: { $0.id == defaults.string(forKey: "lastAgent") }) ?? agents.agents.first else {
@@ -266,7 +412,19 @@ final class Workspace {
             catch { self.error = error.localizedDescription; return }
         }
         library.load(for: base)
+        draft.setup = rememberedSetups[base.path] ?? ""
+        draft.criteria = (rememberedChecks[base.path] ?? []).map { Criterion($0, runs: true) }
         sheet = .task(draft)
+    }
+
+    private var rememberedChecks: [String: [String]] { defaults.dictionary(forKey: "checks") as? [String: [String]] ?? [:] }
+
+    /// The commands of a project are usually the same. Sentences belong to one task.
+    private func remember(_ criteria: [Criterion], for project: URL) {
+        var all = rememberedChecks
+        let commands = criteria.filter(\.runs).map(\.text)
+        all[project.path] = commands.isEmpty ? nil : commands
+        defaults.set(all, forKey: "checks")
     }
 
     func remember(agent: Program) { defaults.set(agent.id, forKey: "lastAgent") }
@@ -274,7 +432,7 @@ final class Workspace {
     func reopen(_ session: Session) {
         guard session.ended, let index = sessions.firstIndex(where: { $0.id == session.id }) else { return }
         let fresh = Session(session.program, folder: session.folder, name: session.name, worktree: session.worktree,
-                            conversation: session.conversation)
+                            conversation: session.conversation, verification: session.verification, history: session.history)
         fresh.note = session.note
         fresh.comments = session.comments
         adopt(fresh)
@@ -291,6 +449,7 @@ final class Workspace {
             || interaction.confirm(L("Close {0}?", session.name), L("Its process will stop."), action: L("Close"))
         else { return }
         session.stop()
+        session.history.forget()
         sessions.remove(at: index)
         let rest = layout?.removing(session.id)
         layout = rest

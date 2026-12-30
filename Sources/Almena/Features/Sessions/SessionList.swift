@@ -24,8 +24,8 @@ struct SessionList: View {
                     LazyVStack(alignment: .leading, spacing: 3) {
                         if !work.inbox.isEmpty { waiting }
                         ForEach(work.projects, id: \.self) { project in
-                            ProjectHeading(project: project, work: work)
-                            ForEach(work.sessions.filter { work.project($0) == project }) { session in
+                            ProjectHeading(project: project, work: work, palette: palette)
+                            ForEach(work.sessions(in: project)) { session in
                                 SessionRow(session: session, work: work, palette: palette).id(session.id)
                             }
                         }
@@ -35,6 +35,7 @@ struct SessionList: View {
                     if let id = work.selected { reader.scrollTo(id) }
                 }
             }
+            if let limits = work.limits { LimitsView(limits: limits, palette: palette).padding(.horizontal, 20).padding(.vertical, 10) }
             Divider().padding(.horizontal, 15)
             HStack(spacing: 0) {
                 Button { work.chooseFolder() } label: {
@@ -64,14 +65,14 @@ struct SessionList: View {
             ForEach(work.inbox) { session in
                 Button { work.select(session) } label: {
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: session.activity.symbol).foregroundStyle(palette.signal).frame(width: 20)
+                        Image(systemName: session.symbol).foregroundStyle(palette.signal).frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Text(session.name).fontWeight(.medium).lineLimit(1)
                                 Spacer(minLength: 4)
                                 WaitingTime(since: session.since).font(.caption).foregroundStyle(.secondary)
                             }
-                            Text(session.reason.isEmpty ? session.activity.title : session.reason)
+                            Text(session.reason.isEmpty || session.verification.score.failed > 0 ? session.headline : session.reason)
                                 .font(.callout).foregroundStyle(.secondary).lineLimit(2)
                         }
                     }
@@ -79,7 +80,7 @@ struct SessionList: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(session.name), \(session.activity.title)").accessibilityValue(session.reason)
+                .accessibilityLabel("\(session.name), \(session.headline)").accessibilityValue(session.reason)
             }
         }
     }
@@ -88,22 +89,30 @@ struct SessionList: View {
 private struct ProjectHeading: View {
     let project: URL
     let work: Workspace
+    let palette: Palette
+    private var look: ProjectLook { work.look(project) }
+
+    @ViewBuilder private var launchers: some View {
+        Button(Command.newTask.title) { work.compose(in: project) }
+        Divider()
+        ForEach(work.agents.programs) { program in
+            Button { work.add(program, in: project) } label: { Label(program.name, systemImage: program.symbol) }
+        }
+    }
 
     var body: some View {
         HStack(spacing: 6) {
-            Label(work.projectName(project), systemImage: "folder")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1).truncationMode(.middle)
-                .accessibilityAddTraits(.isHeader)
-                .help(project.path)
+            HStack(spacing: 7) {
+                ProjectBadge(look: look)
+                Text(work.projectName(project))
+                    .foregroundStyle(look.color == nil && look.name.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(palette.text))
+                if look.pinned { Image(systemName: "pin.fill").font(.caption2).accessibilityLabel(L("Pinned")) }
+            }
+            .font(.subheadline.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            .help(project.path)
             Spacer(minLength: 0)
-            Menu {
-                Button(Command.newTask.title) { work.compose(in: project) }
-                Divider()
-                ForEach(work.agents.programs) { program in
-                    Button { work.add(program, in: project) } label: { Label(program.name, systemImage: program.symbol) }
-                }
-            } label: {
+            Menu { launchers } label: {
                 Image(systemName: "plus").frame(width: 22, height: 22).contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
@@ -112,6 +121,15 @@ private struct ProjectHeading: View {
         }
         .foregroundStyle(.secondary)
         .padding(.leading, 9).padding(.trailing, 6).padding(.top, 15).padding(.bottom, 1)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { work.sheet = .project(project) }
+        .contextMenu {
+            Button(look.pinned ? L("Unpin project") : L("Pin project")) { work.pin(project, !look.pinned) }
+            Button(L("Name, color and emoji…")) { work.sheet = .project(project) }
+            Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([project]) }
+            Divider()
+            launchers
+        }
     }
 }
 
@@ -124,7 +142,7 @@ private struct SessionRow: View {
     private var selected: Bool { session.id == work.selected }
     private var help: String {
         var lines = [session.name, session.status, session.folder.path]
-        if let index = work.sessions.firstIndex(where: { $0.id == session.id }), index < 9 { lines[0] += "   ⌘\(index + 1)" }
+        if let index = work.ordered.firstIndex(where: { $0.id == session.id }), index < 9 { lines[0] += "   ⌘\(index + 1)" }
         if !session.note.isEmpty { lines.append(session.note) }
         return lines.joined(separator: "\n")
     }
@@ -137,6 +155,7 @@ private struct SessionRow: View {
                     Text(session.name).lineLimit(1).truncationMode(.middle)
                         .fontWeight(selected ? .semibold : .regular)
                     Spacer(minLength: 2)
+                    if !session.verification.agreement.isEmpty { ScoreBadge(verification: session.verification, palette: palette) }
                     if selected && differentiate {
                         Image(systemName: "checkmark").foregroundStyle(palette.tint)
                     } else if session.worktree != nil && !hovered {
@@ -174,6 +193,11 @@ private struct SessionRow: View {
             Button(L("Reopen session")) { work.reopen(session) }
         } else {
             Button(L("Open another in this folder")) { work.add(session.program, in: session.folder) }
+        }
+        if let date = session.resumes {
+            Button(L("Do not continue at {0}", ContinueLater.text(date))) { session.continueLater(false) }
+        } else if let date = session.renewal {
+            Button(L("Continue when it renews, at {0}", ContinueLater.text(date))) { session.continueLater(true) }
         }
         Divider()
         Button(L("Close session"), role: .destructive) { work.close(session) }

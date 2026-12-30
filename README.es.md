@@ -4,13 +4,15 @@
 
 # Almena
 
-**Tus agentes trabajan. Tú decides.**
+**Tu agente dice que ha terminado. Almena lo comprueba.**
 
-Una terminal nativa para Mac que te muestra qué agente te necesita y por qué, y te deja responder sin soltar el teclado.
+La terminal para Mac pensada para trabajar con agentes. Mira qué hacen, comprueba lo que han hecho y entérate cuando te necesiten.
+
+[**Prueba la demostración en la web**](https://gtrujillov.github.io/almena/?lang=es)
 
 [**Descargar para Mac**](https://github.com/gtrujillov/almena/releases/latest) · [English](README.md) · [Avisar de un problema](https://github.com/gtrujillov/almena/issues/new/choose)
 
-Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · Español e inglés
+Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · 7 idiomas
 
 <img src="docs/assets/workspace-es-dark.png" alt="Almena con dos agentes en espera, una terminal y la revisión de cambios">
 
@@ -20,12 +22,24 @@ Beta gratuita · macOS 14 o posterior · Apple silicon e Intel · Español e ing
 
 ## Por qué
 
-Lanzar varios agentes es fácil. Saber cuál lleva diez minutos parado esperando un permiso, no tanto. Almena reúne todo el ciclo:
+Que un agente diga «hecho» no demuestra nada. Y con varios a la vez, uno puede llevar diez minutos parado esperando un permiso. Almena reúne todo el ciclo:
 
-1. **Empieza.** Pulsa `⌘N`, escribe la tarea y elige el agente. Si quieres, trabaja en su propio worktree de Git.
+1. **Acuerda.** Pulsa `⌘N`, escribe la tarea y, si quieres, qué significa terminado: un comando como `npm test` o una frase. El agente puede trabajar en su propio worktree de Git.
 2. **Entérate.** La luz se enciende cuando alguien te necesita. Primero van los permisos y las preguntas.
 3. **Responde.** Pulsa `⌘J` para ir allí o contesta desde la bandeja con `⌘I`.
-4. **Revisa.** Pulsa `⌘R`, haz clic en una línea, coméntala y envía todos los comentarios al agente.
+4. **Comprueba.** Cuando el agente termina, Almena ejecuta los comandos y te dice el resultado. Si cambia una sola línea de código, el resultado caduca.
+5. **Revisa.** Pulsa `⌘R`. Primero ves lo que puede doler: pruebas borradas, posibles claves, dependencias. Haz clic en una línea, coméntala y envía todos los comentarios al agente.
+6. **Enséñalo.** Pulsa `⇧⌘C` y tendrás un informe con lo que ha pasado, lo que ha fallado y lo que no ha comprobado nadie. Pégalo en tu pull request.
+
+Fija tus proyectos en la barra lateral y ponles nombre, color y emoji. Y si un límite de uso o un error para a un agente, lo sabes al momento.
+
+La barra lateral enseña cuánto queda de tu plan de Claude Code y cuándo se renueva. Si el límite para una tarea, Almena puede continuarla a esa hora, solo si se lo pides. Una tarea en su propia copia lleva los archivos indicados en `.worktreeinclude`, como `.env`, y se prepara con tu comando.
+
+¿Se ha torcido? `⌘Y` deja los archivos como estaban antes de cualquier mensaje.
+
+<div align="center"><img src="docs/assets/welcome-es.jpg" width="720" alt="La bienvenida de Almena: puntos de luz construyen una almena con el cursor encendido"></div>
+
+La primera vez que la abres, más de cien mil puntos de luz cuentan esta historia, y aprendes las teclas pulsándolas. Puedes volver a verla desde el menú Ayuda.
 
 <div align="center"><img src="docs/assets/inbox-es-dark.png" width="720" alt="Bandeja con un agente que pide permiso"></div>
 
@@ -34,7 +48,7 @@ Lanzar varios agentes es fácil. Saber cuál lleva diez minutos parado esperando
 1. Descarga el `.dmg` desde [Releases](https://github.com/gtrujillov/almena/releases/latest) y arrastra Almena a Aplicaciones.
 2. Ábrela. **La beta aún no está notarizada por Apple**, así que macOS la bloqueará la primera vez. Ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Solo se hace una vez.
 
-Cada versión incluye un archivo SHA-256 para comprobar la descarga.
+Cada versión incluye un archivo SHA-256 para comprobar la descarga. La bienvenida también verifica la firma de la app en tu Mac.
 
 ## Agentes
 
@@ -43,6 +57,8 @@ Cada versión incluye un archivo SHA-256 para comprobar la descarga.
 | Claude Code | Sí | Permisos, preguntas y fin de turno | La misma conversación |
 | Codex | Sí | Permisos, preguntas y fin de turno | Eliges en su lista |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code y cualquier otro programa | Insertas el prompt con un clic | Cuando envía una notificación o toca la campana | — |
+
+**La terminal, más fácil de leer.** Almena muestra Claude Code como un registro claro con la tipografía de tu terminal: tus órdenes, lo que ejecuta y cada cambio como un diff. Pulsa `y` o `n` para los permisos, `↑` para tus órdenes anteriores y `⌃C` para parar. Debajo sigue la vista original: pulsa `⌘E` para cambiar, o déjala por defecto en Ajustes. También puedes elegir quién te acompaña mientras trabaja, desde unos puntos discretos hasta un kickflip. Almena la dibuja con lo que el agente ya comunica, así que no gasta tokens extra. Los demás agentes usan la vista original.
 
 Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al abrirlos y nunca modifica tus archivos.
 
@@ -54,6 +70,11 @@ Los agentes usan tu cuenta y tu configuración. Almena les pasa sus ajustes al a
 | Bandeja | `⌘I` |
 | Ir a quien te necesita | `⌘J` |
 | Revisar cambios | `⌘R` |
+| Comprobar el trabajo | `⌘U` |
+| Informe de prueba para una pull request | `⇧⌘C` |
+| Volver atrás en el tiempo | `⌘Y` |
+| Cambiar la vista de la terminal | `⌘E` |
+| Buscar en la conversación | `⌘F` |
 | Buscar o ejecutar | `⌘K` |
 | Nueva terminal | `⌘T` |
 | Dividir a la derecha / abajo | `⌘D / ⇧⌘D` |
@@ -68,6 +89,9 @@ Todos los atajos se pueden cambiar en Ajustes → Atajos.
 - Sin cuenta y sin analíticas. Una vez al día pregunta a GitHub si hay una versión nueva; puedes desactivarlo.
 - Las sesiones, las notas y la distribución se guardan en tu Mac. Los procesos se detienen al salir; las conversaciones de Claude Code se reanudan.
 - Los agentes se ejecutan con tus permisos y pueden leer archivos y enviar datos como siempre. Almena no los aísla.
+- Las comprobaciones ejecutan los comandos que escribiste sobre el código del agente, con tus permisos, como si los teclearas tú. Puedes evitar que se ejecuten solas.
+- Para volver atrás, Almena guarda copias de los archivos que Git no ignora, en su propia carpeta de tu Mac. Se borran al cerrar la sesión. Tus commits y tu index no cambian nunca.
+- Que una comprobación pase solo significa eso. No dice que el código esté bien.
 - Los programas de la terminal no pueden leer ni cambiar tu portapapeles. Los enlaces piden confirmación si ocultan su dirección.
 - Almena nunca hace commit, merge ni push. Solo quita un worktree si lo aceptas y todo está en commits.
 

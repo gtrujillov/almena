@@ -6,6 +6,17 @@ struct TaskDraft {
     var prompt = ""
     var name = ""
     var separate = false
+    /// Leaves a separate copy ready to work: dependencies, for example.
+    var setup = ""
+    var criteria: [Criterion] = []
+    var pendingCriterion = ""
+
+    /// Includes the line that was written but not added with Return.
+    var agreed: [Criterion] {
+        let last = Criterion(pendingCriterion)
+        guard !last.text.isEmpty, criteria.count < Agreement.limit, !criteria.contains(where: { $0.text == last.text }) else { return criteria }
+        return criteria + [last]
+    }
 
     /// The first words of the request name the session when the user does not.
     var title: String {

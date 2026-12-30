@@ -18,7 +18,11 @@ final class Localizer: @unchecked Sendable {
     private(set) var code = "en"
     private(set) var table: [String: String] = [:]
     let languages: [Language]
-    var locale: Locale { Locale(identifier: code) }
+    /// The chosen language with the region of the Mac, which decides the clock and the order of dates.
+    var locale: Locale {
+        guard let region = Locale.current.region?.identifier else { return Locale(identifier: code) }
+        return Locale(identifier: "\(code)_\(region)")
+    }
     @ObservationIgnored private let files: [String: URL]
 
     init(folder: URL? = Localizer.bundledFolder, preferred: [String] = Locale.preferredLanguages,

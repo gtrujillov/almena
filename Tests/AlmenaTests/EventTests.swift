@@ -46,7 +46,7 @@ private func hook(_ name: String, _ more: [String: Any] = [:]) throws -> AgentEv
     let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     var received: [String] = []
-    let spool = EventSpool(id: UUID(), root: root) { received.append(String(decoding: $0, as: UTF8.self)) }
+    let spool = EventSpool(id: UUID(), root: root) { data, _ in received.append(String(decoding: data, as: UTF8.self)) }
     try spool.start()
     for text in ["one", "two"] {
         let process = Process(), input = Pipe(), output = Pipe()
@@ -94,5 +94,43 @@ private func hook(_ name: String, _ more: [String: Any] = [:]) throws -> AgentEv
     for _ in 0..<200 where session.activity != .permission { try await Task.sleep(for: .milliseconds(50)) }
     #expect(session.activity == .permission && session.reason == "Approval requested: npm test")
     #expect(try String(contentsOf: folder.appendingPathComponent("arguments"), encoding: .utf8).contains("osc9"))
+    session.stop()
+}
+
+@Test func aTurnThatBreaksIsNeverShownAsWork() throws {
+    let limit = try #require(try hook("StopFailure", ["error": "rate_limit", "error_details": "429", "last_assistant_message": "You've hit your limit"]))
+    #expect(limit.activity == .limited && limit.reason == "You've hit your limit" && limit.started)
+    let other = try #require(try hook("StopFailure", ["error": "server_error"]))
+    #expect(other.activity == .failed && other.reason == "server_error")
+    #expect(AgentLaunch.settings().contains("StopFailure"))
+}
+
+private let limitScreen = ["› Reply only with the word ready.", "", "■ You’ve hit your usage limit. Upgrade to Pro, visit", "settings to purchase more credits or try again at 6:34 PM.", "",
+                           "  Approaching rate limits", "› 1. Switch model", "  2. Keep current model"]
+
+@Test func codexErrorsAreReadFromTheScreen() {
+    let limit = AgentEvent.codex(screen: limitScreen)
+    #expect(limit?.activity == .limited)
+    #expect(limit?.reason == "You’ve hit your usage limit. Upgrade to Pro, visit settings to purchase more credits or try again at 6:34 PM.")
+    // After an old error, new work counts more.
+    #expect(AgentEvent.codex(screen: limitScreen + ["› again", "", "◦ Working (3s • esc to interrupt)"]) == nil)
+    #expect(AgentEvent.codex(screen: ["› hello", "• Hi, ■ is a square", ""]) == nil)
+    #expect(AgentEvent.codex(screen: ["■ stream disconnected"])?.activity == .failed)
+    #expect(AgentEvent.codex(screen: ["■ Conversation interrupted - tell the model"])?.activity == .idle)
+}
+
+/// A stand-in that writes the same as Codex when it reaches its limit, and then waits.
+@MainActor @Test func aCodexLimitTurnsOnTheLight() async throws {
+    let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let program = folder.appendingPathComponent("codex")
+    try "#!/bin/sh\ncat <<'END'\n\(limitScreen.joined(separator: "\n"))\nEND\nsleep 20\n".write(to: program, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
+    ShellEnvironment.shared.load()
+    let session = Session(Program(name: "Codex", executable: program), folder: folder, prompt: "do it")
+    session.launch()
+    for _ in 0..<200 where session.activity != .limited { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(session.activity == .limited && session.reason.contains("6:34 PM") && session.needsYou && session.acceptsReply)
     session.stop()
 }

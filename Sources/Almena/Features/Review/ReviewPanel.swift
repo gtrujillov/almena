@@ -5,24 +5,54 @@ struct ReviewPanel: View {
     let work: Workspace
     let style: TerminalStyle
     @State private var changes: [FileChange] = []
+    @State private var attention: [String: Attention] = [:]
     @State private var issue: String?
     @State private var loading = true
     @State private var closed: Set<String> = []
     @State private var target: Target?
     @State private var draft = ""
+    @State private var criteria: [Criterion] = []
+    @State private var moment: Moment?
+    @State private var unfinished = ""
     @FocusState private var writing: Bool
 
-    struct Target: Equatable { let path: String; let line: FileChange.Line }
+    /// A line in its file. The list is one for all the files, so its identifier includes the path.
+    struct Target: Equatable, Identifiable {
+        let path: String
+        let line: FileChange.Line
+        var id: String { "\(path)#\(line.id)" }
+        static func all(in file: FileChange) -> [Target] { file.lines.prefix(maxLines).map { Target(path: file.path, line: $0) } }
+    }
     private var palette: Palette { style.palette }
     private static let maxLines = 1500
 
     private func refresh() async {
         do {
-            let next = try await Git().changes(in: session.folder, since: session.worktree?.base)
-            if next != changes { changes = next }
+            let next: [FileChange]
+            if let moment { next = try await session.history.changes(during: moment) }
+            else { next = try await Git().changes(in: session.folder, since: session.worktree?.base) }
+            guard !Task.isCancelled else { return }
+            if next != changes { arrange(next) }
             issue = nil
         } catch { issue = error.localizedDescription }
         loading = false
+    }
+
+    /// First what deserves a look, and then the rest in its usual order.
+    private func arrange(_ next: [FileChange]) {
+        var found: [String: Attention] = [:]
+        for file in next { found[file.path] = Attention(file) }
+        attention = found
+        changes = next.filter { found[$0.path] != nil }.sorted { found[$0.path]! < found[$1.path]! } + next.filter { found[$0.path] == nil }
+    }
+
+    private func agree() {
+        var draft = TaskDraft(program: session.program, folder: session.folder)
+        draft.criteria = criteria
+        draft.pendingCriterion = unfinished
+        session.verification.replace(draft.agreed)
+        unfinished = ""
+        work.agreeing = false
     }
 
     private func comment() {
@@ -39,12 +69,32 @@ struct ReviewPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text(L("Changes")).font(.headline).accessibilityAddTraits(.isHeader)
+                if session.history.moments.isEmpty {
+                    Text(L("Changes")).font(.headline).accessibilityAddTraits(.isHeader)
+                } else {
+                    Button { work.remembering.toggle() } label: {
+                        HStack(spacing: 5) {
+                            Text(moment == nil ? L("Changes") : L("One message")).font(.headline)
+                            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
+                    }
+                    .help("\(Command.history.title) · \(ShortcutStore.shared[.history].label)")
+                    .popover(isPresented: Binding(get: { work.remembering }, set: { work.remembering = $0 }), arrowEdge: .bottom) {
+                        MomentList(history: session.history, chosen: $moment) { work.remembering = false }
+                    }
+                }
                 if !changes.isEmpty {
                     Text("+\(changes.map(\.added).reduce(0, +))").foregroundStyle(palette.added)
                     Text("−\(changes.map(\.removed).reduce(0, +))").foregroundStyle(palette.removed)
                 }
                 Spacer()
+                Button { work.agreeing = true } label: { Image(systemName: "checklist") }
+                    .accessibilityLabel(L("Edit what done means")).help(L("Edit what done means"))
+                    .popover(isPresented: Binding(get: { work.agreeing }, set: { if !$0 { agree() } }), arrowEdge: .bottom) {
+                        AgreementEditor(criteria: $criteria, pending: $unfinished, folder: session.folder)
+                            .padding(16).frame(width: 420)
+                            .onAppear { criteria = session.verification.agreement.criteria }
+                    }
                 Button { Task { await refresh() } } label: { Image(systemName: "arrow.clockwise") }
                     .accessibilityLabel(L("Refresh")).help(L("Refresh"))
                 Button { work.perform(.review) } label: { Image(systemName: "xmark") }
@@ -52,6 +102,11 @@ struct ReviewPanel: View {
             }
             .buttonStyle(.plain).monospacedDigit().padding(.horizontal, 16).frame(height: 46)
             Divider()
+            if let moment { past(moment); Divider() }
+            if !session.verification.agreement.isEmpty, moment == nil {
+                AgreementSection(session: session, work: work, palette: palette)
+                Divider()
+            }
             if let issue {
                 ContentUnavailableView(L("No changes to show"), systemImage: "arrow.triangle.branch", description: Text(issue))
                     .frame(maxHeight: .infinity)
@@ -70,7 +125,16 @@ struct ReviewPanel: View {
             }
             if !session.comments.isEmpty { pending }
         }
-        .task(id: work.pulse) { await refresh() }
+        .task(id: "\(work.pulse) \(moment?.id.uuidString ?? "")") { await refresh() }
+        .onChange(of: session.history.moments) { if let moment, !session.history.moments.contains(moment) { self.moment = nil } }
+    }
+
+    private func past(_ moment: Moment) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(moment.label).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            Button(L("Go back to before")) { work.goBack(session, to: moment) }
+                .disabled(session.history.returning).help(L("Leaves the files as they were before this message"))
+        }.padding(.horizontal, 16).padding(.vertical, 10)
     }
 
     private func heading(_ file: FileChange) -> some View {
@@ -78,14 +142,19 @@ struct ReviewPanel: View {
             HStack(spacing: 8) {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     .rotationEffect(.degrees(closed.contains(file.id) ? 0 : 90)).foregroundStyle(.secondary)
-                Text(file.path).fontWeight(.medium).lineLimit(1).truncationMode(.head)
-                    .strikethrough(file.kind == .deleted)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(file.path).fontWeight(.medium).lineLimit(1).truncationMode(.head)
+                        .strikethrough(file.kind == .deleted)
+                    if let reason = attention[file.path] {
+                        Label(reason.title, systemImage: "eye").font(.caption.weight(.medium)).foregroundStyle(palette.tint)
+                    }
+                }
                 Spacer(minLength: 4)
                 if file.kind == .added { Text(L("New")).foregroundStyle(palette.added) }
                 Text("+\(file.added)").foregroundStyle(palette.added)
                 Text("−\(file.removed)").foregroundStyle(palette.removed)
             }
-            .font(.callout).monospacedDigit().padding(.horizontal, 14).frame(height: 34)
+            .font(.callout).monospacedDigit().padding(.horizontal, 14).frame(height: attention[file.path] == nil ? 34 : 46)
             .background(palette.sidebar).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(file.path)
@@ -96,8 +165,8 @@ struct ReviewPanel: View {
         if file.binary {
             Text(L("Binary or very large file")).foregroundStyle(.secondary).padding(14)
         }
-        ForEach(file.lines.prefix(Self.maxLines)) { line in
-            let place = Target(path: file.path, line: line)
+        ForEach(Target.all(in: file)) { place in
+            let line = place.line
             Button {
                 guard line.kind != .section else { return }
                 target = target == place ? nil : place
@@ -169,8 +238,8 @@ struct ReviewPanel: View {
                 }
             }.frame(maxHeight: 130).fixedSize(horizontal: false, vertical: true)
             HStack {
-                if !session.acceptsReply {
-                    Text(session.program.executable == nil ? L("Open an agent to send comments.") : L("Answer the agent first."))
+                if let obstacle = session.replyObstacle {
+                    Text(obstacle)
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()

@@ -17,7 +17,7 @@ struct WorkspaceCommands: Commands {
         }
         CommandGroup(replacing: .saveItem) {}
         CommandGroup(before: .textEditing) { Actions(work: work, commands: [.find]) }
-        CommandMenu(L("Agents")) { Actions(work: work, commands: [.answerNext, .inbox, .review]) }
+        CommandMenu(L("Agents")) { Actions(work: work, commands: [.answerNext, .inbox, .conversation, .review, .check, .report, .history]) }
         CommandMenu(L("Session")) {
             Actions(work: work, commands: [.palette, .rename, .previousSession, .nextSession])
             Numbers(work: work)
@@ -25,7 +25,10 @@ struct WorkspaceCommands: Commands {
             Actions(work: work, commands: [.splitRight, .splitDown, .nextPane, .previousPane, .zoomPane, .hidePane])
         }
         CommandGroup(after: .toolbar) { DisplayActions(work: work) }
-        CommandGroup(replacing: .help) { Actions(work: work, commands: [.shortcuts]) }
+        CommandGroup(replacing: .help) {
+            Actions(work: work, commands: [.shortcuts])
+            Button(L("See the welcome again")) { work.touring = true }.disabled(work.hasSheet)
+        }
     }
 }
 
@@ -70,11 +73,11 @@ private struct Numbers: View {
     var body: some View {
         Menu(L("Go to session")) {
             ForEach(1...9, id: \.self) { number in
-                Button(work.sessions.indices.contains(number - 1) ? work.sessions[number - 1].name : "\(L("Session")) \(number)") {
-                    if work.sessions.indices.contains(number - 1) { work.select(work.sessions[number - 1]) }
+                Button(work.ordered.indices.contains(number - 1) ? work.ordered[number - 1].name : "\(L("Session")) \(number)") {
+                    if work.ordered.indices.contains(number - 1) { work.select(work.ordered[number - 1]) }
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(number))))
-                .disabled(work.hasSheet || !work.sessions.indices.contains(number - 1))
+                .disabled(work.hasSheet || !work.ordered.indices.contains(number - 1))
             }
         }
     }

@@ -58,10 +58,14 @@ struct InboxView: View {
             ForEach(work.inbox) { session in
                 Button { selectedID = session.id; reply = ""; writing = true } label: {
                     HStack(spacing: 9) {
-                        Image(systemName: session.activity.symbol).foregroundStyle(style.palette.signal).frame(width: 20)
+                        Image(systemName: session.symbol).foregroundStyle(style.palette.signal).frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(session.name).fontWeight(.medium)
-                            Text(work.projectName(work.project(session))).font(.callout).foregroundStyle(.secondary)
+                            let look = work.look(work.project(session))
+                            HStack(spacing: 5) {
+                                if !look.emoji.isEmpty || look.color != nil { ProjectBadge(look: look, size: 15) }
+                                Text(work.projectName(work.project(session))).font(.callout).foregroundStyle(.secondary)
+                            }
                         }
                         Spacer(minLength: 2)
                         WaitingTime(since: session.since).font(.caption).foregroundStyle(.secondary)
@@ -79,13 +83,18 @@ struct InboxView: View {
 
     private func detail(_ session: Session) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Label(session.activity.title, systemImage: session.activity.symbol)
+            Label(session.headline, systemImage: session.symbol)
                 .font(.headline).foregroundStyle(style.palette.signal).padding(.horizontal, 20).padding(.top, 18)
             ScrollView {
                 Text(verbatim: session.reason.isEmpty ? L("Open the session to see the details.") : session.reason)
                     .font(session.activity == .permission ? Font(style.typeface.font(style.size)) : .body)
                     .lineSpacing(3).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+            }
+            ContinueLater(session: session, palette: style.palette).padding(.horizontal, 20).padding(.bottom, 14)
+            if session.activity == .finished, !session.verification.agreement.isEmpty {
+                Divider()
+                AgreementSection(session: session, work: work, palette: style.palette)
             }
             Divider()
             HStack(spacing: 10) {

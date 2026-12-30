@@ -14,9 +14,10 @@ final class ShellEnvironment {
         return FileManager.default.isExecutableFile(atPath: path) ? path : "/bin/zsh"
     }
 
-    func load() {
+    func load(_ known: [String: String]? = nil) {
         Task {
-            let found = await Task.detached(priority: .userInitiated) { Self.capture() }.value
+            let found: [String: String]
+            if let known { found = known } else { found = await Task.detached(priority: .userInitiated) { Self.capture() }.value }
             values = found
             ExecutablePolicy.profilePaths = (found["PATH"] ?? "").split(separator: ":").map(String.init)
             let ready = waiting
@@ -31,6 +32,14 @@ final class ShellEnvironment {
 
     func forAgents(adding extra: [String: String]) -> [String] {
         Self.merged(values ?? [:], paths: ExecutablePolicy.searchPaths, extra: extra)
+    }
+
+    func forChecks() async -> [String: String] {
+        await withCheckedContinuation { ready in whenReady { ready.resume() } }
+        let pairs = forAgents(adding: [:]).compactMap { entry in
+            entry.firstIndex(of: "=").map { (String(entry[..<$0]), String(entry[entry.index(after: $0)...])) }
+        }
+        return Dictionary(pairs) { _, last in last }
     }
 
     nonisolated static func merged(_ base: [String: String], paths: [String], extra: [String: String]) -> [String] {

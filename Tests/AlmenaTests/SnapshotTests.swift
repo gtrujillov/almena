@@ -20,24 +20,65 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
     func confirm(_ title: String, _ detail: String, action: String) -> Bool { true }
 }
 
+private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
+    func tool(_ id: String, _ name: String, _ input: [String: Any], _ output: String) -> [[String: Any]] {
+        [["hook_event_name": "PreToolUse", "tool_use_id": id, "tool_name": name, "tool_input": input],
+         ["hook_event_name": "PostToolUse", "tool_use_id": id, "tool_name": name, "tool_response": ["stdout": output]]]
+    }
+    let cart = project.appendingPathComponent("Cart.swift").path
+    let start: [String: Any] = ["hook_event_name": "UserPromptSubmit", "prompt": spanish ? "Añade un descuento al carrito y evita los totales negativos."
+        : "Add a discount to the cart and prevent negative totals."]
+    let first: [String: Any] = ["hook_event_name": "MessageDisplay", "message_id": "1", "index": 0,
+        "delta": spanish ? "Miro cómo se calcula el total antes de cambiarlo." : "I will look at how the total is calculated before changing it."]
+    let last: [String: Any] = ["hook_event_name": "MessageDisplay", "message_id": "2", "index": 0, "delta": spanish
+        ? "El carrito ya admite un descuento y el total **nunca baja de cero**.\n\n- `total()` multiplica cada precio por su cantidad\n- El descuento se resta al final\n\n```swift\nreturn max(0, sum - discount)\n```\n\n¿Quieres que el descuento también pueda ser un porcentaje?"
+        : "The cart now accepts a discount and the total **never goes below zero**.\n\n- `total()` multiplies each price by its quantity\n- The discount is subtracted at the end\n\n```swift\nreturn max(0, sum - discount)\n```\n\nShould the discount also accept a percentage?"]
+    var events = [start, first]
+    events += tool("a", "Read", ["file_path": cart], "")
+    events += tool("b", "Grep", ["pattern": "total()"], "")
+    events += [["hook_event_name": "PreToolUse", "tool_use_id": "c", "tool_name": "Edit", "tool_input": ["file_path": cart]],
+               ["hook_event_name": "PostToolUse", "tool_use_id": "c", "tool_response": ["structuredPatch": [["oldStart": 2, "newStart": 2, "lines":
+                   ["     var items: [Item] = []", "+    var discount: Decimal = 0", " ", "     func total() -> Decimal {", "-        items.reduce(0) { $0 + $1.price }",
+                    "+        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }", "+        return max(0, sum - discount)", "     }"]]]]]]
+    events += tool("d", "Bash", ["command": "swift test"], "Building for debugging…\nBuild complete!\n3 tests passed")
+    return events + [last]
+}
+
 /// Draws the documentation images: ALMENA_SNAPSHOTS=docs/assets swift test --filter snapshots
 @MainActor @Test(.enabled(if: destination != nil)) func snapshots() async throws {
     let folder = URL(fileURLWithPath: try #require(destination))
     NSApplication.shared.setActivationPolicy(.accessory)
     let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
-    let project = root.appendingPathComponent("aurora")
+    // A short path, because it appears in the images.
+    let project = URL(fileURLWithPath: "/Users/Shared/aurora")
+    try #require(!FileManager.default.fileExists(atPath: project.path))
+    defer { try? FileManager.default.removeItem(at: project) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: root) }
     let file = project.appendingPathComponent("Cart.swift")
     let git = Git()
     try "struct Cart {\n    var items: [Item] = []\n\n    func total() -> Decimal {\n        items.reduce(0) { $0 + $1.price }\n    }\n}\n"
         .write(to: file, atomically: true, encoding: .utf8)
+    try "sleep 1; echo '3 tests passed'\n".write(to: project.appendingPathComponent("test.sh"), atomically: true, encoding: .utf8)
+    try "echo 'Cart.swift:7: line too long'; exit 1\n".write(to: project.appendingPathComponent("lint.sh"), atomically: true, encoding: .utf8)
+    try "".write(to: project.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
+    let tests = project.appendingPathComponent("CartTests.swift")
+    try "@Test func total() {\n    #expect(cart.total() == 30)\n    #expect(Cart().total() == 0)\n}\n".write(to: tests, atomically: true, encoding: .utf8)
+    ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
     for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"],
                     ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: project) }
     try "struct Cart {\n    var items: [Item] = []\n    var discount: Decimal = 0\n\n    func total() -> Decimal {\n        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }\n        return max(0, sum - discount)\n    }\n}\n"
         .write(to: file, atomically: true, encoding: .utf8)
 
-    // Stand-ins that never run: only their names appear.
+    try "@Test func total() {\n    #expect(cart.total() == 30)\n}\n".write(to: tests, atomically: true, encoding: .utf8)
+
+    // Stand-ins that only wait: their names and states are what appears.
+    for name in ["claude", "codex"] {
+        let file = root.appendingPathComponent(name)
+        try "#!/bin/sh\nstty -echo\nexec sleep 600\n".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+    }
     func agent(_ name: String, _ program: String) -> Program { Program(name: name, executable: root.appendingPathComponent(program)) }
     let defaults = UserDefaults(suiteName: "almena.snapshots")!
     for (language, scheme) in [("en", ColorScheme.dark), ("es", .dark), ("en", .light)] {
@@ -52,6 +93,8 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
         }
         work.add(.shell, in: project)
         work.select(work.sessions[0])
+        work.set(ProjectLook(folder: project, emoji: "🛒", color: .teal, pinned: true))
+        work.set(ProjectLook(folder: URL(fileURLWithPath: "/Users/Shared"), name: spanish ? "Web pública" : "Public site", color: .violet, pinned: true))
         let suffix = "\(language)-\(scheme == .dark ? "dark" : "light")"
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 780),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -78,19 +121,72 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
             : ["Read Cart.swift and its tests", "Add discount and prevent negative totals", "Write three new tests"]
         work.sessions[0].terminal.feed(text: "\u{1b}[1m> \(request)\u{1b}[0m\r\n\r\n"
             + steps.enumerated().map { "\u{1b}[\($0 < 2 ? "32m✓" : "34m●")\u{1b}[0m \($1)\r\n" }.joined())
+        for event in talkExample(spanish, project).dropLast() { work.sessions[0].talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        let proof = work.sessions[0].verification
+        proof.replace([Criterion("sh test.sh", runs: true), Criterion("sh lint.sh", runs: true),
+                       Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")])
+        await proof.check().value
+        proof.mark(proof.agreement.criteria[2], true)
+        work.sessions[0].receive(try JSONSerialization.data(withJSONObject: ["context_window": ["used_percentage": 43], "rate_limits": [
+            "five_hour": ["used_percentage": 62, "resets_at": Date.now.timeIntervalSince1970 + 5_400],
+            "seven_day": ["used_percentage": 31, "resets_at": Date.now.timeIntervalSince1970 + 260_000]
+        ]]), ticket: nil)
         work.reviewing = true
         try await Task.sleep(for: .milliseconds(900))
         try save(window, to: folder.appendingPathComponent("workspace-\(suffix).png"))
+        let asked = spanish ? ["Añade un descuento al carrito", "Evita los totales negativos", "Escribe las pruebas"]
+            : ["Add a discount to the cart", "Prevent negative totals", "Write the tests"]
+        for (index, text) in asked.enumerated() {
+            try "step \(index)\n".write(to: project.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+            await work.sessions[0].history.mark(text).value
+        }
+        try FileManager.default.removeItem(at: project.appendingPathComponent("notes.txt"))
         let palette = Theme.almena.palette(scheme)
         let style = TerminalStyle(palette: palette, typeface: .system, size: 14, metaKey: false)
         var draft = TaskDraft(program: work.agents.agents.first ?? agent("Claude Code", "claude"), folder: project)
         draft.prompt = spanish ? "Añade un descuento al carrito y cubre los casos límite con pruebas." : "Add a discount to the cart and cover the edge cases with tests."
+        draft.criteria = [Criterion("npm test"), Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")]
+        let example = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
+        for event in talkExample(spanish, project) { example.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        func start(_ session: Session) async throws {
+            session.launch()
+            session.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "SessionStart"]), ticket: nil)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await start(example)
+        example.receive(AgentEvent(activity: .finished), watched: true)
+        let asking = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
+        for event in talkExample(spanish, project).prefix(6) { asking.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        try await start(asking)
+        asking.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "swift test --parallel"]]), ticket: "demo")
+        asking.active = true
+        let stopped = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
+        for event in talkExample(spanish, project).prefix(4) { stopped.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        try await start(stopped)
+        stopped.receive(try JSONSerialization.data(withJSONObject: ["context_window": ["used_percentage": 71], "rate_limits": [
+            "five_hour": ["used_percentage": 100, "resets_at": Date.now.timeIntervalSince1970 + 1_800]]]), ticket: nil)
+        stopped.receive(AgentEvent(activity: .limited, reason: "You've hit your limit"), watched: true)
+        stopped.searching = true
+        var apart = draft
+        apart.separate = true
+        apart.setup = "npm install"
+        let companions = UserDefaults(suiteName: "almena.snapshots.companion")!
+        companions.set(Companion.skater.rawValue, forKey: Companion.key)
         let views: [(String, CGSize, AnyView)] = [
+            ("permission", CGSize(width: 860, height: 620), AnyView(ConsoleView(session: asking, work: work, style: style))),
+            ("limit", CGSize(width: 860, height: 420), AnyView(ConsoleView(session: stopped, work: work, style: style))),
+            ("console", CGSize(width: 860, height: 760), AnyView(ConsoleView(session: example, work: work, style: style))),
             ("inbox", CGSize(width: 780, height: 460), AnyView(InboxView(work: work, style: style))),
             ("palette", CGSize(width: 600, height: 460), AnyView(CommandPalette(work: work, palette: palette))),
-            ("task", CGSize(width: 660, height: 440), AnyView(TaskComposer(work: work, draft: draft, style: style))),
+            ("task", CGSize(width: 660, height: 520), AnyView(TaskComposer(work: work, draft: draft, style: style))),
+            ("apart", CGSize(width: 660, height: 600), AnyView(TaskComposer(work: work, draft: apart, style: style))),
+            ("moments", CGSize(width: 360, height: 220), AnyView(MomentList(history: work.sessions[0].history, chosen: .constant(work.sessions[0].history.moments[1])) {})),
+            ("report", CGSize(width: 640, height: 460), AnyView(ReportView(session: work.sessions[0], work: work, style: style))),
             ("shortcuts", CGSize(width: 700, height: 590), AnyView(ShortcutSheet())),
-            ("welcome", CGSize(width: 540, height: 500), AnyView(WelcomeView(work: work, palette: palette) {})),
+            ("spinner", CGSize(width: 300, height: 60), AnyView(Spinner(since: .now.addingTimeInterval(-4), style: style, visible: true)
+                .defaultAppStorage(companions).font(style.font()))),
+            ("looks", CGSize(width: 540, height: 620), AnyView(AppearanceSettings().defaultAppStorage(companions))),
+            ("project", CGSize(width: 440, height: 480), AnyView(ProjectDetails(folder: project, work: work))),
             ("settings", CGSize(width: 540, height: 540), AnyView(PreferencesView(agents: work.agents, updates: UpdateChecker())))
         ]
         for (name, size, view) in views {
@@ -102,20 +198,49 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
             small.orderFrontRegardless()
             try await Task.sleep(for: .milliseconds(350))
             try save(small, to: folder.appendingPathComponent("\(name)-\(suffix).png"))
+            if name == "permission" {
+                // The real keyboard.
+                small.makeKey()
+                try await Task.sleep(for: .milliseconds(500))
+                NSApp.activate(ignoringOtherApps: true)
+                let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: small.windowNumber,
+                                                        context: nil, characters: "y", charactersIgnoringModifiers: "y", isARepeat: false, keyCode: 16))
+                small.sendEvent(key)
+                try await Task.sleep(for: .milliseconds(200))
+                #expect(asking.request == nil && asking.activity == .working)
+            }
             small.close()
         }
-        work.sessions.forEach { $0.stop() }
+        (work.sessions + [example, asking, stopped]).forEach { $0.stop(); $0.history.forget() }
         window.close()
     }
 }
 
 /// An app may capture its own windows without screen recording permission. Drawing the view
 /// is not enough: the terminal and the toolbar are composed by the system.
-@MainActor private func save(_ window: NSWindow, to file: URL) throws {
+@MainActor func save(_ window: NSWindow, to file: URL) throws {
     typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
     let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
     let capture = unsafeBitCast(symbol, to: Capture.self)
     // Only this window, without its shadow, at full resolution.
     let image = try #require(capture(.null, 1 << 3, UInt32(window.windowNumber), 1 | 1 << 3)?.takeRetainedValue())
     try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])).write(to: file)
+}
+
+/// Several moments of each companion, to look at how they move.
+@MainActor @Test(.enabled(if: destination != nil)) func snapshotsOfTheCompanions() throws {
+    let folder = URL(fileURLWithPath: try #require(destination)), palette = Theme.almena.palette(.dark)
+    let sheet = VStack(spacing: 6) {
+        ForEach(Companion.allCases.filter { $0 != .dots }, id: \.self) { companion in
+            HStack(spacing: 6) {
+                ForEach(0..<10, id: \.self) { index in
+                    Canvas { Stage(canvas: $0, size: $1, palette: palette).draw(companion, at: Double(index) / 10) }
+                        .frame(width: 170, height: 100).background(palette.sidebar)
+                }
+            }
+        }
+    }.padding(8).background(palette.canvas)
+    let image = try #require(ImageRenderer(content: sheet).cgImage)
+    let data = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+    try data.write(to: folder.appendingPathComponent("companions.png"))
 }

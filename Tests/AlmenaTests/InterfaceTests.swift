@@ -31,9 +31,12 @@ private let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent(
 @Test func languageFollowsTheChoiceAndThenTheSystem() {
     let folder = sources.appendingPathComponent("Resources/Languages")
     #expect(Localizer(folder: folder, preferred: ["es-MX"], choice: nil).code == "es")
-    #expect(Localizer(folder: folder, preferred: ["ja-JP"], choice: nil).code == "en")
+    #expect(Localizer(folder: folder, preferred: ["ko-KR"], choice: nil).code == "en")
     #expect(Localizer(folder: folder, preferred: ["es-ES"], choice: "en").code == "en")
     #expect(Localizer(folder: folder, preferred: ["es-ES"], choice: "xx").code == "es")
+    // Dates speak the chosen language, not the one of the Mac.
+    let friday = Date(timeIntervalSince1970: 0).addingTimeInterval(86_400)
+    #expect(friday.formatted(.dateTime.weekday(.wide).locale(Localizer(folder: folder, choice: "fr").locale)) == "vendredi")
 }
 
 @MainActor @Test func shortcutsStartUniqueAndRejectConflicts() {
@@ -42,8 +45,8 @@ private let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent(
     let store = ShortcutStore(defaults: UserDefaults(suiteName: "almena.tests.\(UUID().uuidString)")!)
     #expect(store.set(Shortcut("k"), for: .review) == .used(.palette))
     #expect(store.set(Shortcut("q"), for: .review) == .reserved)
-    #expect(store.set(Shortcut("e"), for: .review) == nil)
-    #expect(store[.review].label == "⌘E")
+    #expect(store.set(Shortcut("g"), for: .review) == nil)
+    #expect(store[.review].label == "⌘G")
     store.reset()
     #expect(store[.review] == Command.review.standard)
 }

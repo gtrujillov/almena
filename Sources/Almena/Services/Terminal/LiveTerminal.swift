@@ -8,6 +8,12 @@ final class LiveTerminal: LocalProcessTerminalView {
     var focused: (() -> Void)?
     var typed: ((ArraySlice<UInt8>) -> Void)?
 
+    /// The last lines, wherever the user has scrolled to.
+    var screen: [String] {
+        String(decoding: getBufferAsData(), as: UTF8.self).replacingOccurrences(of: "\0", with: " ")
+            .split(separator: "\n", omittingEmptySubsequences: false).suffix(80).map(String.init)
+    }
+
     func configure() {
         terminalDelegate = policy
         enableRectangularAreaChecksum = false

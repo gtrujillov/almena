@@ -9,12 +9,15 @@ struct SavedSession: Codable, Equatable {
     var programName: String
     var conversation: String?
     var worktree: Worktree?
+    var agreement: Agreement?
+    var history: SavedHistory?
 }
 
 struct SavedWorkspace: Codable, Equatable {
     var sessions: [SavedSession] = []
     var selected: UUID?
     var layout: PaneLayout?
+    var looks: [ProjectLook]?
 }
 
 protocol WorkspaceStoring {

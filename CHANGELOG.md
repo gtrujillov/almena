@@ -1,13 +1,56 @@
 # Changelog
 
-## 0.3.0 · First public beta
+What changes for the people who use Almena. Versions follow [Semantic Versioning](https://semver.org).
 
-Nimbo is now **Almena**, with a new name, icon and purpose.
+## Unreleased
 
+## 0.5.0 · 2026-12-29
+
+### New
+- **A welcome worth seeing.** More than a hundred thousand points of light, drawn by the graphics chip of your Mac, build the story of Almena, and you learn its keys by pressing them. Move the pointer through it. Skip it with `esc`, or see it again from the Help menu. With Reduce Motion, it stays still.
+- **Safety you can check.** The welcome verifies the signature and the protection of the app on your Mac, instead of only promising it.
+- **Seven languages.** French, German, Portuguese, Japanese and Chinese join English and Spanish. Is something wrong in yours? Tell us.
+- **Limits in sight.** The sidebar shows how much of your Claude Code plan is used and when it renews, and each conversation shows how full its context is. It uses no tokens, and your own status line keeps working.
+- **Continue when the limit renews.** If you ask for it, Almena tells the agent to go on at that time. Never by itself.
+- **Copies ready to work.** A task in its own worktree takes the ignored files listed in `.worktreeinclude`, such as `.env`, and runs the command that you choose before the agent starts.
+- `⌘F` finds text in the readable terminal, with what the agent said, ran and changed.
+- Copy a whole answer as the agent wrote it, without extra spaces.
+- **Done when…** Write up to three things that a task must meet: a command that Almena runs, or a sentence that you check. The agent receives them too.
+- **Proof.** When the agent finishes, Almena runs the commands and tells you once, with the result. Each result belongs to the exact code it checked, and it is outdated as soon as a line changes.
+- Send a failed check back to the agent with one click.
+- `⌘U` checks the work again.
+- **Proof report.** `⇧⌘C` writes what was agreed, what passed, what failed and what nobody checked, with its commit. Edit it, copy it and paste it in your pull request.
+- **A terminal you can read.** Claude Code keeps the feel of the terminal, with a clear log: your orders, what it reads and runs, and each change as a diff. Answer permissions with `y` or `n`. The original view is one key away, with `⌘E`, and it uses no extra tokens.
+- **Go back in time.** Each message to an agent is a place to return to, with `⌘Y`. You see what that message changed and can leave the files as they were before it. Going back can be undone too.
+- **Company while you wait.** In Settings → Appearance, choose who moves while an agent works: a kickflip, a surfer, a golfer, basketball or weightlifting. The discreet dots are still the default.
+- **Your projects, your way.** Pin a project at the top of the sidebar, rename it and give it a color and an emoji. Right-click it, or double-click its name.
+
+### Better
+- The review shows first what deserves a look, and why: removed or skipped tests, possible keys, database changes, permissions and dependencies.
+- The review follows the files while they change.
+- A new website in seven languages, where you can try how Almena checks the work.
+
+### Fixed
+- When a usage limit or an error stops an agent, Almena tells you and says why. Before, it kept saying that it was working.
+- `⌘1–9` and the next and previous session follow the order of the sidebar.
+- With several changed files, the review could hide the first lines of the second one.
+- When an agent asks whether you trust a folder before it starts, Almena turns on the light instead of saying that it is working, and it no longer writes over that question.
+- Dates and times follow the language you choose.
+- Many Git questions at the same time no longer freeze the app.
+
+## 0.3.0 · 2026-12-29
+
+First public beta. Nimbo is now **Almena**, with a new name, icon and purpose.
+
+### New
 - Inbox of agents that need you, with the reason and the waiting time.
 - Tasks that start with the prompt and, if you want, in their own Git worktree.
 - Review of changes with comments that go back to the agent.
 - Split panes, editable shortcuts and a search that forgives abbreviations.
-- Sessions, notes and layout come back when you reopen the app.
 - English and Spanish.
+
+### Better
+- Sessions, notes and layout come back when you reopen the app.
+
+### Fixed
 - Agents installed with version managers such as nvm are found, and they receive the environment of your profile.
