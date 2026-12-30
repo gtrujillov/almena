@@ -4,6 +4,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+### New
+- **Does that function already exist?** `⌘K` also finds the functions and types of your project, with their signature, and opens the file at that line. It works with Swift, TypeScript, JavaScript and Python, without the agent and without using tokens. The program that reads the code runs apart, without network and without permission to write.
+
 ## 0.5.0 · 2026-12-29
 
 ### New

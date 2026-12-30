@@ -31,6 +31,7 @@ final class Workspace {
     private let defaults: UserDefaults
     private let store: (any WorkspaceStoring)?
     private let git = Git()
+    let code = CodeIndex()
     private var lastFolder: URL
 
     private(set) var sessions: [Session] = []
@@ -483,7 +484,11 @@ final class Workspace {
 
     func chooseFile() {
         guard sheet == nil, let url = interaction.selectDocument(startingAt: folder) else { return }
-        do { sheet = .editor(try Document(url: url)) }
+        open(url)
+    }
+
+    func open(_ url: URL, line: Int? = nil) {
+        do { sheet = .editor(try Document(url: url, line: line)) }
         catch { self.error = error.localizedDescription }
     }
 }

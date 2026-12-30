@@ -9,6 +9,11 @@ struct Editor: View {
     @State private var issue: String?
     @State private var saved = false
 
+    private func textView(in view: NSView?) -> NSTextView? {
+        if let text = view as? NSTextView, text.string == document.text { return text }
+        return view?.subviews.lazy.compactMap { textView(in: $0) }.first
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
@@ -32,7 +37,17 @@ struct Editor: View {
                 .focused($writing).disableAutocorrection(true)
                 .accessibilityLabel(L("Contents of {0}", document.url.lastPathComponent))
         }
-        .onAppear { writing = true }
+        .onAppear {
+            writing = true
+            guard let start = document.start else { return }
+            // The text view needs to be on screen first.
+            DispatchQueue.main.async {
+                guard let view = NSApp.windows.lazy.compactMap({ textView(in: $0.contentView) }).first else { return }
+                view.setSelectedRange(start)
+                view.scrollRangeToVisible(start)
+                view.showFindIndicator(for: start)
+            }
+        }
         .interactiveDismissDisabled(document.dirty)
         .alert(L("Discard changes?"), isPresented: $discard) {
             Button(L("Keep editing"), role: .cancel) {}
