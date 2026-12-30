@@ -61,7 +61,7 @@ Each release includes a SHA-256 file to check the download. The welcome also ver
 | Codex | Yes | Permissions, questions and end of turn | Choose from its list |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code and any other program | Insert the prompt with one click | When it sends a notification or rings the bell | — |
 
-**The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: press `⌘E` to change, or make it the default in Settings. You can also choose who keeps you company while it works, from discreet dots to a kickflip. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
+**The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: use the **Almena / Terminal** switch or `⌘E` to change, or make it the default in Settings. You can also choose who keeps you company while it works, from discreet dots to a kickflip. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
 
 Agents use your own account and configuration. Almena passes its settings when it starts each one and never edits your files.
 

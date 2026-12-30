@@ -28,6 +28,44 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     /// Shows the readable console instead of the original terminal. Only for agents that report what they write.
     var friendly: Bool
     var talks: Bool { program.kind == .claude }
+    /// The original terminal is only for one answer. Then the readable view comes back.
+    @ObservationIgnored private var borrowed = false
+    func lendTerminal() {
+        guard friendly else { return }
+        friendly = false
+        borrowed = true
+        focus()
+    }
+    func changeView() {
+        friendly.toggle()
+        borrowed = false
+    }
+
+    /// Nobody has written in this terminal yet.
+    private(set) var written = false
+    var untouched: Bool { program.executable == nil && started && !ended && !written }
+    /// An agent opened by hand inside an ordinary terminal.
+    private(set) var guest: ForegroundProgram?
+    @ObservationIgnored private var dismissed = false
+    @ObservationIgnored private var watch: Task<Void, Never>?
+    func dismissGuest() { dismissed = true; guest = nil }
+
+    /// Starts when a command is sent, and ends soon if it was not an agent.
+    private func lookForGuest() {
+        watch?.cancel()
+        watch = Task { [weak self] in
+            var misses = 0
+            while misses < 3 {
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled, let self, !self.ended else { return }
+                let found = ForegroundProgram(terminal: self.terminal.process.childfd).flatMap { $0.kind == .claude ? $0 : nil }
+                if found == nil { misses += 1; self.dismissed = false } else { misses = 0 }
+                let shown = self.dismissed ? nil : found
+                if self.guest != shown { self.guest = shown }
+            }
+        }
+    }
+
     /// An agent that uses several tools at once can ask for several permissions. They are answered in order.
     private(set) var requests: [PermissionRequest] = []
     var request: PermissionRequest? { requests.first }
@@ -163,6 +201,8 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         ended = true
         unread = false
         lookout?.cancel()
+        watch?.cancel()
+        guest = nil
         continueLater(false)
         verification.stop()
         spool?.stop()
@@ -239,6 +279,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     func receive(_ event: AgentEvent, watched: Bool? = nil) {
         guard !ended else { return }
         greeted = true
+        if borrowed, event.prompt != nil || event.activity == .working { changeView(); focus() }
         if let prompt = event.prompt { history.mark(prompt) }
         if let id = event.conversation {
             // A fresh conversation has nothing to resume until the first message.
@@ -328,6 +369,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     }
 
     private func userTyped(_ bytes: ArraySlice<UInt8>) {
+        if program.executable == nil {
+            // The terminal answers some questions of the shell by itself; those begin with Esc.
+            if bytes.first != 27 { written = true }
+            if bytes.contains(13) { lookForGuest() }
+        }
         guard program.executable != nil, bytes.count == 1, let key = bytes.first else { return }
         if key == 13 {
             greeted = true

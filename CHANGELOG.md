@@ -6,6 +6,13 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ### New
 - **Does that function already exist?** `⌘K` also finds the functions and types of your project, with their signature, and opens the file at that line. It works with Swift, TypeScript, JavaScript and Python, without the agent and without using tokens. The program that reads the code runs apart, without network and without permission to write.
+- **Everything has a button.** The **Panes** button splits the window to the right or down and opens the agent you choose. Each pane has its own buttons to enlarge, hide and close it, and `+` lists all that you can start. The shortcuts are still there.
+- **Start with an agent in one click.** A new terminal offers your agents until you write in it.
+
+### Better
+- The change between the Almena view and the terminal is a switch that you can see, with both names.
+- If you open Claude Code by hand in an ordinary terminal, Almena tells you and offers its readable view.
+- When you go to the terminal for one answer or a `/` command, the readable view comes back by itself.
 
 ## 0.5.1 · 2026-12-30
 

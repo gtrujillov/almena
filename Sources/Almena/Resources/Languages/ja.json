@@ -229,7 +229,6 @@
   "Press keys…": "キーを押してください…",
   "Press ⌃⌘Space here to see all of them": "ここで ⌃⌘スペースを押すとすべて表示されます",
   "Press ⌃⌘Space in the field to see all of them": "入力欄で ⌃⌘スペースを押すとすべて表示されます",
-  "Previous": "前へ",
   "Previous pane": "前のペイン",
   "Previous result": "前の結果",
   "Previous session": "前のセッション",
@@ -379,5 +378,11 @@
   "{0} of {1}": "{0} / {1}",
   "{0} of {1} checks": "チェック {1} 件中 {0} 件合格",
   "{0}% used. Renews: {1}": "{0}% 使用済み。更新: {1}",
-  "“{0}” failed, so the task has not started.": "「{0}」が失敗したため、タスクを開始していません。"
+  "“{0}” failed, so the task has not started.": "「{0}」が失敗したため、タスクを開始していません。",
+  "Show all the panes": "すべてのペインを表示",
+  "Hide pane. Its session keeps running.": "ペインを隠します。セッションは動き続けます。",
+  "{0} is running in an ordinary terminal.": "{0} は通常のターミナルで動いています。",
+  "The button starts a new conversation. This one stays open.": "ボタンを押すと新しい会話が始まります。この会話は開いたままです。",
+  "Open with the Almena view": "Almena の表示で開く",
+  "Write a command, or start with an agent:": "コマンドを入力するか、エージェントを選んで始めます："
 }
