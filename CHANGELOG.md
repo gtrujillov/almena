@@ -4,6 +4,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+### Better
+- Almena only keeps the Claude Code status line that you wrote. A command that comes inside a project is not passed on.
+
 ## 0.5.0 · 2026-12-29
 
 ### New

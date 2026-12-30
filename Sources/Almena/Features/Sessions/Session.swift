@@ -129,7 +129,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
             self.spool = spool
             let launch = AgentLaunch.make(kind: program.kind, options: program.options, prompt: prompt,
                                           conversation: currentConversation, resume: continues, events: spool.folder,
-                                          statusLine: program.kind == .claude ? UsageLimits.statusLine(for: folder, home: Self.settingsFolder) : nil)
+                                          statusLine: program.kind == .claude ? UsageLimits.statusLine(home: Self.settingsFolder) : nil)
             pendingPrompt = launch.pendingPrompt
             if let prompt, !prompt.isEmpty, launch.pendingPrompt == nil {
                 // Claude Code tells it by itself, with the text.
