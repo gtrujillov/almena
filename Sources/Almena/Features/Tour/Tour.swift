@@ -5,7 +5,7 @@ import Observation
 @MainActor @Observable
 final class Tour {
     enum Step: Int, CaseIterable {
-        case night, mark, light, permission, claim, failed, proven, shield, ready
+        case night, mark, light, permission, claim, failed, proven, flow, shield, ready
 
         /// Points at the bottom: some steps belong to the same idea.
         var chapter: Int {
@@ -13,16 +13,18 @@ final class Tour {
             case .night, .mark: return 0
             case .light, .permission: return 1
             case .claim, .failed, .proven: return 2
-            case .shield: return 3
-            case .ready: return 4
+            case .flow: return 3
+            case .shield: return 4
+            case .ready: return 5
             }
         }
-        static let chapters = 5
+        static let chapters = 6
         /// The command that the user learns here. The others go on with Return.
         var teaches: Command? {
             switch self {
             case .light: return .answerNext
             case .claim: return .check
+            case .flow: return .flow
             default: return nil
             }
         }
@@ -76,7 +78,8 @@ final class Tour {
             checking = true
             sound.play(.tick)
             after(.milliseconds(950)) { $0.checking = false; $0.go(result) }
-        case .proven: go(.shield)
+        case .proven: go(.flow)
+        case .flow: go(.shield)
         case .shield: go(.ready)
         case .ready: break
         }
@@ -111,6 +114,9 @@ final class Tour {
         case .proven:
             stage?.show(.check, mood: .good)
             sound.play(.pass)
+        case .flow:
+            stage?.show(.towers(lit: nil))
+            sound.play(.step)
         case .shield:
             stage?.show(.shield)
             sound.play(.step)

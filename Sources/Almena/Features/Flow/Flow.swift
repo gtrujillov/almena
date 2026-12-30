@@ -16,10 +16,14 @@ struct Flow: Equatable, Sendable, Identifiable {
         /// Nothing in the project calls it.
         var entry = false
         var tests = 0
+        /// Which part of the project it is, if its names tell.
+        var place: Architecture.Place?
         var column = 0
         var row = 0
         /// The two lines of its box: what it is called, and whose it is.
         var label: (name: String, owner: String) {
+            // What a file does by itself is called like the file.
+            if title == (path as NSString).lastPathComponent { return (title, (path as NSString).deletingLastPathComponent) }
             let parts = title.split(separator: ".").map(String.init)
             return (parts.last ?? title, parts.count > 1 ? parts.dropLast().joined(separator: ".") : (path as NSString).lastPathComponent)
         }
@@ -89,15 +93,22 @@ struct FlowChart: Equatable, Sendable {
     var flows: [Flow] = []
     /// Files that changed without touching a function that can be drawn.
     var others: [String] = []
+    /// In which parts of the project the change falls, with any language.
+    var layers: [Architecture.Layer] = []
+    /// Changed files whose part is not known.
+    var unknown: [String] = []
 
     private static let views: Set = ["View", "NSViewRepresentable", "UIViewRepresentable", "UIViewControllerRepresentable", "ViewController", "UIViewController", "NSViewController",
-                                     "UITableViewController", "UICollectionViewController", "App", "Scene", "Widget", "ViewModifier"]
+                                     "UITableViewController", "UICollectionViewController", "App", "Scene", "Widget", "ViewModifier",
+                                     "Component", "PureComponent", "LitElement", "HTMLElement", "Activity", "AppCompatActivity", "ComponentActivity", "Fragment"]
     private static let most = 14, cores = 7
 
     init() {}
 
-    init(before: [FileFacts], after: [FileFacts], changed: [String]) {
-        let old = CodeGraph(before), new = CodeGraph(after)
+    init(before: [FileFacts], after: [FileFacts], changed: [String], architecture: Architecture = Architecture(), moved: [String: String] = [:]) {
+        layers = architecture.layers(changed)
+        unknown = changed.filter { architecture.place($0) == nil && Architecture.reads($0) }
+        let old = CodeGraph(before, moved: moved), new = CodeGraph(after)
         func test(_ place: CodeGraph.Place) -> Bool { place.symbol.test || Attention.isTest(place.path) }
         func place(_ id: String) -> CodeGraph.Place? { new.places[id] ?? old.places[id] }
         var roles: [String: Flow.Role] = [:]
@@ -118,8 +129,9 @@ struct FlowChart: Equatable, Sendable {
         }
         let callers = { (id: String) in union(new.callers[id], old.callers[id]) }, callees = { (id: String) in union(new.callees[id], old.callees[id]) }
         func isView(_ id: String) -> Bool {
-            guard let place = place(id), !place.symbol.container.isEmpty else { return false }
-            return (new.places[id] != nil ? new : old).inherits(place.symbol.container, from: Self.views)
+            guard let place = place(id) else { return false }
+            if place.symbol.view { return true }
+            return !place.symbol.container.isEmpty && (new.places[id] != nil ? new : old).inherits(place, from: Self.views)
         }
 
         // What changed and is connected is one flow.
@@ -166,14 +178,20 @@ struct FlowChart: Equatable, Sendable {
             }
             // What it stopped using and what it uses now tells why.
             for id in core.prefix(Self.cores) { for other in callees(id) where edge(id, other)?.state != .same && !new.common(other) { keep(other) } }
-            for id in core.prefix(Self.cores) { for other in callees(id).filter({ !new.common($0) }).prefix(3) { keep(other) } }
+            for id in core.prefix(Self.cores) { 
+                for other in callees(id).filter({ !new.common($0) }).prefix(3) {
+                    keep(other)
+                    // Behind a promise, who works is what matters.
+                    if place(other)?.symbol.promise == true, callees(other).count == 1 { keep(callees(other)[0]) }
+                }
+            }
 
             var nodes = chosen.compactMap { id -> Flow.Node? in
                 guard let place = place(id) else { return nil }
                 let view = isView(id), symbol = place.symbol
-                let title = symbol.name == "body" && view ? symbol.container : (symbol.container.isEmpty ? "" : symbol.container + ".") + CodeGraph.base(symbol.name) + (symbol.kind == .function ? "()" : "")
+                let title = symbol.name == "body" && view ? symbol.container : (symbol.container.isEmpty ? "" : symbol.container + ".") + (symbol.shown ?? CodeGraph.base(symbol.name)) + (symbol.kind == .function ? "()" : "")
                 let used = Set((new.callers[id] ?? []).filter { new.places[$0].map(test) == true })
-                return Flow.Node(id: id, title: title, path: place.path, line: symbol.line, end: symbol.end, role: roles[id] ?? .near, view: view, entry: callers(id).isEmpty, tests: used.count)
+                return Flow.Node(id: id, title: title, path: place.path, line: symbol.line, end: symbol.end, role: roles[id] ?? .near, view: view, entry: callers(id).isEmpty, tests: used.count, place: architecture.place(place.path, type: symbol.container))
             }
             var edges: [Flow.Edge] = []
             for one in chosen { for two in chosen where one != two { if let edge = edge(one, two) { edges.append(edge) } } }
@@ -182,7 +200,10 @@ struct FlowChart: Equatable, Sendable {
             while grew { grew = false; for edge in edges where way.contains(edge.to) && way.insert(edge.from).inserted { grew = true } }
             for index in nodes.indices where nodes[index].role == .near && way.contains(nodes[index].id) { nodes[index].role = .way }
             Self.arrange(&nodes, &edges)
-            flows.append(Flow(nodes: nodes, edges: edges, reach: reach.compactMap { id in place(id).map { isView(id) && $0.symbol.name == "body" ? $0.symbol.container : CodeGraph.base(id) } }.sorted(), focus: core[0], hidden: max(0, group.count - Self.cores)))
+            flows.append(Flow(nodes: nodes, edges: edges, reach: reach.compactMap { id in place(id).map { 
+                let own = $0.symbol.shown ?? CodeGraph.base($0.symbol.name)
+                return isView(id) && own == "body" ? $0.symbol.container : $0.symbol.container.isEmpty ? own : "\($0.symbol.container).\(own)"
+            } }.sorted(), focus: core[0], hidden: max(0, group.count - Self.cores)))
         }
         let drawn = Set(roles.keys.compactMap { place($0)?.path })
         others = changed.filter { !drawn.contains($0) }

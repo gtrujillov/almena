@@ -499,3 +499,64 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+It reads other languages with tree-sitter-typescript (https://github.com/tree-sitter/tree-sitter-typescript), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2017 Max Brunsfeld
+```
+
+It reads other languages with tree-sitter-python (https://github.com/tree-sitter/tree-sitter-python), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2016 Max Brunsfeld
+```
+
+It reads other languages with tree-sitter-java (https://github.com/tree-sitter/tree-sitter-java), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2017 Ayman Nadeem
+```
+
+It reads other languages with tree-sitter-kotlin (https://github.com/tree-sitter-grammars/tree-sitter-kotlin), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2024 Amaan Qureshi <amaanq12@gmail.com>
+```
+
+It reads other languages with tree-sitter-go (https://github.com/tree-sitter/tree-sitter-go), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2014 Max Brunsfeld
+```
+
+It reads other languages with tree-sitter-rust (https://github.com/tree-sitter/tree-sitter-rust), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2017 Maxim Sokolov
+```
+
+It reads other languages with tree-sitter-ruby (https://github.com/tree-sitter/tree-sitter-ruby), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2016 Rob Rix
+```
+
+It reads other languages with tree-sitter-c-sharp (https://github.com/tree-sitter/tree-sitter-c-sharp), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2014-2023 Max Brunsfeld, Damien Guard, Amaan Qureshi, and contributors.
+```
+
+It reads other languages with tree-sitter-php (https://github.com/tree-sitter/tree-sitter-php), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2017 Josh Vera, GitHub
+Copyright (c) 2019 Max Brunsfeld, Amaan Qureshi, Christian Frøystad, Caleb White
+```
+
+It reads other languages with tree-sitter-cpp (https://github.com/tree-sitter/tree-sitter-cpp), under the MIT license, which is the same as the one of tree-sitter above:
+
+```
+Copyright (c) 2014 Max Brunsfeld
+```

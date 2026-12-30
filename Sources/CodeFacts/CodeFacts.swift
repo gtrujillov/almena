@@ -28,6 +28,10 @@ public struct FileFacts: Codable, Equatable, Sendable {
         public var test = false
         /// It has no code of its own: it is in a protocol.
         public var promise = false
+        /// As it is written, when it is not its name here: `__init__` and `constructor` are `init()`.
+        public var shown: String?
+        /// It draws something, and it is not a type: a component of React or of Compose.
+        public var view = false
 
         public init(name: String, kind: Kind, container: String, line: Int, end: Int) {
             self.name = name
@@ -40,6 +44,8 @@ public struct FileFacts: Codable, Equatable, Sendable {
 
     public var path: String
     public var symbols: [Symbol]
+    /// What it takes from other files: how it calls it here, where it comes from and its name there.
+    public var imports: [String: [String]] = [:]
     /// Part of the file could not be understood.
     public var partial: Bool
 
@@ -65,5 +71,33 @@ public struct IndexOrder: Codable, Sendable {
         self.inOrder = inOrder
     }
 
-    public static func reads(_ path: String) -> Bool { (path as NSString).pathExtension.lowercased() == "swift" }
+    public static func reads(_ path: String) -> Bool { SourceLanguage(path) != nil }
+}
+
+/// The languages whose code can be drawn.
+public enum SourceLanguage: String, Codable, Sendable, CaseIterable {
+    case swift, script, python, java, kotlin, go, rust, ruby, csharp, php, c
+
+    public init?(_ path: String) {
+        let name = (path as NSString).lastPathComponent.lowercased()
+        // Files made by a tool say nothing about how the project works.
+        guard !name.hasSuffix(".min.js"), !name.hasSuffix(".d.ts") else { return nil }
+        switch (name as NSString).pathExtension {
+        case "swift": self = .swift
+        case "js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts": self = .script
+        case "py": self = .python
+        case "java": self = .java
+        case "kt", "kts": self = .kotlin
+        case "go": self = .go
+        case "rs": self = .rust
+        case "rb": self = .ruby
+        case "cs": self = .csharp
+        case "php": self = .php
+        case "c", "h", "cc", "cpp", "cxx", "hpp", "hh", "hxx": self = .c
+        default: return nil
+        }
+    }
+
+    /// Kotlin and Java are called from each other.
+    public var family: String { self == .kotlin ? SourceLanguage.java.rawValue : rawValue }
 }

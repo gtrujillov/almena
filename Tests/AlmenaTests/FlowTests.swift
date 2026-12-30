@@ -223,13 +223,57 @@ private func project(_ files: [String: String]) throws -> URL {
 }
 
 /// ALMENA_SNAPSHOTS=folder swift test --filter picturesOfTheFlow. With ALMENA_FLOW_REPO, the last commit of that copy.
-@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["ALMENA_SNAPSHOTS"] != nil)) func picturesOfTheFlow() async throws {
+private let mvvm = [
+    "Checkout/CheckoutView.swift": "struct CheckoutView: View {\n    let model: CheckoutViewModel\n    var body: some View { Button(\"Pay\") { Task { await model.pay() } } }\n}\n",
+    "Checkout/CheckoutViewModel.swift": "@Observable final class CheckoutViewModel {\n    let payments: PaymentService\n    var cart: Cart\n    func pay() async {\n        await payments.charge(cart.sum())\n    }\n}\n",
+    "Orders/OrdersView.swift": "struct OrdersView: View {\n    let model: OrdersViewModel\n    var body: some View { Text(model.price()) }\n}\n",
+    "Orders/OrdersViewModel.swift": "@Observable final class OrdersViewModel {\n    var cart: Cart\n    func price() -> String { cart.total().formatted() }\n}\n",
+    "Models/Cart.swift": "struct Cart {\n    var coupon = Coupon()\n    func sum() -> Int { 100 }\n    func total() -> Int { coupon.apply(sum()) }\n}\n",
+    "Models/Coupon.swift": "struct Coupon { func apply(_ value: Int) -> Int { value - 10 } }\n",
+    "Services/PaymentService.swift": "struct PaymentService { func charge(_ amount: Int) async {} }\n"
+]
+private let viper = [
+    "Pay/PayViewController.swift": "final class PayViewController: UIViewController {\n    let presenter: PayPresenter\n    func tapped() { presenter.pay() }\n}\n",
+    "Pay/PayPresenter.swift": "final class PayPresenter {\n    let interactor: PayInteractor\n    let router: PayRouter\n    func pay() {\n        interactor.charge()\n        router.close()\n    }\n}\n",
+    "Pay/PayInteractor.swift": "final class PayInteractor {\n    var order: OrderEntity\n    func charge() { send(order.sum()) }\n    func send(_ amount: Int) {}\n}\n",
+    "Pay/PayRouter.swift": "final class PayRouter { func close() {} }\n",
+    "Pay/OrderEntity.swift": "struct OrderEntity {\n    func sum() -> Int { 100 }\n    func total() -> Int { sum() - 10 }\n}\n"
+]
+
+private let server = [
+    "src/routes/checkout.routes.ts": "import { CheckoutController } from \"../controllers/checkout.controller\";\n\nconst controller = new CheckoutController();\nrouter.post(\"/checkout\", (req, res) => controller.pay(req, res));\n",
+    "src/controllers/checkout.controller.ts": "import { CheckoutService } from \"../services/checkout.service\";\n\nexport class CheckoutController {\n  constructor(private service: CheckoutService) {}\n\n  async pay(req: Request, res: Response) {\n    res.json(await this.service.pay(req.body.id));\n  }\n}\n",
+    "src/controllers/orders.controller.ts": "import { Cart } from \"../models/cart\";\n\nexport class OrdersController {\n  price(cart: Cart) {\n    return cart.total();\n  }\n}\n",
+    "src/services/checkout.service.ts": "import { CartRepository } from \"../repositories/cart.repository\";\nimport { PaymentGateway } from \"../gateways/payment.gateway\";\n\nexport class CheckoutService {\n  constructor(private carts: CartRepository, private payments: PaymentGateway) {}\n\n  async pay(id: string) {\n    const cart = await this.carts.find(id);\n    return this.payments.charge(cart.sum());\n  }\n}\n",
+    "src/repositories/cart.repository.ts": "import { Cart } from \"../models/cart\";\n\nexport class CartRepository {\n  async find(id: string): Promise<Cart> {\n    return db.carts.findOne({ id });\n  }\n}\n",
+    "src/gateways/payment.gateway.ts": "export class PaymentGateway {\n  async charge(amount: number) {\n    return fetch(\"/charge\", { method: \"POST\", body: String(amount) });\n  }\n}\n",
+    "src/models/cart.ts": "export class Cart {\n  sum(): number {\n    return 100;\n  }\n\n  total(): number {\n    return this.sum() - 10;\n  }\n}\n"
+]
+
+/// From the code to the drawing: each box says which part of the project it is.
+@Test func theFlowTellsWhichPartItIs() async throws {
+    for (story, path, old, new, title, label, touched) in [
+        (mvvm, "Checkout/CheckoutViewModel.swift", "cart.sum()", "cart.total()", "CheckoutViewModel.pay()", "VM · MVVM", "VM"),
+        (viper, "Pay/PayInteractor.swift", "order.sum()", "order.total()", "PayInteractor.charge()", "I · VIPER", "I"),
+        (server, "src/services/checkout.service.ts", "cart.sum()", "cart.total()", "CheckoutService.pay()", "Service", "")
+    ] {
+        var fixed = story
+        fixed[path] = story[path]!.replacingOccurrences(of: old, with: new)
+        let before = try await facts(story), after = try await facts(fixed)
+        let chart = FlowChart(before: before, after: after, changed: [path, "readme.md"], architecture: Architecture(paths: story.keys, facts: after))
+        let flow = try #require(chart.flows.first)
+        #expect(flow.node(flow.focus)?.title == title && flow.node(flow.focus)?.place?.label == label)
+        #expect(flow.nodes.allSatisfy { $0.place != nil })
+        #expect(chart.layers.count == 1 && chart.layers[0].pieces.filter { !$0.files.isEmpty }.map(\.seat.letter) == [touched] && chart.unknown.isEmpty)
+    }
+}
+
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["ALMENA_SNAPSHOTS"] != nil), arguments: ["server", "mvvm", "viper"]) func picturesOfTheFlow(_ kind: String) async throws {
     let environment = ProcessInfo.processInfo.environment, output = URL(fileURLWithPath: environment["ALMENA_SNAPSHOTS"]!), git = Git()
     NSApplication.shared.setActivationPolicy(.accessory)
     let real = environment["ALMENA_FLOW_REPO"].map { URL(fileURLWithPath: $0) }
-    var story = shop
-    story["OrdersView.swift"] = "struct OrdersView: View {\n    var body: some View { Text(Receipt().make()) }\n}\n"
-    story["Receipt.swift"] = "struct Receipt {\n    let cart = Cart()\n    func make() -> String { \"\\(cart.total())\" }\n}\n"
+    if real != nil, kind != "mvvm" { return }
+    let (story, edited) = ["mvvm": (mvvm, "Checkout/CheckoutViewModel.swift"), "viper": (viper, "Pay/PayInteractor.swift"), "server": (server, "src/services/checkout.service.ts")][kind]!
     let folder = try real ?? project(story)
     let base = real == nil ? nil : try await git.run(["rev-parse", "HEAD~1"], in: folder).trimmingCharacters(in: .whitespacesAndNewlines)
     let tree = base.map { Worktree(repository: folder, folder: folder, branch: "main", base: $0) }
@@ -239,12 +283,15 @@ private func project(_ files: [String: String]) throws -> URL {
     if real == nil {
         for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"], ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: folder) }
         await session.history.mark("fix it").value
-        try Data(story["Checkout.swift"]!.replacingOccurrences(of: "cart.sum()", with: "cart.total()").utf8).write(to: folder.appendingPathComponent("Checkout.swift"))
+        try Data(story[edited]!.replacingOccurrences(of: ".sum()", with: ".total()").utf8).write(to: folder.appendingPathComponent(edited))
+        if kind == "mvvm" {
+            try Data(story["Models/Cart.swift"]!.replacingOccurrences(of: "coupon.apply(sum())", with: "max(0, coupon.apply(sum()))").utf8).write(to: folder.appendingPathComponent("Models/Cart.swift"))
+        }
     }
     let work = Workspace(agents: AgentCatalog(), library: PromptLibrary(), interaction: Still(), defaults: try #require(UserDefaults(suiteName: "almena-\(UUID().uuidString)")))
-    for (language, scheme, width) in [("es", ColorScheme.dark, 1240.0), ("en", .light, 760.0)] {
+    for (language, scheme, width) in (kind != "viper" ? [("es", ColorScheme.dark, 1240.0), ("en", .dark, 1240), ("en", .light, 760)] : [("es", .light, 1240)]) as [(String, ColorScheme, Double)] {
         Localizer.shared.use(language)
-        if real == nil { session.trail.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PostToolUse", "tool_name": "Edit", "tool_input": ["file_path": folder.path + "/Checkout.swift"]]),
+        if real == nil { session.trail.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PostToolUse", "tool_name": "Edit", "tool_input": ["file_path": folder.path + "/" + edited]]),
                                                said: language == "es" ? "El pago cobra la suma de precios. Debe cobrar el total, que ya aplica el cupón." : "The payment charges the sum. It must charge the total, which applies the coupon.") }
         let palette = Theme.almena.palette(scheme), style = TerminalStyle(palette: palette, typeface: .system, size: 14, metaKey: false)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 720), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -257,7 +304,7 @@ private func project(_ files: [String: String]) throws -> URL {
         for _ in 0..<100 where session.flow.state != .done { try await Task.sleep(for: .milliseconds(50)) }
         #expect(session.flow.state == .done && !session.flow.chart.flows.isEmpty)
         try await Task.sleep(for: .milliseconds(1_200))
-        let name = real == nil ? "flow" : "flow-real"
+        let name = (real == nil ? "flow-" + kind : "flow-real") + (width < 1000 ? "-small" : "")
         try draw(host, to: output.appendingPathComponent("\(name)-\(language)-3.png"))
         func scrolls(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrolls) }
         let widest = try #require(scrolls(host).max { ($0.documentView?.frame.width ?? 0) < ($1.documentView?.frame.width ?? 0) })

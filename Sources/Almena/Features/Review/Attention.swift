@@ -67,9 +67,12 @@ enum Attention: Int, Comparable, CaseIterable {
                                     "groovy", "cs", "fs", "php", "dart", "ex", "exs", "c", "cc", "cpp", "cxx", "clj", "hs", "lua", "pl", "t", "jl", "r", "sh", "bats", "feature"]
 
     static func isTest(_ path: String) -> Bool {
+        // `CheckoutTest.java` is a test and `latest.java` is not: the capital letter tells.
+        let stem = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+        let marked = ["Test", "Spec", "TestCase"].contains { stem.hasSuffix($0) }
         let path = path.lowercased(), name = (path as NSString).lastPathComponent
         guard code.contains((name as NSString).pathExtension) else { return false }
-        return path.split(separator: "/").dropLast().contains { ["test", "tests", "__tests__", "spec", "specs"].contains($0) || $0.hasSuffix("tests") }
+        return marked || path.split(separator: "/").dropLast().contains { ["test", "tests", "__tests__", "spec", "specs", "androidtest"].contains($0) || $0.hasSuffix("tests") }
             || name.contains(".test.") || name.contains(".spec.") || name.contains("_test.") || name.contains("_spec.") || name.hasPrefix("test_")
             || ["test", "tests"].contains { (name as NSString).deletingPathExtension == $0 } || (name as NSString).deletingPathExtension.hasSuffix("tests")
     }

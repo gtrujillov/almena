@@ -5,7 +5,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 ## Unreleased
 
 ### New
-- **The flow of the change, drawn.** Next to **Almena** and **Terminal** there is now **Flow** (`⇧⌘E`), with any agent. It draws who calls what changed, from the view where it begins, and compares before and after: which call is gone and which one is new. Go through it as you would think it: locate, trace, narrow down, understand and reach. For now it reads Swift. It is made on your Mac from the code: it does not ask a model and does not use tokens.
+- **The flow of the change, drawn.** Next to **Almena** and **Terminal** there is now **Flow** (`⇧⌘E`), with any agent. It draws who calls what changed, from where it begins: a screen, an address of a server, a command…, and compares before and after: which call is gone and which one is new. Go through it as you would think it: locate, trace, narrow down, understand and reach. It reads TypeScript, JavaScript, Python, Java, Kotlin, Go, Rust, Ruby, C#, PHP, C, C++ and Swift. A call that is only decided when the program runs cannot be seen. It is made on your Mac from the code: it does not ask a model and does not use tokens.
+- **Which part of your project it is.** Above the flow you see the scheme of your architecture, such as `M · V · VM`, with the pieces that the change touches lit. Each function also says its part: the `VM` of MVVM, the `I` of VIPER, a service… Almena knows by names, types and folders, tells you which one gave it away, and does not guess when nothing says so. It recognizes MVC, layers of controllers, services and repositories, hexagonal and clean architectures, MVVM, MVVM-C, VIPER, MVP and TCA, one for each module if needed. Pages, components, hooks, routes, jobs, commands, migrations and others also have their name.
+- **A new welcome.** It now also teaches the key that draws what has changed.
 - **Code with colors, as in your editor.** Keywords, types, calls, texts and comments have their own color in the flow, the review, the Almena view and the file editor, in light and dark. It knows Swift and the most common languages. The editor now has line numbers, and a long line keeps its indentation where the code is only for reading.
 - **Panels of the size you want.** Drag the edge of the sessions, the files, the review, the inbox or the code of the flow. Almena remembers it, and a double click brings back the usual size.
 - **Zoom in the flow.** Pinch, press `⌘+` and `⌘−`, or use the buttons, and drag to move around. `⌘0` shows it all.
@@ -23,6 +25,7 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 - **Start with an agent in one click.** A new terminal offers your agents until you write in it.
 
 ### Better
+- Tests named like `CartTest.java` or `CartTest.kt` count as tests wherever they are.
 - Almena has a [license](LICENSE): free to use, also at work.
 - The change between the Almena view and the terminal is a switch that you can see, with both names.
 - If you open Claude Code by hand in an ordinary terminal, Almena tells you and offers its readable view.

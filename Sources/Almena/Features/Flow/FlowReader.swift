@@ -113,10 +113,14 @@ actor CodeLibrary {
         guard let root = await git.root(of: folder) else { throw Git.Failure(message: "") }
         let changed = changes.filter { IndexOrder.reads($0.path) || IndexOrder.reads($0.previous ?? "") }.prefix(Self.mostChanged)
         let paths = changes.map(\.path)
-        guard !changed.isEmpty else { return (FlowChart(before: [], after: [], changed: paths), false) }
+        guard !changes.isEmpty else { return (FlowChart(), false) }
 
         let list = try await git.run(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], in: root, limit: 64_000_000)
-        let files = Set(list.split(separator: "\0").lazy.map(String.init).filter(IndexOrder.reads)).sorted().prefix(Self.most)
+        let names = Set(list.split(separator: "\0").lazy.map(String.init))
+        guard !changed.isEmpty else {
+            return (FlowChart(before: [], after: [], changed: paths, architecture: Architecture(paths: names.union(paths))), false)
+        }
+        let files = names.filter(IndexOrder.reads).sorted().prefix(Self.most)
         var stamps: [String: Stamp] = [:]
         for file in files { stamps[file] = Stamp(root.path + "/" + file) }
         entries = entries.filter { stamps[$0.key] == $0.value.stamp }
@@ -138,7 +142,12 @@ actor CodeLibrary {
         }
         let same = entries.values.map(\.facts).filter { facts in !changed.contains { $0.path == facts.path || $0.previous == facts.path } }
         let old = try await helper.read(before.keys.sorted(), in: root, texts: before), new = try await helper.read(after.keys.sorted(), in: root, texts: after)
-        let doubtful = missing || (old + new).contains(where: \.partial) || same.contains(where: \.partial)
-        return (FlowChart(before: same + old, after: same + new, changed: paths), doubtful)
+        // What is gone also had its part.
+        let architecture = Architecture(paths: names.union(paths).union(before.keys), facts: old + same + new)
+        let chart = FlowChart(before: same + old, after: same + new, changed: paths, architecture: architecture,
+                          moved: Dictionary(changed.compactMap { change in change.previous.map { ($0, change.path) } }) { one, _ in one })
+        // A file far from the change that cannot be understood says nothing about this drawing.
+        let drawn = Set(chart.flows.flatMap { $0.nodes.map(\.path) })
+        return (chart, missing || (old + new).contains(where: \.partial) || same.contains { $0.partial && drawn.contains($0.path) })
     }
 }

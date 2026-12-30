@@ -54,6 +54,7 @@ struct FlowView: View {
                         let sides = PanelDivider.limits(260, proxy.size.width * 0.7), heights = PanelDivider.limits(120, proxy.size.height * 0.7)
                         VStack(spacing: 0) {
                             heading(flow)
+                            layers(flow.node(chosen ?? flow.focus)?.place)
                             FlowCanvas(flow: flow, lit: flow.lit(stage, about: chosen), stage: stage, past: past, chosen: $chosen, palette: palette, reader: reader)
                             if !wide, let node = flow.node(chosen ?? flow.focus) {
                                 PanelDivider(size: $detailHeight, usual: 280, limits: heights, side: .below)
@@ -108,9 +109,28 @@ struct FlowView: View {
         return VStack(spacing: 18) {
             ContentUnavailableView(loading ? L("Reading the code…") : reason != nil ? L("The flow could not be drawn") : L("There is no flow to draw yet"),
                                    systemImage: Command.flow.symbol,
-                                   description: Text(loading ? "" : reason ?? L("When a Swift function changes, you will see here who calls it and what it calls. It is read from the code on this Mac and does not use tokens.")))
-            if !loading { others }
+                                   description: Text(loading ? "" : reason ?? L("When a function changes, you will see here who calls it and what it calls. It is read from the code on this Mac and does not use tokens.")))
+            if !loading { layers(nil).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 760); others }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private func layers(_ here: Architecture.Place?) -> some View {
+        if !reader.chart.layers.isEmpty {
+            LayersView(chart: reader.chart, here: here, palette: palette) { pattern, seat in
+                // The first function of that piece, in this flow or in another one. If it cannot be drawn, its files are in the review.
+                let order = [min(place, max(0, flows.count - 1))] + flows.indices
+                for index in order where flows.indices.contains(index) {
+                    guard let node = flows[index].nodes.first(where: { node in
+                        node.different && node.place.map { $0.pattern == pattern && ($0.seat ?? Architecture.Seat("", $0.part)) == seat } == true
+                    }) else { continue }
+                    place = index
+                    if stage != .understand { go(.understand) }
+                    chosen = node.id
+                    return
+                }
+                work.reviewing = true
+            }
+        }
     }
 
     @ViewBuilder private var others: some View {
@@ -225,6 +245,13 @@ struct FlowView: View {
                     Text(verbatim: node.title).font(.system(.title3, design: .monospaced).weight(.semibold)).textSelection(.enabled)
                     Button { work.open(knowledge.url(node.path)) } label: { Text(verbatim: "\(node.path):\(node.line)").truncationMode(.head).lineLimit(1) }
                         .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary).disabled(node.role == .removed).help(node.path)
+                }
+                if let part = node.place {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: part.title).fontWeight(.semibold)
+                        Text(part.part.purpose).fixedSize(horizontal: false, vertical: true)
+                        Text(part.reason).font(.caption).foregroundStyle(.secondary)
+                    }.accessibilityElement(children: .combine)
                 }
                 if !code.isEmpty {
                     CodeRows(rows: Array(code.prefix(400)), path: node.path, style: style).equatable()
@@ -406,7 +433,7 @@ private struct FlowCanvas: View {
         case .changed: return (L("Changed"), palette.signal)
         case .added: return (L("New"), palette.added)
         case .removed: return (L("Gone"), palette.removed)
-        case .way, .near: return node.view ? (L("View"), .secondary) : node.entry ? (L("Beginning"), .secondary) : nil
+        case .way, .near: return node.view && node.place == nil ? (L("View"), .secondary) : node.entry ? (L("Beginning"), .secondary) : nil
         }
     }
 
@@ -430,9 +457,12 @@ private struct FlowCanvas: View {
         .overlay(alignment: .topLeading) {
             if let label { Text(label.text).font(.system(size: 11 * small * big, weight: .semibold)).foregroundStyle(label.color).fixedSize().offset(x: 3, y: -17 * small * big) }
         }
+        .overlay(alignment: .topTrailing) {
+            if let part = node.place { Text(verbatim: part.label).font(.system(size: 11 * small * big, weight: .medium)).foregroundStyle(.secondary).fixedSize().offset(x: -3, y: -17 * small * big) }
+        }
         .opacity(absent ? 0.08 : on ? 1 : 0.4)
         .help("\(node.title)\n\(node.path):\(node.line)")
-        .accessibilityLabel([node.title, label?.text ?? "", node.path].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel([node.title, label?.text ?? "", node.place?.title ?? "", node.path].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityValue(flow.edges.filter { $0.from == node.id && $0.state != .removed }.compactMap { flow.node($0.to)?.title }.joined(separator: ", "))
         .accessibilityAddTraits(node.id == chosen ? .isSelected : [])
     }
