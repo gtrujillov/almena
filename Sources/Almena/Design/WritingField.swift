@@ -115,6 +115,13 @@ final class WritingScroll: NSScrollView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { nil }
 
+    /// Always over the text, also with a mouse. A bar with its own room makes the text narrower than what was measured,
+    /// so its last line would be cut.
+    override var scrollerStyle: NSScroller.Style {
+        get { .overlay }
+        set { super.scrollerStyle = .overlay }
+    }
+
     func takeFocus() {
         wanted = window == nil
         window?.makeFirstResponder(writer)

@@ -17,6 +17,7 @@ private func change(_ path: String, _ kind: FileChange.Kind = .modified, added: 
     #expect(Attention.reasons(change("web/Cargo.toml")) == [.dependencies])
     #expect(Attention.reasons(change("README.md", added: ["hello"])).isEmpty)
     #expect(Attention.reasons(change(".github/workflows/ci.yml", added: ["AKIA" + String(repeating: "A", count: 16)])) == [.secret, .automation])
+    #expect(Attention.isTest("app/src/testDemo/CartTest.kt") && !Attention.isTest("app/latest.kt") && !Attention.isTest("app/Contest.java"))
     #expect(!Attention.isTest("Sources/Latest.swift") && Attention.isTest("pkg/cart_test.go") && !Attention.isTest("src/cart.ts"))
     #expect(Attention.secret < .tests && Attention.tests < .dependencies)
 }

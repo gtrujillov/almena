@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Almena · La terminal para Mac que comprueba a tus agentes</title>
-<meta name="description" content="Tu agente dice que ha terminado. Almena ejecuta las comprobaciones acordadas, enseña qué ha cambiado y te avisa cuando te necesitan. Beta gratuita para Mac.">
+<title>Almena · Entiende el código que escribe tu IA</title>
+<meta name="description" content="La IA escribe código más deprisa de lo que puedes entenderlo. Almena dibuja lo que ha cambiado, te dice qué parte de tu proyecto es y comprueba que está hecho de verdad. Beta gratuita para Mac.">
 <meta name="theme-color" content="#04060b">
 <link rel="canonical" href="https://gtrujillov.github.io/almena/es/">
 <link rel="alternate" hreflang="en" href="https://gtrujillov.github.io/almena/">
@@ -18,8 +18,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Almena">
 <meta property="og:url" content="https://gtrujillov.github.io/almena/es/">
-<meta property="og:title" content="Tu agente dice que ha terminado. Almena lo comprueba.">
-<meta property="og:description" content="Tu agente dice que ha terminado. Almena ejecuta las comprobaciones acordadas, enseña qué ha cambiado y te avisa cuando te necesitan. Beta gratuita para Mac.">
+<meta property="og:title" content="La IA escribe el código. Tú lo sigues entendiendo.">
+<meta property="og:description" content="La IA escribe código más deprisa de lo que puedes entenderlo. Almena dibuja lo que ha cambiado, te dice qué parte de tu proyecto es y comprueba que está hecho de verdad. Beta gratuita para Mac.">
 <meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -31,7 +31,7 @@
 <body>
 <nav aria-label="Almena"><div>
 <a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
-<a class="wide" href="#terminal">Terminal</a><a class="wide" href="#review">Revisión</a><a class="wide" href="#questions">Preguntas</a>
+<a class="wide" href="#understand">Entender</a><a class="wide" href="#terminal">Terminal</a><a class="wide" href="ios/">iOS</a><a class="wide" href="#review">Revisión</a><a class="wide" href="#questions">Preguntas</a>
 <select id="lang" aria-label="Idioma"><option value="en" lang="en">English</option><option value="es" lang="es" selected>Español</option><option value="fr" lang="fr">Français</option><option value="de" lang="de">Deutsch</option><option value="pt" lang="pt">Português</option><option value="ja" lang="ja">日本語</option><option value="zh" lang="zh">中文</option></select>
 <a class="pill small" href="#download">Descargar</a>
 </div></nav>
@@ -40,17 +40,40 @@
 <header class="sky">
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="words">
-<h1>Tu agente dice que ha terminado.<br>Almena lo comprueba.</h1>
-<p class="lead">La terminal para Mac pensada para trabajar con agentes. Mira qué hacen, comprueba lo que han hecho y entérate cuando te necesiten.</p>
+<h1>La IA escribe el código.<br>Tú lo sigues entendiendo.</h1>
+<p class="lead">La terminal para Mac que te deja trabajar con agentes sin perder tu propio proyecto. Mira qué hacen, qué parte tocan y si está hecho de verdad.</p>
 <p class="actions"><a class="pill" href="#download">Descargar la beta gratuita</a><a class="more" href="https://github.com/gtrujillov/almena">Ver en GitHub</a></p>
 </div>
 </header>
+
+<section class="night debt" id="understand">
+<div class="center reveal"><h2>Funciona.<br>¿Sabes por qué?</h2>
+<p class="lead">Cada cambio que aceptas sin entenderlo deja una deuda. No está en el código: está en tu cabeza. Se llama deuda cognitiva, y se paga el día que algo se rompe.</p>
+<p class="fine">En un experimento con 52 personas, quienes usaron IA para aprender una biblioteca sacaron un 17 % menos en lo que habían entendido. <a href="https://arxiv.org/abs/2601.20245">Ver el estudio</a></p></div>
+</section>
+
+<section class="flow" id="flow">
+<div class="center reveal"><h2>Mira qué ha tocado.<br>Y hasta dónde llega.</h2>
+<p class="lead">Almena dibuja el camino desde donde empieza hasta el cambio, antes y después. Y te dice qué parte de tu proyecto es: el servicio de una API, un componente de tu web, la VM de MVVM…</p></div>
+<div class="stage reveal"><img src="../assets/flow-es-dark.png" width="2480" height="1440" alt="El flujo de un cambio: una dirección llama al controlador, que llama al servicio, que ahora usa el total del carrito. El servicio está encendido en el esquema del proyecto" loading="lazy"></div>
+<p class="fine center">Lee TypeScript, JavaScript, Python, Java, Kotlin, Go, Rust, Ruby, C#, PHP, C, C++ y Swift. Lo que solo es posible se dibuja con puntos. Se hace en tu Mac, sin gastar tokens.</p>
+</section>
+
+<section class="day alt facts">
+<h2 class="reveal">La deuda se paga<br>poco a poco.</h2>
+<dl>
+<div class="reveal"><dt>El camino que siguió</dt><dd>Con Claude Code ves qué buscó, leyó y cambió el agente, y qué dijo antes de cada cambio.</dd></div>
+<div class="reveal"><dt>Con tus palabras</dt><dd>Escribe por qué se resuelve así. Cuando esos archivos vuelvan a cambiar, tus palabras vuelven.</dd></div>
+<div class="reveal"><dt>Lo que ya conoces</dt><dd>Al terminar una tarea, una línea te dice qué no has mirado. Y el mapa del proyecto enseña qué partes ya no están como las viste.</dd></div>
+<div class="reveal"><dt>A tu ritmo</dt><dd>Nada es obligatorio y ningún agente espera a que termines. Miras cuando quieres.</dd></div>
+</dl>
+</section>
 
 <section class="hero" aria-labelledby="demo">
 <h2 id="demo">¿Terminado? Pruébalo.</h2>
 <div class="demo" role="group" aria-label="Demo">
 <div class="log" id="log"><p class="order"><b>❯</b> Añade un descuento al carrito</p>
-<p><i class="ok">✓</i> <span class="edit">editar</span> Cart.swift <i class="ok">+3</i> <i class="bad">−1</i></p>
+<p><i class="ok">✓</i> <span class="edit">editar</span> cart.ts <i class="ok">+3</i> <i class="bad">−1</i></p>
 <p>Hecho. Todo funciona.</p></div>
 <div class="proof"><p class="agreed">Listo cuando…<output id="score"></output></p>
 <ul id="checks"><li><i>○</i> npm test</li><li><i>○</i> npm run lint</li><li><i>○</i> El total nunca baja de cero</li></ul>
@@ -86,10 +109,10 @@
 <section class="night" id="review">
 <div class="center reveal"><h2>Mira primero<br>lo que puede doler.</h2>
 <p class="lead">Una prueba borrada. Una clave en el código. Una dependencia nueva. Almena lo pone arriba y te dice por qué.</p></div>
-<figure class="diff reveal" aria-label="Ejemplo"><div class="file"><span>CartTests.swift</span><em>Quita o salta pruebas</em><s>−1</s></div>
-<pre><span>  @Test func total() {</span><span>      #expect(cart.total() == 30)</span><span class="del hot">−     #expect(Cart().total() == 0)</span></pre>
+<figure class="diff reveal" aria-label="Ejemplo"><div class="file"><span>cart.test.ts</span><em>Quita o salta pruebas</em><s>−1</s></div>
+<pre><span>  test("total", () =&gt; {</span><span>    expect(cart.total()).toBe(30)</span><span class="del hot">−   expect(new Cart().total()).toBe(0)</span></pre>
 <blockquote>¿Por qué ya no está esta prueba? Vuelve a ponerla.</blockquote>
-<pre><span>  }</span></pre>
+<pre><span>  })</span></pre>
 <figcaption>Enviar 1 al agente</figcaption></figure>
 </section>
 
@@ -121,7 +144,7 @@
 <section class="day alt facts">
 <h2 class="reveal">Hecha para el Mac.<br>Y para que te fíes.</h2>
 <dl>
-<div class="reveal"><dt>Nativa</dt><dd>Hecha con Swift, para Apple silicon e Intel. La descarga ocupa unos 6 MB.</dd></div>
+<div class="reveal"><dt>Nativa</dt><dd>Hecha con Swift, para Apple silicon e Intel. La descarga ocupa unos 15 MB.</dd></div>
 <div class="reveal"><dt>Privada</dt><dd>Sin cuenta y sin analíticas. Solo pregunta a GitHub si hay versiones nuevas, y puedes desactivarlo.</dd></div>
 <div class="reveal"><dt>Tus agentes</dt><dd>Avisos detallados de Claude Code y Codex. También funcionan Gemini CLI, OpenCode, Copilot y cualquier otro agente de línea de comandos.</dd></div>
 <div class="reveal"><dt>Tu teclado</dt><dd>Cada acción tiene un atajo, y puedes cambiarlos todos.</dd></div>
@@ -133,6 +156,8 @@
 <section class="night questions" id="questions">
 <h2>Preguntas razonables.</h2>
 <div>
+<details><summary>¿Tengo que estudiar cada cambio?</summary><p>No. Almena no te frena a ti ni al agente. Te pone delante lo importante, y tú eliges qué merece la pena entender.</p></details>
+<details><summary>¿Para qué tipo de proyectos sirve?</summary><p>Cualquier software: web, servidores, apps, herramientas de línea de comandos, sistemas… La terminal, los avisos, las comprobaciones y la revisión funcionan con cualquier lenguaje. El dibujo del flujo conoce trece, y no puede ver las llamadas que solo se deciden cuando el programa se ejecuta.</p></details>
 <details><summary>¿Gasta más tokens?</summary><p>Almena nunca llama a un modelo por su cuenta. Lo que escribes en «Listo cuando» viaja con tu petición, y un fallo solo se envía si pulsas el botón.</p></details>
 <details><summary>¿Tengo que dejar Claude Code o Codex?</summary><p>No. Almena abre el que ya tienes, con tu cuenta y tu configuración, y no la modifica.</p></details>
 <details><summary>Si pasan las comprobaciones, ¿el código está bien?</summary><p>No necesariamente. Significa que esas comprobaciones han pasado con ese código exacto. Por eso leerás «2 de 3 comprobaciones» y nunca «correcto».</p></details>
@@ -152,7 +177,7 @@
 </main>
 <footer><p>Las imágenes y los ejemplos muestran un proyecto de demostración.</p>
 <p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/blob/main/CHANGELOG.md">Novedades</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">Avisar de un problema</a></p></footer>
-<script type="application/json" id="texts">{"Working": "Trabajando", "You answered “{0}”. The next light is on.": "Has respondido a «{0}». Ya hay otra luz encendida.", "May I run the tests?": "¿Ejecuto las pruebas?", "May I run the payment tests?": "¿Ejecuto las pruebas de pago?", "Remove the old client?": "¿Quito el cliente antiguo?", "Which color for links?": "¿Qué color para los enlaces?", "{0} of 3": "{0} de 3", "The code has changed": "El código ha cambiado", "You checked it": "Lo has comprobado tú", "Cart.swift:7: line too long": "Cart.swift:7: línea demasiado larga", "Shortened the line.": "He acortado la línea.", "You add a line to": "Añades una línea a", "Send the failure to the agent": "Enviar el fallo al agente", "Now change one line": "Ahora cambia una línea", "Check it again": "Compruébalo otra vez", "It wasn’t done. Almena ran it and one check failed.": "No había terminado. Almena lo ha ejecutado y una comprobación falla.", "Fixed, and Almena checked it again by itself.": "Arreglado, y Almena lo ha vuelto a comprobar sola.", "One line changed, so the proof no longer counts.": "Ha cambiado una línea, así que la prueba ya no vale.", "edit": "editar", "Check it": "Compruébalo", "The total never goes below zero": "El total nunca baja de cero"}</script>
+<script type="application/json" id="texts">{"Working": "Trabajando", "You answered “{0}”. The next light is on.": "Has respondido a «{0}». Ya hay otra luz encendida.", "May I run the tests?": "¿Ejecuto las pruebas?", "May I run the payment tests?": "¿Ejecuto las pruebas de pago?", "Remove the old client?": "¿Quito el cliente antiguo?", "Which color for links?": "¿Qué color para los enlaces?", "{0} of 3": "{0} de 3", "The code has changed": "El código ha cambiado", "You checked it": "Lo has comprobado tú", "cart.ts:7: line too long": "cart.ts:7: línea demasiado larga", "Shortened the line.": "He acortado la línea.", "You add a line to": "Añades una línea a", "Send the failure to the agent": "Enviar el fallo al agente", "Now change one line": "Ahora cambia una línea", "Check it again": "Compruébalo otra vez", "It wasn’t done. Almena ran it and one check failed.": "No había terminado. Almena lo ha ejecutado y una comprobación falla.", "Fixed, and Almena checked it again by itself.": "Arreglado, y Almena lo ha vuelto a comprobar sola.", "One line changed, so the proof no longer counts.": "Ha cambiado una línea, así que la prueba ya no vale.", "edit": "editar", "Check it": "Compruébalo", "The total never goes below zero": "El total nunca baja de cero"}</script>
 <script src="../scene.js"></script>
 <script src="../site.js"></script>
 </body>

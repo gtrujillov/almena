@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="{{code}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{Almena for iOS developers · Check what your agent did}}</title>
+<meta name="description" content="{{Almena runs the tests of your iPhone app, counts how many really ran and shows what your coding agent changed in them. Free beta for Mac.}}">
+<meta name="theme-color" content="#080b12">
+<link rel="canonical" href="{{url}}">
+{{alternates}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Almena">
+<meta property="og:url" content="{{url}}">
+<meta property="og:title" content="{{Your agent has finished. Check your iPhone app before you believe it.}}">
+<meta property="og:description" content="{{Almena runs the tests of your iPhone app, counts how many really ran and shows what your coding agent changed in them. Free beta for Mac.}}">
+<meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}assets/icon.png">
+<link rel="stylesheet" href="{{root}}site.css">
+</head>
+<body class="ios">
+<nav aria-label="Almena"><div>
+<a class="brand" href="{{home}}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
+<a class="wide" href="#how">{{How it works}}</a><a class="wide" href="#questions">{{Questions}}</a>
+<a href="{{other}}" hreflang="{{othercode}}" lang="{{othercode}}">{{othername}}</a>
+<a class="pill small" href="#download">{{Download}}</a>
+</div></nav>
+
+<main id="top">
+<header class="opening">
+<h1>{{Your agent has finished.<br>Check your iPhone app before you believe it.}}</h1>
+<p class="lead">{{Almena runs your tests in the simulator, counts how many really ran and shows what the agent changed in them.}}</p>
+<p class="actions"><a class="pill" href="#download">{{Download the free beta}}</a><a class="more" href="#how">{{See how it works}}</a></p>
+<div class="demo" role="group" aria-label="{{Example}}">
+<div class="log"><p class="order"><b>❯</b> {{Fix the test that fails}}</p>
+<p><i class="ok">✓</i> <span class="edit">{{edit}}</span> CartTests.swift <i class="bad">−9</i></p>
+<p><i class="ok">✓</i> {{run}} xcodebuild test</p>
+<p class="shout">** TEST SUCCEEDED **</p>
+<p>{{Done. All the tests pass.}}</p></div>
+<div class="proof"><p class="agreed">Almena</p>
+<ul class="found"><li><i class="bad">✗</i> xcodebuild test<small>{{No tests ran, so this does not count as passed.}}</small></li>
+<li><i class="eye">●</i> CartTests.swift<small>{{Removes or skips tests}}</small><small>{{No longer there:}} XCTAssertEqual(total, 30)</small></li></ul></div>
+</div>
+<p class="fine">{{We tried it with Xcode 26: with no tests to run, it still ends with TEST SUCCEEDED.}}</p>
+</header>
+
+<section class="day" id="how">
+<h2>{{From “done” to proven.}}</h2>
+<ol class="steps">
+<li><h3>{{Say what done means}}</h3><p>{{Press Xcode tests. Almena asks Xcode for your scheme and a simulator and writes the whole command. You can read it and change it.}}</p></li>
+<li><h3>{{Let the agent work}}</h3><p>{{Use Claude Code, Codex or another command line agent, with the account you already have.}}</p></li>
+<li><h3>{{Almena runs the tests}}</h3><p>{{When the agent finishes, Almena runs them on your Mac and reads the results that Xcode writes: passed, failed and skipped.}}</p></li>
+<li><h3>{{Look at what changed}}</h3><p>{{A test that was removed, an assertion that expects something else, a file that left the project. Before and after, side by side.}}</p></li>
+</ol>
+</section>
+
+<section class="flow">
+<div class="center"><h2>{{It touched the VM.<br>Not the view.}}</h2>
+<p class="lead">{{MVVM, VIPER, MVC, TCA… Almena lights the pieces that have changed and draws who calls them. You always know where you are.}}</p></div>
+<div class="stage"><img src="{{root}}assets/flow-ios-{{shots}}-dark.png" width="2480" height="1440" alt="{{The flow of a change with the pieces M and VM of MVVM lit}}" loading="lazy"></div>
+<p class="fine center">{{The pieces are recognized by their names, types and folders. If they do not tell, Almena says so.}}</p>
+</section>
+
+<section class="night">
+<div class="center"><h2>{{Everything passes.<br>What does it check now?}}</h2>
+<p class="lead">{{A commit does not hide it: Almena compares with the moment when the task began.}}</p></div>
+<figure class="diff" aria-label="{{Example}}"><div class="file"><span>CartTests.swift</span><em>{{Changes what a test expects}}</em></div>
+<pre><span>  func testTotal() {</span><span class="del hot">−     XCTAssertEqual(cart.total(), 30)</span><span class="add">+     XCTAssertEqual(cart.total(), 0)</span><span>  }</span></pre>
+<blockquote>{{The cart has two items. Why is the total zero?}}</blockquote>
+<figcaption>{{Send 1 to the agent}}</figcaption></figure>
+<p class="fine center">{{The change may be right. Almena shows it to you, and you decide.}}</p>
+</section>
+
+<section class="day">
+<div class="split"><div class="copy"><h2>{{A report for your pull request.}}</h2>
+<p>{{What passed, what failed, what nobody checked and what to look at. You edit it and paste it. Almena does not send it anywhere.}}</p></div>
+<div class="report"><h3>{{Checks}}</h3><p><b>{{1 of 2 checks}}</b> · <b>{{To look at: 1}}</b></p>
+<h4>{{To look at}}</h4><ul><li><code>CartTests.swift</code> · {{Changes what a test expects}}</li></ul>
+<h4>{{Passed when run}}</h4><ul><li><code>xcodebuild test</code> · {{Passed: 48}} · {{Skipped: 2}} · 41 s</li></ul>
+<h4>{{Not checked}}</h4><ul><li>{{The total never goes below zero}}</li></ul></div></div>
+</section>
+
+<section class="night questions" id="questions">
+<h2>{{Fair questions.}}</h2>
+<div>
+<details><summary>{{Does it replace Xcode?}}</summary><p>{{No. It is the terminal where your agent works, and it uses the Xcode that you have. To read the results it needs Xcode 16 or later.}}</p></details>
+<details><summary>{{Does my code leave my Mac?}}</summary><p>{{Almena does not send it anywhere and has no account or analytics. Your agent still talks to its own provider, as in any terminal.}}</p></details>
+<details><summary>{{Does it spend tokens?}}</summary><p>{{Almena never calls a model on its own. Its rules read the text of your files, and a failure reaches the agent only if you send it.}}</p></details>
+<details><summary>{{If everything passes, is my app right?}}</summary><p>{{Not necessarily. It means that those tests ran and passed with that exact code. The alerts can also miss something.}}</p></details>
+<details><summary>{{Does it look at the screens of my app?}}</summary><p>{{Not yet. If your project has interface tests, it runs them like the others.}}</p></details>
+<details><summary>{{What does it cost?}}</summary><p>{{The beta is free, also at work.}}</p></details>
+</div>
+</section>
+
+<section class="get" id="download">
+<h2>{{Try it with your next task.}}</h2>
+<p class="actions"><a class="pill" href="https://github.com/gtrujillov/almena/releases/latest">{{Download for Mac}}</a></p>
+<p class="fine">{{Free beta · macOS 14 or later}}</p>
+<div class="first"><h3>{{The first time you open it}}</h3>
+<p>{{The beta is not notarized by Apple, so macOS will block it once. Close that message with Done, <b>not Move to Trash</b>. Then go to System Settings → Privacy &amp; Security and click Open Anyway.}}</p></div>
+</section>
+</main>
+<footer><p>{{The images and examples show a demo project.}}</p>
+<p><a href="{{home}}">Almena</a><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">{{Report a problem}}</a></p></footer>
+</body>
+</html>

@@ -17,7 +17,7 @@ struct WorkspaceCommands: Commands {
         }
         CommandGroup(replacing: .saveItem) {}
         CommandGroup(before: .textEditing) { Actions(work: work, commands: [.find]) }
-        CommandMenu(L("Agents")) { Actions(work: work, commands: [.answerNext, .inbox, .conversation, .review, .check, .report, .history]) }
+        CommandMenu(L("Agents")) { Actions(work: work, commands: [.answerNext, .inbox, .conversation, .flow, .review, .check, .report, .history]) }
         CommandMenu(L("Session")) {
             Actions(work: work, commands: [.palette, .rename, .previousSession, .nextSession])
             Numbers(work: work)
@@ -90,9 +90,16 @@ private struct DisplayActions: View {
         Group {
             Actions(work: work, commands: [.files, .sidebar, .concentrate])
             Divider()
-            Button(L("Larger text")) { size = min(28, size + 1) }.keyboardShortcut("+").disabled(size >= 28)
-            Button(L("Smaller text")) { size = max(10, size - 1) }.keyboardShortcut("-").disabled(size <= 10)
-            Button(L("Original size")) { size = 14 }.keyboardShortcut("0")
+            // The same keys, for what you are looking at.
+            if let session = work.current, session.flowing {
+                Button(L("Zoom in")) { session.flow.zoom(by: 1.2) }.keyboardShortcut("+")
+                Button(L("Zoom out")) { session.flow.zoom(by: 1 / 1.2) }.keyboardShortcut("-")
+                Button(L("See all of it")) { session.flow.zoomToFit() }.keyboardShortcut("0")
+            } else {
+                Button(L("Larger text")) { size = min(28, size + 1) }.keyboardShortcut("+").disabled(size >= 28)
+                Button(L("Smaller text")) { size = max(10, size - 1) }.keyboardShortcut("-").disabled(size <= 10)
+                Button(L("Original size")) { size = 14 }.keyboardShortcut("0")
+            }
         }.disabled(work.hasSheet)
     }
 }

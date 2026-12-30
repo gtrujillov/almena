@@ -29,6 +29,11 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     let history: History
     let talk: Talk
     let crew: Crew
+    let trail: Trail
+    let flow: FlowReader
+    /// The flow takes the place of the conversation. The agent goes on behind it.
+    /// Nothing that is typed there may reach it.
+    var flowing = false { didSet { if flowing, !oldValue { terminal.window?.makeFirstResponder(nil) } } }
     /// Text for the message field, such as the path of a file.
     var handed: String?
     /// Shows the readable console instead of the original terminal. Only for agents that report what they write.
@@ -124,12 +129,14 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     }
 
     init(_ program: Program, folder: URL, name: String? = nil, prompt: String? = nil, worktree: Worktree? = nil,
-         id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil, history: History? = nil) {
+         id: UUID = UUID(), conversation: String? = nil, verification: Verification? = nil, history: History? = nil, trail: [Visit] = []) {
         let history = history ?? History(folder: folder)
         self.history = history
         examiner = Examiner(history: history, base: worktree?.base)
         talk = Talk(folder: folder)
         crew = Crew(folder: folder)
+        self.trail = Trail(folder: folder, visits: trail)
+        flow = FlowReader(folder: folder)
         friendly = program.kind == .claude && UserDefaults.standard.object(forKey: "conversations") as? Bool ?? true
         self.verification = verification ?? Verification(folder: folder)
         self.id = id
@@ -223,6 +230,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
     func focus() {
         guard active, let window = terminal.window, window.attachedSheet == nil else { return }
         launch()
+        if flowing { return }
         if friendly { focusRequests += 1; return }
         if window.firstResponder !== terminal { window.makeFirstResponder(terminal) }
     }
@@ -249,6 +257,7 @@ final class Session: Identifiable, LocalProcessTerminalViewDelegate {
         }
         talk.receive(data)
         crew.receive(data)
+        trail.receive(data, said: talk.turns.last?.parts.last { !$0.text.isEmpty }?.text)
         if ticket == nil, let place = requests.firstIndex(where: { $0.ended(with: data) }) {
             // It was answered in the terminal.
             let over = requests.remove(at: place)

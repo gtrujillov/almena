@@ -29,8 +29,17 @@ enum Attention: Int, Comparable, CaseIterable {
         if path.hasPrefix(".github/workflows/") || name == ".gitlab-ci.yml" || name == "dockerfile" || name.hasSuffix(".entitlements")
             || name == "androidmanifest.xml" || folders.contains(".husky") { found.insert(.automation) }
         if manifests.contains(name) || locks.contains(name) { found.insert(.dependencies) }
-        if rules.contains(name) || rulePrefixes.contains(where: name.hasPrefix) || name.hasSuffix(".xctestplan") { found.insert(.checks) }
+        if rules.contains(name) || rulePrefixes.contains(where: name.hasPrefix) || name.hasSuffix(".xctestplan") || name.hasSuffix(".xcscheme") { found.insert(.checks) }
+        if name == "project.pbxproj", dropsTests(change) { found.insert(.tests) }
         return found
+    }
+
+    /// A test file that is still in its folder, but that Xcode no longer builds.
+    private static func dropsTests(_ change: FileChange) -> Bool {
+        func files(_ kind: FileChange.Line.Kind) -> Set<String> {
+            Set(change.lines.filter { $0.kind == kind }.compactMap { $0.text.firstMatch(of: #/\/\* (.+) in Sources \*\//#).map { String($0.1) } })
+        }
+        return files(.removed).subtracting(files(.added)).contains(where: isTest)
     }
 
     private static let manifests: Set = ["package.swift", "podfile", "cartfile", "cargo.toml", "go.mod", "gemfile", "pyproject.toml",
@@ -58,9 +67,12 @@ enum Attention: Int, Comparable, CaseIterable {
                                     "groovy", "cs", "fs", "php", "dart", "ex", "exs", "c", "cc", "cpp", "cxx", "clj", "hs", "lua", "pl", "t", "jl", "r", "sh", "bats", "feature"]
 
     static func isTest(_ path: String) -> Bool {
+        // `CheckoutTest.java` is a test and `latest.java` is not: the capital letter tells.
+        let stem = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+        let marked = ["Test", "Spec", "TestCase"].contains { stem.hasSuffix($0) }
         let path = path.lowercased(), name = (path as NSString).lastPathComponent
         guard code.contains((name as NSString).pathExtension) else { return false }
-        return path.split(separator: "/").dropLast().contains { ["test", "tests", "__tests__", "spec", "specs"].contains($0) || $0.hasSuffix("tests") }
+        return marked || path.split(separator: "/").dropLast().contains { ["test", "tests", "__tests__", "spec", "specs", "androidtest"].contains($0) || $0.hasSuffix("tests") }
             || name.contains(".test.") || name.contains(".spec.") || name.contains("_test.") || name.contains("_spec.") || name.hasPrefix("test_")
             || ["test", "tests"].contains { (name as NSString).deletingPathExtension == $0 } || (name as NSString).deletingPathExtension.hasSuffix("tests")
     }

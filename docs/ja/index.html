@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Almena · エージェントを確かめる Mac 用ターミナル</title>
-<meta name="description" content="コーディングエージェントが「完了」と言ったら、Almena が決めておいたチェックを実行し、変更点を示し、必要なときに知らせます。Mac 用の無料ベータ。">
+<title>Almena · AI が書いたコードを理解する</title>
+<meta name="description" content="AI は、あなたが理解するより速くコードを書きます。Almena は変更を図にし、プロジェクトのどの部分かを伝え、本当に終わったかを確かめます。Mac 用の無料ベータ版。">
 <meta name="theme-color" content="#04060b">
 <link rel="canonical" href="https://gtrujillov.github.io/almena/ja/">
 <link rel="alternate" hreflang="en" href="https://gtrujillov.github.io/almena/">
@@ -18,8 +18,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Almena">
 <meta property="og:url" content="https://gtrujillov.github.io/almena/ja/">
-<meta property="og:title" content="エージェントが「完了」と言う。Almena が確かめます。">
-<meta property="og:description" content="コーディングエージェントが「完了」と言ったら、Almena が決めておいたチェックを実行し、変更点を示し、必要なときに知らせます。Mac 用の無料ベータ。">
+<meta property="og:title" content="コードを書くのは AI。理解しているのは、あなた。">
+<meta property="og:description" content="AI は、あなたが理解するより速くコードを書きます。Almena は変更を図にし、プロジェクトのどの部分かを伝え、本当に終わったかを確かめます。Mac 用の無料ベータ版。">
 <meta property="og:image" content="https://gtrujillov.github.io/almena/assets/social.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -31,7 +31,7 @@
 <body>
 <nav aria-label="Almena"><div>
 <a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="wall" fill-rule="evenodd" d="M15 89a7 7 0 0 1-7-7V18.500a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 0 3.500 3.500h5a3.500 3.500 0 0 0 3.500-3.500v-10a3.500 3.500 0 0 1 3.500-3.500h13a3.500 3.500 0 0 1 3.500 3.500V82a7 7 0 0 1-7 7Z"/><path class="cut" d="M27 47 41 60 27 73"/><rect class="light" x="51" y="66" width="25" height="11" rx="4"/></svg>Almena</a>
-<a class="wide" href="#terminal">ターミナル</a><a class="wide" href="#review">レビュー</a><a class="wide" href="#questions">質問</a>
+<a class="wide" href="#understand">理解する</a><a class="wide" href="#terminal">ターミナル</a><a class="wide" href="../ios/">iOS</a><a class="wide" href="#review">レビュー</a><a class="wide" href="#questions">質問</a>
 <select id="lang" aria-label="言語"><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="fr" lang="fr">Français</option><option value="de" lang="de">Deutsch</option><option value="pt" lang="pt">Português</option><option value="ja" lang="ja" selected>日本語</option><option value="zh" lang="zh">中文</option></select>
 <a class="pill small" href="#download">ダウンロード</a>
 </div></nav>
@@ -40,17 +40,40 @@
 <header class="sky">
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="words">
-<h1>エージェントが「完了」と言う。<br>Almena が確かめます。</h1>
-<p class="lead">コーディングエージェントと働くための Mac 用ターミナル。何をしているかを見て、何をしたかを確かめ、必要なときに気づけます。</p>
+<h1>コードを書くのは AI。<br>理解しているのは、あなた。</h1>
+<p class="lead">自分のプロジェクトを見失わずにエージェントと働くための Mac 用ターミナル。何をしているか、どこに触れたか、本当に終わったかがわかります。</p>
 <p class="actions"><a class="pill" href="#download">無料ベータをダウンロード</a><a class="more" href="https://github.com/gtrujillov/almena">GitHub で見る</a></p>
 </div>
 </header>
+
+<section class="night debt" id="understand">
+<div class="center reveal"><h2>動きました。<br>理由がわかりますか?</h2>
+<p class="lead">理解しないまま受け入れた変更は、負債を残します。コードの中ではなく、あなたの頭の中に。これを認知的負債と呼びます。何かが壊れた日に、支払うことになります。</p>
+<p class="fine">52人が参加した実験では、AI を使ってライブラリを学んだ人の理解度テストの点数は17%低くなりました。 <a href="https://arxiv.org/abs/2601.20245">研究を読む</a></p></div>
+</section>
+
+<section class="flow" id="flow">
+<div class="center reveal"><h2>どこに触れたか。<br>どこまで届くか。</h2>
+<p class="lead">始まりから変更箇所までの道のりを、変更前と変更後で描きます。APIのサービス、Webのコンポーネント、MVVMのVMなど、プロジェクトのどの部分かも示します。</p></div>
+<div class="stage reveal"><img src="../assets/flow-en-dark.png" width="2480" height="1440" alt="変更の流れ：アドレスがコントローラーを、コントローラーがサービスを呼び、サービスはカートの合計を使うようになった。プロジェクトの図ではサービスが光っている" loading="lazy"></div>
+<p class="fine center">TypeScript、JavaScript、Python、Java、Kotlin、Go、Rust、Ruby、C#、PHP、C、C++、Swiftを読み取ります。可能性にすぎないものは点線で描きます。Mac上で作られ、トークンは使いません。</p>
+</section>
+
+<section class="day alt facts">
+<h2 class="reveal">負債は、<br>少しずつ返す。</h2>
+<dl>
+<div class="reveal"><dt>たどった道</dt><dd>Claude Code では、エージェントが何を探し、読み、変更したか、変更の前に何と言ったかがわかります。</dd></div>
+<div class="reveal"><dt>自分の言葉で</dt><dd>なぜこの解決策なのかを書いておきます。そのファイルがまた変わると、あなたの言葉が戻ってきます。</dd></div>
+<div class="reveal"><dt>もう知っていること</dt><dd>タスクが終わると、まだ見ていないものを1行で伝えます。プロジェクトの地図では、見たときから変わった部分が分かります。</dd></div>
+<div class="reveal"><dt>自分のペースで</dt><dd>義務は何もなく、エージェントがあなたを待つこともありません。見たいときに見てください。</dd></div>
+</dl>
+</section>
 
 <section class="hero" aria-labelledby="demo">
 <h2 id="demo">完了？試してみて。</h2>
 <div class="demo" role="group" aria-label="Demo">
 <div class="log" id="log"><p class="order"><b>❯</b> カートに割引を追加して</p>
-<p><i class="ok">✓</i> <span class="edit">編集</span> Cart.swift <i class="ok">+3</i> <i class="bad">−1</i></p>
+<p><i class="ok">✓</i> <span class="edit">編集</span> cart.ts <i class="ok">+3</i> <i class="bad">−1</i></p>
 <p>完了しました。すべて動作しています。</p></div>
 <div class="proof"><p class="agreed">完了の条件…<output id="score"></output></p>
 <ul id="checks"><li><i>○</i> npm test</li><li><i>○</i> npm run lint</li><li><i>○</i> 合計は決してゼロを下回らない</li></ul>
@@ -86,10 +109,10 @@
 <section class="night" id="review">
 <div class="center reveal"><h2>危ないところから<br>先に見る。</h2>
 <p class="lead">消されたテスト。コード内のキー。新しい依存関係。Almena が理由とともに一番上に表示します。</p></div>
-<figure class="diff reveal" aria-label="例"><div class="file"><span>CartTests.swift</span><em>テストを削除またはスキップ</em><s>−1</s></div>
-<pre><span>  @Test func total() {</span><span>      #expect(cart.total() == 30)</span><span class="del hot">−     #expect(Cart().total() == 0)</span></pre>
+<figure class="diff reveal" aria-label="例"><div class="file"><span>cart.test.ts</span><em>テストを削除またはスキップ</em><s>−1</s></div>
+<pre><span>  test("total", () =&gt; {</span><span>    expect(cart.total()).toBe(30)</span><span class="del hot">−   expect(new Cart().total()).toBe(0)</span></pre>
 <blockquote>なぜこのテストが消えたの？元に戻して。</blockquote>
-<pre><span>  }</span></pre>
+<pre><span>  })</span></pre>
 <figcaption>1 件をエージェントに送信</figcaption></figure>
 </section>
 
@@ -121,7 +144,7 @@
 <section class="day alt facts">
 <h2 class="reveal">Mac のために。<br>そして、信頼のために。</h2>
 <dl>
-<div class="reveal"><dt>ネイティブ</dt><dd>Swift 製。Apple シリコンと Intel に対応。ダウンロードは約 6 MB です。</dd></div>
+<div class="reveal"><dt>ネイティブ</dt><dd>Swift 製。Apple シリコンと Intel に対応。ダウンロードは約 15 MB です。</dd></div>
 <div class="reveal"><dt>プライベート</dt><dd>アカウントも解析もありません。新しいバージョンを GitHub に問い合わせるだけで、それもオフにできます。</dd></div>
 <div class="reveal"><dt>あなたのエージェント</dt><dd>Claude Code と Codex からの詳しい通知に対応。Gemini CLI、OpenCode、Copilot など、ほかのコマンドラインエージェントも動きます。</dd></div>
 <div class="reveal"><dt>あなたのキーボード</dt><dd>すべての操作にショートカットがあり、すべて変更できます。</dd></div>
@@ -133,6 +156,8 @@
 <section class="night questions" id="questions">
 <h2>もっともな疑問。</h2>
 <div>
+<details><summary>すべての変更を調べる必要がありますか?</summary><p>いいえ。Almena はあなたもエージェントも止めません。大事なことを目の前に示し、何を理解するかはあなたが選びます。</p></details>
+<details><summary>どんなプロジェクトに使えますか？</summary><p>Web、サーバー、アプリ、コマンドラインツール、システムなど、あらゆるソフトウェアです。ターミナル、通知、チェック、レビューはどの言語でも使えます。流れの描画は13言語に対応し、実行時に初めて決まる呼び出しは見えません。</p></details>
 <details><summary>トークンを余分に使いますか？</summary><p>Almena が勝手にモデルを呼び出すことはありません。「完了の条件」に書いた内容は依頼と一緒に送られ、失敗はボタンを押したときだけ送信されます。</p></details>
 <details><summary>Claude Code や Codex をやめる必要がありますか？</summary><p>いいえ。すでにお使いのものを、あなたのアカウントと設定のまま開きます。設定は変更しません。</p></details>
 <details><summary>チェックに合格すれば、コードは正しいのですか？</summary><p>必ずしもそうではありません。そのコードでそのチェックに合格したという意味です。だから「3 件中 2 件合格」とは表示しても、「正しい」とは表示しません。</p></details>
@@ -152,7 +177,7 @@
 </main>
 <footer><p>画像と例はデモ用のプロジェクトです。</p>
 <p><a href="https://github.com/gtrujillov/almena">GitHub</a><a href="https://github.com/gtrujillov/almena/blob/main/CHANGELOG.md">新機能</a><a href="https://github.com/gtrujillov/almena/issues/new/choose">問題を報告</a></p></footer>
-<script type="application/json" id="texts">{"Working": "作業中", "You answered “{0}”. The next light is on.": "「{0}」に返答しました。次の灯りがつきました。", "May I run the tests?": "テストを実行してもいいですか？", "May I run the payment tests?": "決済のテストを実行してもいいですか？", "Remove the old client?": "古いクライアントを削除しますか？", "Which color for links?": "リンクの色はどうしますか？", "{0} of 3": "3 件中 {0} 件", "The code has changed": "コードが変わりました", "You checked it": "あなたが確認済み", "Cart.swift:7: line too long": "Cart.swift:7: 行が長すぎます", "Shortened the line.": "行を短くしました。", "You add a line to": "あなたが 1 行追加:", "Send the failure to the agent": "失敗をエージェントに送信", "Now change one line": "では、1 行変えてみる", "Check it again": "もう一度チェックする", "It wasn’t done. Almena ran it and one check failed.": "完了していませんでした。Almena が実行すると、1 件失敗しました。", "Fixed, and Almena checked it again by itself.": "修正され、Almena が自動でもう一度チェックしました。", "One line changed, so the proof no longer counts.": "1 行変わったので、この証拠はもう無効です。", "edit": "編集", "Check it": "チェックする", "The total never goes below zero": "合計は決してゼロを下回らない"}</script>
+<script type="application/json" id="texts">{"Working": "作業中", "You answered “{0}”. The next light is on.": "「{0}」に返答しました。次の灯りがつきました。", "May I run the tests?": "テストを実行してもいいですか？", "May I run the payment tests?": "決済のテストを実行してもいいですか？", "Remove the old client?": "古いクライアントを削除しますか？", "Which color for links?": "リンクの色はどうしますか？", "{0} of 3": "3 件中 {0} 件", "The code has changed": "コードが変わりました", "You checked it": "あなたが確認済み", "cart.ts:7: line too long": "cart.ts:7: 行が長すぎます", "Shortened the line.": "行を短くしました。", "You add a line to": "あなたが 1 行追加:", "Send the failure to the agent": "失敗をエージェントに送信", "Now change one line": "では、1 行変えてみる", "Check it again": "もう一度チェックする", "It wasn’t done. Almena ran it and one check failed.": "完了していませんでした。Almena が実行すると、1 件失敗しました。", "Fixed, and Almena checked it again by itself.": "修正され、Almena が自動でもう一度チェックしました。", "One line changed, so the proof no longer counts.": "1 行変わったので、この証拠はもう無効です。", "edit": "編集", "Check it": "チェックする", "The total never goes below zero": "合計は決してゼロを下回らない"}</script>
 <script src="../scene.js"></script>
 <script src="../site.js"></script>
 </body>

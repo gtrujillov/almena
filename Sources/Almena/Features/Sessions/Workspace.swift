@@ -56,6 +56,19 @@ final class Workspace {
         listings[session.folder] = fresh
         return fresh
     }
+    @ObservationIgnored private var known: [URL: Knowledge] = [:]
+    /// What you have reviewed and explained in the project of a session.
+    func knowledge(of session: Session) -> Knowledge {
+        if let known = known[session.folder] { return known }
+        let fresh = Knowledge(folder: session.folder)
+        known[session.folder] = fresh
+        return fresh
+    }
+    func explanations(of file: URL) -> [Explanation] {
+        guard let session = current else { return [] }
+        let knowledge = knowledge(of: session)
+        return knowledge.place(file.standardizedFileURL.path).map(knowledge.explanations) ?? []
+    }
     var sheet: Sheet?
     var error: String?
     /// Changes whenever an agent finishes something, so the review can refresh.
@@ -158,7 +171,7 @@ final class Workspace {
             let session = Session(program, folder: item.folder, name: item.name, worktree: item.worktree,
                                   id: item.id, conversation: item.conversation,
                                   verification: Verification(folder: item.folder, agreement: item.agreement ?? Agreement()),
-                                  history: History(folder: item.folder, saved: item.history))
+                                  history: History(folder: item.folder, saved: item.history), trail: item.trail ?? [])
             session.note = item.note
             adopt(session)
             Task {
@@ -177,7 +190,7 @@ final class Workspace {
             SavedSession(id: $0.id, name: $0.name, note: $0.note, folder: $0.folder, executable: $0.program.executable,
                          programName: $0.program.name, conversation: $0.conversation, worktree: $0.worktree,
                          agreement: $0.verification.agreement.isEmpty ? nil : $0.verification.agreement,
-                         history: $0.history.saved)
+                         history: $0.history.saved, trail: $0.trail.visits.isEmpty ? nil : $0.trail.visits)
         }, selected: selected, layout: layout, looks: looks.isEmpty ? nil : looks))
     }
 
@@ -199,7 +212,7 @@ final class Workspace {
 
     private func handle(_ session: Session, alert: Bool) {
         let proof = session.verification
-        if session.activity != .working, session.program.executable != nil { Task { await session.examine() } }
+        if session.activity != .working, session.program.executable != nil { Task { await session.examine(); await brief(session) } }
         if session.activity == .working { proof.workStarted() }
         else if session.activity == .finished, !session.ended, !proof.agreement.commands.isEmpty, checksByThemselves {
             check(session, onlyPending: true)
@@ -214,6 +227,15 @@ final class Workspace {
         save()
     }
 
+    /// When a task ends, what it changed is already drawn: nobody has to ask for it. It is read on this Mac.
+    func brief(_ session: Session) async {
+        guard session.activity == .finished, !session.examiner.changes.isEmpty else { return }
+        await session.flow.refresh(session.examiner, session.history.snapshots)
+        let knowledge = knowledge(of: session)
+        await knowledge.refresh()
+        knowledge.meet(session.flow.chart.changes)
+    }
+
     // MARK: Checks
 
     private var checksByThemselves: Bool { defaults.object(forKey: "autoChecks") as? Bool ?? true }
@@ -224,6 +246,7 @@ final class Workspace {
             // One notice, with the result, instead of one when it ends and another when it is checked.
             let ended = await checks.value
             await session.examine()
+            await brief(session)
             if ended, session.checksEnded() { announce(session) }
             notifier?.badge(inbox.count)
             pulse += 1
@@ -563,6 +586,7 @@ final class Workspace {
     }
 
     func open(_ url: URL) {
+        if let current { Task { await knowledge(of: current).load() } }
         do { sheet = .editor(try Document(url: url)) }
         catch { self.error = error.localizedDescription }
     }

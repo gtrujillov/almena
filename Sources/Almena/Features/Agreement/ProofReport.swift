@@ -45,7 +45,10 @@ struct ProofReport: Equatable {
         func items(_ state: Agreement.State, runs: Bool? = nil) -> [Criterion] {
             agreement.criteria.filter { agreement.state($0, version: version) == state && (runs == nil || $0.runs == runs) }
         }
-        func time(_ item: Criterion) -> String { "\(max(1, Int((agreement.proofs[item.id]?.seconds ?? 0).rounded()))) s" }
+        func time(_ item: Criterion) -> String {
+            let proof = agreement.proofs[item.id]
+            return [proof?.tests?.text, "\(max(1, Int((proof?.seconds ?? 0).rounded()))) s"].compactMap { $0 }.joined(separator: " · ")
+        }
         lines += look
         section(L("Failed"), items(.failed)) { $0.runs ? time($0) : "" }
         section(L("Passed when run"), items(.passed, runs: true), time)

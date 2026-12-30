@@ -37,8 +37,16 @@ struct PaneArea: View {
                 TerminalPane(session: session, visible: visible, selected: selected, style: style)
                     .padding(.horizontal, compact ? 8 : (several ? 12 : 20))
                     .padding(.vertical, compact ? 6 : (several ? 8 : 14))
-                    .opacity(session.friendly ? 0 : 1).allowsHitTesting(!session.friendly).accessibilityHidden(session.friendly)
-                if session.friendly { ConsoleView(session: session, work: work, style: style, visible: visible) }
+                    .opacity(session.friendly || session.flowing ? 0 : 1).allowsHitTesting(!session.friendly && !session.flowing).accessibilityHidden(session.friendly || session.flowing)
+                if session.friendly {
+                    ConsoleView(session: session, work: work, style: style, visible: visible && !session.flowing)
+                        .opacity(session.flowing ? 0 : 1).allowsHitTesting(!session.flowing).accessibilityHidden(session.flowing)
+                }
+                if session.flowing, visible { FlowView(session: session, work: work, style: style) }
+            }
+            // The other view has it at the end of its text.
+            if !session.friendly, !session.flowing, session.activity == .finished {
+                FlowNote(session: session, work: work, style: style).font(.callout).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
             }
             if session.ended { EndedBar(session: session, work: work) } else { AgentBar(session: session, work: work) }
         }

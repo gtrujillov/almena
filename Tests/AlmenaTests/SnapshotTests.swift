@@ -23,24 +23,24 @@ private final class Nothing: AgentStoring, WorkspaceStoring {
 private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
     func tool(_ id: String, _ name: String, _ input: [String: Any], _ output: String) -> [[String: Any]] {
         [["hook_event_name": "PreToolUse", "tool_use_id": id, "tool_name": name, "tool_input": input],
-         ["hook_event_name": "PostToolUse", "tool_use_id": id, "tool_name": name, "tool_response": ["stdout": output]]]
+         ["hook_event_name": "PostToolUse", "tool_use_id": id, "tool_name": name, "tool_input": input, "tool_response": ["stdout": output]]]
     }
-    let cart = project.appendingPathComponent("Cart.swift").path
+    let cart = project.appendingPathComponent("cart.ts").path
     let start: [String: Any] = ["hook_event_name": "UserPromptSubmit", "prompt": spanish ? "Añade un descuento al carrito y evita los totales negativos."
         : "Add a discount to the cart and prevent negative totals."]
     let first: [String: Any] = ["hook_event_name": "MessageDisplay", "message_id": "1", "index": 0,
         "delta": spanish ? "Miro cómo se calcula el total antes de cambiarlo." : "I will look at how the total is calculated before changing it."]
     let last: [String: Any] = ["hook_event_name": "MessageDisplay", "message_id": "2", "index": 0, "delta": spanish
-        ? "El carrito ya admite un descuento y el total **nunca baja de cero**.\n\n- `total()` multiplica cada precio por su cantidad\n- El descuento se resta al final\n\n```swift\nreturn max(0, sum - discount)\n```\n\n¿Quieres que el descuento también pueda ser un porcentaje?"
-        : "The cart now accepts a discount and the total **never goes below zero**.\n\n- `total()` multiplies each price by its quantity\n- The discount is subtracted at the end\n\n```swift\nreturn max(0, sum - discount)\n```\n\nShould the discount also accept a percentage?"]
+        ? "El carrito ya admite un descuento y el total **nunca baja de cero**.\n\n- `total()` multiplica cada precio por su cantidad\n- El descuento se resta al final\n\n```ts\nreturn Math.max(0, sum - this.discount)\n```\n\n¿Quieres que el descuento también pueda ser un porcentaje?"
+        : "The cart now accepts a discount and the total **never goes below zero**.\n\n- `total()` multiplies each price by its quantity\n- The discount is subtracted at the end\n\n```ts\nreturn Math.max(0, sum - this.discount)\n```\n\nShould the discount also accept a percentage?"]
     var events = [start, first]
     events += tool("a", "Read", ["file_path": cart], "")
     events += tool("b", "Grep", ["pattern": "total()"], "")
     events += [["hook_event_name": "PreToolUse", "tool_use_id": "c", "tool_name": "Edit", "tool_input": ["file_path": cart]],
                ["hook_event_name": "PostToolUse", "tool_use_id": "c", "tool_response": ["structuredPatch": [["oldStart": 2, "newStart": 2, "lines":
-                   ["     var items: [Item] = []", "+    var discount: Decimal = 0", " ", "     func total() -> Decimal {", "-        items.reduce(0) { $0 + $1.price }",
-                    "+        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }", "+        return max(0, sum - discount)", "     }"]]]]]]
-    events += tool("d", "Bash", ["command": "swift test"], "Building for debugging…\nBuild complete!\n3 tests passed")
+                   ["   items: Item[] = [];", "+  discount = 0;", " ", "   total(): number {", "-    return this.items.reduce((all, one) => all + one.price, 0);",
+                    "+    const sum = this.items.reduce((all, one) => all + one.price * one.quantity, 0);", "+    return Math.max(0, sum - this.discount);", "   }"]]]]]]
+    events += tool("d", "Bash", ["command": "npm test"], "✓ cart.test.ts (3)\n3 tests passed")
     return events + [last]
 }
 
@@ -56,22 +56,22 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: root) }
-    let file = project.appendingPathComponent("Cart.swift")
+    let file = project.appendingPathComponent("cart.ts")
     let git = Git()
-    try "struct Cart {\n    var items: [Item] = []\n\n    func total() -> Decimal {\n        items.reduce(0) { $0 + $1.price }\n    }\n}\n"
+    try "export class Cart {\n  items: Item[] = [];\n\n  total(): number {\n    return this.items.reduce((all, one) => all + one.price, 0);\n  }\n}\n"
         .write(to: file, atomically: true, encoding: .utf8)
     try "sleep 1; echo '3 tests passed'\n".write(to: project.appendingPathComponent("test.sh"), atomically: true, encoding: .utf8)
-    try "echo 'Cart.swift:7: line too long'; exit 1\n".write(to: project.appendingPathComponent("lint.sh"), atomically: true, encoding: .utf8)
-    try "".write(to: project.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
-    let tests = project.appendingPathComponent("CartTests.swift")
-    try "@Test func total() {\n    #expect(cart.total() == 30)\n    #expect(Cart().total() == 0)\n}\n".write(to: tests, atomically: true, encoding: .utf8)
+    try "echo 'cart.ts:7: line too long'; exit 1\n".write(to: project.appendingPathComponent("lint.sh"), atomically: true, encoding: .utf8)
+    try "".write(to: project.appendingPathComponent("package.json"), atomically: true, encoding: .utf8)
+    let tests = project.appendingPathComponent("cart.test.ts")
+    try "test(\"total\", () => {\n  expect(cart.total()).toBe(30);\n  expect(new Cart().total()).toBe(0);\n});\n".write(to: tests, atomically: true, encoding: .utf8)
     ShellEnvironment.shared.load(["PATH": "/usr/bin:/bin"])
     for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"],
                     ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: project) }
-    try "struct Cart {\n    var items: [Item] = []\n    var discount: Decimal = 0\n\n    func total() -> Decimal {\n        let sum = items.reduce(0) { $0 + $1.price * $1.quantity }\n        return max(0, sum - discount)\n    }\n}\n"
+    try "export class Cart {\n  items: Item[] = [];\n  discount = 0;\n\n  total(): number {\n    const sum = this.items.reduce((all, one) => all + one.price * one.quantity, 0);\n    return Math.max(0, sum - this.discount);\n  }\n}\n"
         .write(to: file, atomically: true, encoding: .utf8)
 
-    try "@Test func total() {\n    #expect(cart.total() == 30)\n}\n".write(to: tests, atomically: true, encoding: .utf8)
+    try "test(\"total\", () => {\n  expect(cart.total()).toBe(30);\n});\n".write(to: tests, atomically: true, encoding: .utf8)
 
     // Stand-ins that only wait: their names and states are what appears.
     for name in ["claude", "codex"] {
@@ -121,8 +121,8 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         work.sessions[0].receive(AgentEvent(activity: .working), watched: true)
         let request = spanish ? "Añade un descuento al carrito y cubre los casos límite con pruebas."
             : "Add a discount to the cart and cover the edge cases with tests."
-        let steps = spanish ? ["Leo Cart.swift y sus pruebas", "Añado discount y evito totales negativos", "Escribo tres pruebas nuevas"]
-            : ["Read Cart.swift and its tests", "Add discount and prevent negative totals", "Write three new tests"]
+        let steps = spanish ? ["Leo cart.ts y sus pruebas", "Añado discount y evito totales negativos", "Escribo tres pruebas nuevas"]
+            : ["Read cart.ts and its tests", "Add discount and prevent negative totals", "Write three new tests"]
         work.sessions[0].terminal.feed(text: "\u{1b}[1m> \(request)\u{1b}[0m\r\n\r\n"
             + steps.enumerated().map { "\u{1b}[\($0 < 2 ? "32m✓" : "34m●")\u{1b}[0m \($1)\r\n" }.joined())
         for event in talkExample(spanish, project).dropLast() { work.sessions[0].talk.receive(try JSONSerialization.data(withJSONObject: event)) }
@@ -130,10 +130,28 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
             ("UserPromptSubmit", [:]),
             ("PreToolUse", ["tool_use_id": "h", "tool_name": "Agent", "tool_input": ["subagent_type": "Explore", "description": spanish ? "Buscar los descuentos" : "Look for discounts"]]),
             ("SubagentStart", ["agent_id": "a", "agent_type": "Explore"]),
-            ("PreToolUse", ["agent_id": "a", "agent_type": "Explore", "tool_use_id": "r", "tool_name": "Read", "tool_input": ["file_path": project.path + "/Package.swift"]]),
+            ("PreToolUse", ["agent_id": "a", "agent_type": "Explore", "tool_use_id": "r", "tool_name": "Read", "tool_input": ["file_path": project.path + "/package.json"]]),
             ("PreToolUse", ["tool_use_id": "e", "tool_name": "Edit", "tool_input": ["file_path": file.path]])
         ] as [(String, [String: Any])] {
             work.sessions[0].crew.receive(try JSONSerialization.data(withJSONObject: more.merging(["hook_event_name": event]) { old, _ in old }))
+        }
+        let trail = work.sessions[0].trail
+        for (tool, input) in [("Grep", ["pattern": "total()"]), ("Read", ["file_path": file.path]), ("Read", ["file_path": project.path + "/package.json"]),
+                              ("Edit", ["file_path": file.path]), ("Bash", ["command": "sh test.sh"]), ("Edit", ["file_path": tests.path])] {
+            trail.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": input]),
+                          said: tool != "Edit" ? nil : input["file_path"] == file.path
+                              ? (spanish ? "El total no tiene en cuenta el descuento, así que lo resto al final." : "The total ignores the discount, so I subtract it at the end.")
+                              : (spanish ? "Ajusto la prueba al nuevo cálculo." : "I adjust the test to the new calculation."))
+        }
+        let knowledge = work.knowledge(of: work.sessions[0])
+        await knowledge.load()
+        let words = UUID(), own = work.sessions[0].id
+        knowledge.explain(work.sessions[0].id, spanish ? "El total sumaba precios sin la cantidad ni el descuento." : "The total added prices without quantity or discount.", files: ["cart.ts"])
+        knowledge.explain(words, spanish ? "Un carrito vacío debe sumar 0: Pagos lo da por hecho." : "An empty cart must be 0: Payments relies on it.", files: ["cart.test.ts"])
+        knowledge.mark("cart.ts", print: await Knowledge.prints(["cart.ts"], in: knowledge.root)["cart.ts"])
+        defer {
+            for id in [words, own] { knowledge.explain(id, "", files: []) }
+            knowledge.mark("cart.ts", print: nil)
         }
         let proof = work.sessions[0].verification
         proof.replace([Criterion("sh test.sh", runs: true), Criterion("sh lint.sh", runs: true),
@@ -147,10 +165,22 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         work.reviewing = true
         await work.sessions[0].examine()
         try await Task.sleep(for: .milliseconds(1_200))
+        // The window of another language saves its words when it closes.
+        for old in knowledge.book?.pages.explanations ?? [] where old.id != words && old.id != own { knowledge.explain(old.id, "", files: []) }
+        try await Task.sleep(for: .milliseconds(200))
         try save(window, to: folder.appendingPathComponent("workspace-\(suffix).png"))
         work.reviewing = false
         try await Task.sleep(for: .milliseconds(900))
         try save(window, to: folder.appendingPathComponent("files-\(suffix).png"))
+        work.sessions[0].flowing = true
+        try await Task.sleep(for: .milliseconds(2_000))
+        try save(window, to: folder.appendingPathComponent("flowing-\(suffix).png"))
+        work.sessions[0].flowing = false
+        work.sheet = .editor(try Document(url: file))
+        try await Task.sleep(for: .milliseconds(900))
+        if let sheet = window.attachedSheet { try save(sheet, to: folder.appendingPathComponent("editor-\(suffix).png")) }
+        work.sheet = nil
+        try await Task.sleep(for: .milliseconds(600))
         work.reviewing = true
         let asked = spanish ? ["Añade un descuento al carrito", "Evita los totales negativos", "Escribe las pruebas"]
             : ["Add a discount to the cart", "Prevent negative totals", "Write the tests"]
@@ -176,7 +206,7 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         let asking = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
         for event in talkExample(spanish, project).prefix(6) { asking.talk.receive(try JSONSerialization.data(withJSONObject: event)) }
         try await start(asking)
-        asking.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "swift test --parallel"]]), ticket: "demo")
+        asking.receive(try JSONSerialization.data(withJSONObject: ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "npm run test:payments"]]), ticket: "demo")
         asking.active = true
         let stopped = Session(agent("Claude Code", "claude"), folder: project, name: names[0])
         for event in talkExample(spanish, project).prefix(4) { stopped.talk.receive(try JSONSerialization.data(withJSONObject: event)) }

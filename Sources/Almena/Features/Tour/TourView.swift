@@ -24,7 +24,7 @@ struct TourView: View {
                         .transition(still ? .opacity : .asymmetric(insertion: .opacity, removal: .opacity.combined(with: .offset(y: -14))))
                     footer.padding(.top, small ? 16 : 30)
                 }.padding(.horizontal, 32).padding(.bottom, small ? 14 : 24)
-                if tour.step == .light { names(area.size).transition(.opacity) }
+                if tour.step == .light || tour.step == .flow { names(area.size).transition(.opacity) }
                 corners
             }
             .frame(width: area.size.width, height: area.size.height)
@@ -72,13 +72,14 @@ struct TourView: View {
 
     /// Under each tower, whose it is.
     private func names(_ size: CGSize) -> some View {
-        let agents = [("Web", L("Working")), (L("Payments"), L("Needs permission")), ("API", L("Working"))]
+        let agents = tour.step == .flow ? [("Controller", ""), ("Service", L("Changed")), ("Model", "")]
+            : [("Web", L("Working")), (L("Payments"), L("Needs permission")), ("API", L("Working"))]
         return ZStack {
             ForEach(0..<3, id: \.self) { index in
                 let box = TourShape.towerBox(index), fit = TourStage.fit(size)
                 VStack(spacing: 2) {
                     Text(agents[index].0).fontWeight(.semibold)
-                    Text(agents[index].1).font(.callout).foregroundStyle(index == 1 ? amber : .white.opacity(0.55))
+                    Text(agents[index].1).font(.callout).foregroundStyle(index == 1 ? amber : .white.opacity(0.55)).opacity(agents[index].1.isEmpty ? 0 : 1)
                 }
                 .position(x: size.width / 2 + box.midX * fit * size.height / 2,
                           y: size.height / 2 - CGFloat(TourShape.lift) * size.height / 2 + box.maxY * fit * size.height / 2 + 24)
@@ -95,7 +96,7 @@ struct TourView: View {
                 Typed(text: L("Done. Everything works."), still: still)
                     .font(.system(size: small ? 20 : 26, design: .monospaced)).padding(.bottom, small ? 90 : 170)
             case .mark:
-                title(L("Your agent says it’s done."), L("Almena checks."), small, room)
+                title(L("AI writes the code."), L("You still understand it."), small, room)
                 go(L("Start"), "↩")
             case .light:
                 title(L("One light."), L("Someone needs you."), small, room)
@@ -133,6 +134,10 @@ struct TourView: View {
                 }
                 line(L("2 of 2 checks. If one line of code changes, the result expires."))
                 go(L("Continue"), "↩")
+            case .flow:
+                title(L("It works."), L("Do you know why?"), small, room)
+                line(L("Almena draws who calls what has changed and which part of your project it is. That way, the project is still in your head."))
+                key(.flow)
             case .shield:
                 title(L("Don’t trust us. Check."), nil, small, room)
                 facts(small)

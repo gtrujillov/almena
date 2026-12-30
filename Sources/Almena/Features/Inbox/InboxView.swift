@@ -33,6 +33,8 @@ struct InboxView: View {
         }
     }
 
+    @AppStorage("inboxWidth") private var listWidth = 250.0
+
     var body: some View {
         VStack(spacing: 0) {
             SheetHeading(title: L("Inbox"), symbol: "tray",
@@ -40,8 +42,8 @@ struct InboxView: View {
             Divider()
             if let selected {
                 HStack(spacing: 0) {
-                    ScrollView { list(selected) }.frame(width: 250).background(style.palette.sidebar)
-                    Divider()
+                    ScrollView { list(selected) }.frame(width: listWidth).background(style.palette.sidebar)
+                    PanelDivider(size: $listWidth, usual: 250, limits: 180...420)
                     detail(selected)
                 }
             } else {
