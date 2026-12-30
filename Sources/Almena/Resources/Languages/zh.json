@@ -384,5 +384,6 @@
   "{0} is running in an ordinary terminal.": "{0} 正在普通终端中运行。",
   "The button starts a new conversation. This one stays open.": "此按钮会开始新的对话。当前对话保持打开。",
   "Open with the Almena view": "用 Almena 视图打开",
-  "Write a command, or start with an agent:": "输入命令，或选择一个智能体开始："
+  "Write a command, or start with an agent:": "输入命令，或选择一个智能体开始：",
+  "New line": "换行"
 }

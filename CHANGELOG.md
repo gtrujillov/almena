@@ -14,6 +14,9 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 - If you open Claude Code by hand in an ordinary terminal, Almena tells you and offers its readable view.
 - When you go to the terminal for one answer or a `/` command, the readable view comes back by itself.
 
+### Fixed
+- Long messages are no longer cut while you write them. The field grows with each line, and `⇧↩` or `⌥↩` starts a new one where the cursor is.
+
 ## 0.5.1 · 2026-12-30
 
 ### Fixed

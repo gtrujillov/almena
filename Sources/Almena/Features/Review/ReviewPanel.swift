@@ -14,7 +14,7 @@ struct ReviewPanel: View {
     @State private var criteria: [Criterion] = []
     @State private var moment: Moment?
     @State private var unfinished = ""
-    @FocusState private var writing: Bool
+    @State private var writing = 0
 
     /// A line in its file. The list is one for all the files, so its identifier includes the path.
     struct Target: Equatable, Identifiable {
@@ -171,7 +171,7 @@ struct ReviewPanel: View {
                 guard line.kind != .section else { return }
                 target = target == place ? nil : place
                 draft = ""
-                writing = true
+                writing += 1
             } label: {
                 HStack(alignment: .top, spacing: 8) {
                     Text((line.new ?? line.old).map(String.init) ?? "").foregroundStyle(.secondary)
@@ -186,9 +186,17 @@ struct ReviewPanel: View {
             .buttonStyle(.plain)
             .help(line.kind == .section ? "" : L("Click to comment"))
             if target == place {
-                HStack(spacing: 8) {
-                    TextField(L("Comment on this line…"), text: $draft, axis: .vertical).textFieldStyle(.plain)
-                        .focused($writing).onSubmit(comment).onExitCommand { target = nil }
+                HStack(alignment: .bottom, spacing: 8) {
+                    WritingField(text: $draft, label: L("Comment on this line…"), font: .systemFont(ofSize: 13), ink: NSColor(rgb: palette.ink),
+                                 accent: NSColor(rgb: palette.accent), focus: writing, maxLines: 8, submit: comment) { key in
+                        guard case .escape = key else { return false }
+                        target = nil
+                        return true
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if draft.isEmpty { Text(L("Comment on this line…")).foregroundStyle(.tertiary).allowsHitTesting(false).accessibilityHidden(true) }
+                    }
+                    .padding(.vertical, 3)
                     Button(L("Add"), action: comment).disabled(draft.isEmpty)
                 }
                 .padding(10).background(palette.canvas, in: RoundedRectangle(cornerRadius: 8))

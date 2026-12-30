@@ -384,5 +384,6 @@
   "{0} is running in an ordinary terminal.": "{0} は通常のターミナルで動いています。",
   "The button starts a new conversation. This one stays open.": "ボタンを押すと新しい会話が始まります。この会話は開いたままです。",
   "Open with the Almena view": "Almena の表示で開く",
-  "Write a command, or start with an agent:": "コマンドを入力するか、エージェントを選んで始めます："
+  "Write a command, or start with an agent:": "コマンドを入力するか、エージェントを選んで始めます：",
+  "New line": "改行"
 }

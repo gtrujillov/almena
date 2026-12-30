@@ -384,5 +384,6 @@
   "{0} is running in an ordinary terminal.": "{0} est ouvert dans un terminal ordinaire.",
   "The button starts a new conversation. This one stays open.": "Le bouton commence une nouvelle conversation. Celle-ci reste ouverte.",
   "Open with the Almena view": "Ouvrir avec la vue d’Almena",
-  "Write a command, or start with an agent:": "Écrivez une commande ou commencez avec un agent :"
+  "Write a command, or start with an agent:": "Écrivez une commande ou commencez avec un agent :",
+  "New line": "Nouvelle ligne"
 }

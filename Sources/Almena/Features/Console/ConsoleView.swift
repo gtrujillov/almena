@@ -11,7 +11,8 @@ struct ConsoleView: View {
     @State private var draft = ""
     /// Position in the previous messages while going through them with the arrows.
     @State private var recalled: Int?
-    @FocusState private var writing: Bool
+    /// Each change brings the keyboard to the message.
+    @State private var writing = 0
     @State private var query = ""
     @State private var found = 0
     @FocusState private var looking: Bool
@@ -49,7 +50,7 @@ struct ConsoleView: View {
                     .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .topLeading)
                     .contentShape(Rectangle()).onTapGesture {
                         if work.selected != session.id { work.select(session) }
-                        writing = true
+                        writing += 1
                     }
                 }
                 .defaultScrollAnchor(.bottom)
@@ -59,7 +60,7 @@ struct ConsoleView: View {
             StatusLine(session: session, work: work, style: style)
         }
         .font(style.font()).foregroundStyle(palette.text).tint(palette.tint).background(palette.canvas)
-        .onChange(of: session.focusRequests, initial: true) { if session.active { writing = true } }
+        .onChange(of: session.focusRequests, initial: true) { if session.active { writing += 1 } }
         .environment(\.openURL, OpenURLAction { url in TerminalPolicy.ask(toOpen: url.absoluteString); return .handled })
     }
 
@@ -104,7 +105,7 @@ struct ConsoleView: View {
     private func close() {
         session.searching = false
         query = ""
-        writing = true
+        writing += 1
     }
 
     private var banner: some View {
@@ -159,46 +160,48 @@ struct ConsoleView: View {
     // MARK: Prompt
 
     private var prompt: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             Text(verbatim: "❯ ").fontWeight(.bold).foregroundStyle(session.acceptsReply ? palette.tint : .secondary)
                 .accessibilityHidden(true)
-            TextField(text: $draft, axis: .vertical) { Text(verbatim: "") }
-                .textFieldStyle(.plain).lineLimit(1...20).focused($writing).onSubmit(send)
-                .accessibilityLabel(L("Message for {0}…", session.program.name))
-                .onKeyPress(phases: .down, action: press)
-            if !draft.isEmpty {
-                Button(action: send) { Text(verbatim: "↩ \(L("Send"))").contentShape(Rectangle()) }
-                    .buttonStyle(.plain).foregroundStyle(session.acceptsReply ? AnyShapeStyle(palette.tint) : AnyShapeStyle(.secondary))
-                    .disabled(!session.acceptsReply).padding(.leading, 14).help(session.replyObstacle ?? L("Send"))
-            }
+            WritingField(text: $draft, label: L("Message for {0}…", session.program.name), font: style.typeface.font(style.size),
+                         ink: NSColor(rgb: palette.ink), accent: NSColor(rgb: palette.accent), focus: writing, submit: send, press: press)
+                .overlay(alignment: .topLeading) {
+                    if draft.isEmpty {
+                        Text(L("Message for {0}…", session.program.name)).foregroundStyle(.tertiary).lineLimit(1)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                }
+            // It always keeps its place, so the lines do not move when you begin to write.
+            Button(action: send) { Text(verbatim: "↩ \(L("Send"))").contentShape(Rectangle()) }
+                .buttonStyle(.plain).foregroundStyle(session.acceptsReply ? AnyShapeStyle(palette.tint) : AnyShapeStyle(.secondary))
+                .disabled(!session.acceptsReply).padding(.leading, 14).help("\(session.replyObstacle ?? L("Send")) · ⇧↩ \(L("New line"))")
+                .opacity(draft.isEmpty ? 0 : 1).accessibilityHidden(draft.isEmpty)
         }
     }
 
-    private func press(_ key: KeyPress) -> KeyPress.Result {
-        if key.modifiers.contains(.control), key.characters == "c" || key.characters == "\u{3}" {
-            if session.activity == .working { session.interrupt() } else { draft = ""; recalled = nil }
-            return .handled
+    private func press(_ key: WritingField.Key) -> Bool {
+        switch key {
+        case .interrupt: if session.activity == .working { session.interrupt() } else { draft = ""; recalled = nil }
+        case .escape: if session.activity == .working { session.interrupt() }
+        case .up: return recall(-1)
+        case .down: return recall(1)
+        case .letter(let letter):
+            // The pause avoids answering with a key that was meant for the previous line.
+            guard draft.isEmpty, session.request != nil, ["y", "n"].contains(letter), Date.now.timeIntervalSince(session.since) > 0.6 else { return false }
+            session.decide(allow: letter == "y")
         }
-        if key.key == .escape, session.activity == .working { session.interrupt(); return .handled }
-        if key.key == .return, key.modifiers.contains(.shift) { draft += "\n"; return .handled }
-        // The pause avoids answering with a key that was meant for the previous line.
-        if draft.isEmpty, session.request != nil, key.modifiers.isEmpty, Date.now.timeIntervalSince(session.since) > 0.6 {
-            if key.characters == "y" { session.decide(allow: true); return .handled }
-            if key.characters == "n" { session.decide(allow: false); return .handled }
-        }
-        if key.key == .upArrow || key.key == .downArrow { return recall(key.key == .upArrow ? -1 : 1) }
-        return .ignored
+        return true
     }
 
-    private func recall(_ step: Int) -> KeyPress.Result {
+    private func recall(_ step: Int) -> Bool {
         let past = session.talk.turns.map(\.prompt).filter { !$0.isEmpty }
         // Inside a longer text the arrows move the cursor.
-        guard !past.isEmpty, draft.isEmpty || recalled.map({ $0 < past.count && past[$0] == draft }) == true else { return .ignored }
+        guard !past.isEmpty, draft.isEmpty || recalled.map({ $0 < past.count && past[$0] == draft }) == true else { return false }
         let next = (draft.isEmpty ? past.count : recalled ?? past.count) + step
-        guard next >= 0 else { return .handled }
+        guard next >= 0 else { return true }
         recalled = next < past.count ? next : nil
         draft = next < past.count ? past[next] : ""
-        return .handled
+        return true
     }
 
     private func send() {
