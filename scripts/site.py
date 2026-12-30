@@ -31,14 +31,14 @@ for code in names:
 # The page for iOS developers, only in two languages.
 template = (site / "ios.html").read_text()
 table = json.loads((site / "ios-es.json").read_text())
-own = {"code", "url", "alternates", "root", "home", "other", "othercode", "othername"}
+own = {"code", "url", "alternates", "root", "shots", "home", "other", "othercode", "othername"}
 keys = {key for key in re.findall(r"\{\{(.+?)\}\}", template) if key not in own}
 if set(table) != keys:
     raise SystemExit(f"ios: missing {sorted(keys - set(table))}, unused {sorted(set(table) - keys)}")
 pages = {"en": home + "ios/", "es": home + "es/ios/"}
 for code, other in (("en", "es"), ("es", "en")):
     values = {
-        "code": code, "url": pages[code], "root": "../" if code == "en" else "../../", "home": "../",
+        "code": code, "url": pages[code], "root": "../" if code == "en" else "../../", "shots": code, "home": "../",
         "other": "../es/ios/" if code == "en" else "../../ios/", "othercode": other, "othername": names[other],
         "alternates": "\n".join(f'<link rel="alternate" hreflang="{name}" href="{link}">' for name, link in {**pages, "x-default": pages["en"]}.items()),
     }

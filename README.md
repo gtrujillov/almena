@@ -4,9 +4,9 @@
 
 # Almena
 
-**“Done” is a claim. Almena shows the proof.**
+**AI writes the code. You still understand it.**
 
-The Mac terminal for working with coding agents. See what they do, prove what they did and know when they need you.
+The Mac terminal for working with agents without losing your own project. See what they do, which part they touch and whether it is really done.
 
 [**Try the demo on the website**](https://gtrujillov.github.io/almena/)
 
@@ -25,7 +25,20 @@ Free beta · macOS 14 or later · Apple silicon and Intel · 7 languages
 
 ## Why
 
-An agent that says “done” has not proven anything. And with several at once, one can be stuck for ten minutes on a permission. Almena puts the whole loop in one place:
+Each change you accept without understanding it leaves a debt. It is not in the code: it is in your head. It is called [cognitive debt](https://margaretstorey.com/blog/2026/02/09/cognitive-debt/), and you pay it the day something breaks.
+
+The knowledge of a project came from walking through it: where it begins, who calls whom, what has nothing to do with it. Now the agent walks and you get the result. Almena gives you back the walk, and only when you want it: nothing is compulsory and no agent waits for you.
+
+- **See what it touched.** The [flow](#the-flow-of-the-change) goes from where it begins to the change, and tells you which part of the project it is.
+- **See how it got there.** With Claude Code: what it searched, read and changed, and what it said before each change.
+- **Say it in your words.** Write why it is solved like this. When those files change again, your words come back.
+- **Know what you already know.** Almena remembers what you reviewed and tells you what is no longer as you saw it.
+
+<div align="center"><img src="docs/assets/flow-en-dark.png" width="860" alt="The flow of a change: an address calls the controller, which calls the service, which now uses the total of the cart. The service is lit in the scheme of the project"></div>
+
+## From the task to the proof
+
+It works for any language and any agent of the command line. An agent that says “done” has not proven anything, and with several at once, one can be stuck for ten minutes on a permission. Almena puts the whole loop in one place:
 
 1. **Agree.** Press `⌘N`, write the task and, if you like, what done means: a command such as `npm test`, or a sentence. In an Xcode project, **Xcode tests** writes the command for you, and Almena counts how many tests really ran. The agent can work in its own Git worktree.
 2. **Notice.** The light turns on when someone needs you. Permissions and questions go first.
@@ -62,7 +75,13 @@ Each release includes a SHA-256 file to check the download. The welcome also ver
 | Codex | Yes | Permissions, questions and end of turn | Choose from its list |
 | Gemini CLI, OpenCode, Cursor Agent, Copilot, Amp, Aider, Qwen Code and any other program | Insert the prompt with one click | When it sends a notification or rings the bell | — |
 
-**See the flow, not a list of files.** Choose **Flow** or press `⇧⌘E`: Almena draws who calls what changed, from the view where it begins, and what is different between before and after. A dotted arrow is only possible, not certain. For now it reads Swift. Pinch or press `⌘+` and `⌘−` to zoom, and choose a function to read its code with its changes. It is made on your Mac from the code, so it does not use tokens.
+## The flow of the change
+
+**See the flow, not a list of files.** Choose **Flow** or press `⇧⌘E`: Almena draws who calls what changed, from where it begins, and what is different between before and after. A dotted arrow is only possible, not certain. It reads TypeScript, JavaScript, Python, Java, Kotlin, Go, Rust, Ruby, C#, PHP, C, C++ and Swift. Pinch or press `⌘+` and `⌘−` to zoom, and choose a function to read its code with its changes. It is made on your Mac from the code, so it does not use tokens.
+
+**Know which part it is.** Above the drawing you see the scheme of your project, such as `Controller · Service · Repository · Model`, with the pieces that have changed lit. Almena recognizes MVC, layers, hexagonal, clean, MVVM, MVVM-C, VIPER, MVP and TCA, and also pages, components, hooks, routes, jobs, commands and migrations. Each module can have its own. It knows by the name (`CartService`), by what the type is made from (`View`) or by its folder (`Models/`), and it tells you which. If none of them says so, it does not guess: it counts the file as not known. This also works with languages that the drawing does not read.
+
+## The view of the terminal
 
 **The terminal, easier to read.** Almena shows Claude Code as a clear log in your terminal typeface: your orders, what it runs and each change as a diff. Press `y` or `n` for permissions, `↑` for previous orders and `⌃C` to stop. The original view is underneath: use the **Almena / Terminal** switch or `⌘E` to change, or make it the default in Settings. You can also choose who keeps you company while it works, from discreet dots to a kickflip. Almena draws it from what the agent already reports, so it uses no extra tokens. Other agents use the original view.
 
@@ -97,7 +116,7 @@ Every shortcut can be changed in Settings → Shortcuts.
 What Almena protects, what it does not and how to report a problem in private: [SECURITY.md](SECURITY.md).
 
 - No account and no analytics. Once a day it asks GitHub whether there is a new version; you can turn that off.
-- To draw the flow, a separate program reads the Swift files of the project that Git does not ignore. It has no network and cannot write or open anything else. The result stays in memory.
+- To draw the flow, a separate program reads the code files of the project that Git does not ignore. It has no network and cannot write or open anything else. The result stays in memory.
 - Sessions, notes and layout are stored on your Mac. Processes stop when you quit; Claude Code conversations resume.
 - What you have reviewed and what you write about a change stay on your Mac, in Almena’s own folder. No agent receives them. They remain after you close the session.
 - The way to the solution is what the agent reports. A command can read other files without saying so, and what it said is its explanation, not a proof.

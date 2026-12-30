@@ -8,7 +8,7 @@
  "{0} of 3",
  "The code has changed",
  "You checked it",
- "Cart.swift:7: line too long",
+ "cart.ts:7: line too long",
  "Shortened the line.",
  "You add a line to",
  "Send the failure to the agent",
