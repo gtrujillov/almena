@@ -349,6 +349,7 @@ private struct TurnLog: View {
             }
             if !(last && session.activity == .working) {
                 if !turn.edited.isEmpty { summary }
+                if last { FlowNote(session: session, work: work, style: style, fresh: !turn.edited.isEmpty) }
                 if last { checks }
             }
         }

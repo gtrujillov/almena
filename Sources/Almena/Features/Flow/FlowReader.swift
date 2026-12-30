@@ -12,6 +12,11 @@ final class FlowReader {
     private(set) var chart = FlowChart()
     /// Some file could not be understood, so something can be missing.
     private(set) var partial = false
+    /// The whole project, once you have asked for it.
+    private(set) var survey: Survey?
+    private(set) var surveyIssue: String?
+    /// The drawing hides what has changed until you say where you think it is.
+    var guessing = false
     let folder: URL
     private let library: CodeLibrary
     @ObservationIgnored private var seen: [String] = []
@@ -27,6 +32,22 @@ final class FlowReader {
         let next = Task { await previous?.value; await read(examiner, snapshots) }
         last = next
         await next.value
+    }
+
+    func look(_ snapshots: Snapshots) async {
+        do {
+            let next = try await library.survey(folder, snapshots)
+            guard !Task.isCancelled else { return }
+            surveyIssue = nil
+            if survey != next { survey = next }
+        } catch {
+            guard !Task.isCancelled else { return }
+            surveyIssue = (error as? Git.Failure).map { $0.message.isEmpty ? L("This folder is not a Git repository.") : $0.message } ?? L("The program that reads the code did not start.")
+        }
+    }
+
+    func code(of function: Survey.Function, _ snapshots: Snapshots) async -> [CodeRow] {
+        await library.code(of: function, in: folder, snapshots)
     }
 
     /// How much bigger or smaller the drawing is. Without a value it takes what can be read well.
@@ -108,18 +129,12 @@ actor CodeLibrary {
 
     init(helper: IndexHelper) { self.helper = helper }
 
-    func chart(_ folder: URL, from origin: String, to version: String, _ changes: [FileChange], _ snapshots: Snapshots) async throws -> (chart: FlowChart, partial: Bool) {
-        let git = snapshots.git
-        guard let root = await git.root(of: folder) else { throw Git.Failure(message: "") }
-        let changed = changes.filter { IndexOrder.reads($0.path) || IndexOrder.reads($0.previous ?? "") }.prefix(Self.mostChanged)
-        let paths = changes.map(\.path)
-        guard !changes.isEmpty else { return (FlowChart(), false) }
-
+    private func names(_ root: URL, _ git: Git) async throws -> Set<String> {
         let list = try await git.run(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], in: root, limit: 64_000_000)
-        let names = Set(list.split(separator: "\0").lazy.map(String.init))
-        guard !changed.isEmpty else {
-            return (FlowChart(before: [], after: [], changed: paths, architecture: Architecture(paths: names.union(paths))), false)
-        }
+        return Set(list.split(separator: "\0").lazy.map(String.init))
+    }
+
+    private func read(_ names: Set<String>, in root: URL) async throws {
         let files = names.filter(IndexOrder.reads).sorted().prefix(Self.most)
         var stamps: [String: Stamp] = [:]
         for file in files { stamps[file] = Stamp(root.path + "/" + file) }
@@ -127,6 +142,37 @@ actor CodeLibrary {
         for facts in try await helper.read(files.filter { stamps[$0] != nil && entries[$0] == nil }, in: root) {
             if let stamp = stamps[facts.path] { entries[facts.path] = (stamp, facts) }
         }
+    }
+
+    func survey(_ folder: URL, _ snapshots: Snapshots) async throws -> Survey {
+        guard let root = await snapshots.git.root(of: folder) else { throw Git.Failure(message: "") }
+        let names = try await names(root, snapshots.git)
+        try await read(names, in: root)
+        // A file that was deleted without a commit is still in the list of Git.
+        return Survey(entries.values.map(\.facts), paths: names.filter { Stamp(root.path + "/" + $0) != nil })
+    }
+
+    /// Only of a file that is still as it was read, so the lines are the ones of the function.
+    func code(of function: Survey.Function, in folder: URL, _ snapshots: Snapshots) async -> [CodeRow] {
+        guard let root = await snapshots.git.root(of: folder), let entry = entries[function.path], Stamp(root.path + "/" + function.path) == entry.stamp,
+              let text = try? String(contentsOf: root.appendingPathComponent(function.path), encoding: .utf8) else { return [] }
+        let lines = text.components(separatedBy: "\n")
+        guard function.line >= 1, function.line <= lines.count, function.end >= function.line else { return [] }
+        return (function.line...min(function.end, lines.count)).map { CodeRow(number: $0, kind: .same, text: lines[$0 - 1]) }
+    }
+
+    func chart(_ folder: URL, from origin: String, to version: String, _ changes: [FileChange], _ snapshots: Snapshots) async throws -> (chart: FlowChart, partial: Bool) {
+        let git = snapshots.git
+        guard let root = await git.root(of: folder) else { throw Git.Failure(message: "") }
+        let changed = changes.filter { IndexOrder.reads($0.path) || IndexOrder.reads($0.previous ?? "") }.prefix(Self.mostChanged)
+        let paths = changes.map(\.path)
+        guard !changes.isEmpty else { return (FlowChart(), false) }
+
+        let names = try await names(root, git)
+        guard !changed.isEmpty else {
+            return (FlowChart(before: [], after: [], changed: paths, architecture: Architecture(paths: names.union(paths))), false)
+        }
+        try await read(names, in: root)
 
         // The same photographs that the review compares, so both tell the same.
         let extra = try await snapshots.environment(for: root)

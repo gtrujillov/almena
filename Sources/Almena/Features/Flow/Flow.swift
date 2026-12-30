@@ -51,6 +51,12 @@ struct Flow: Equatable, Sendable, Identifiable {
     var hidden = 0
     var id: String { nodes.filter(\.different).map(\.id).joined(separator: "|") }
 
+    /// It can only be guessed if the change is in something that was there, and it is not the only one.
+    var guessable: Bool {
+        let old = nodes.filter { $0.role != .added }
+        return old.count > 2 && old.contains(where: \.different) && !old.allSatisfy(\.different)
+    }
+
     /// How many places each column has.
     var seats: [Int: Int] {
         Dictionary(grouping: nodes.map { Seat(column: $0.column, row: $0.row) } + edges.flatMap(\.bends), by: \.column).mapValues(\.count)
@@ -89,8 +95,20 @@ struct Flow: Equatable, Sendable, Identifiable {
     }
 }
 
+/// A function that is not as it was when the task began, drawn or not.
+struct FunctionChange: Equatable, Sendable, Identifiable {
+    /// What stands for the code of a function that is no longer there.
+    static let gone = "gone"
+    let id: String, title: String, path: String
+    /// Its code when the task began, or nothing if it is new.
+    let before: String
+    let after: String
+}
+
 struct FlowChart: Equatable, Sendable {
     var flows: [Flow] = []
+    /// Every function that changed, without the tests.
+    var changes: [FunctionChange] = []
     /// Files that changed without touching a function that can be drawn.
     var others: [String] = []
     /// In which parts of the project the change falls, with any language.
@@ -104,6 +122,16 @@ struct FlowChart: Equatable, Sendable {
     private static let most = 14, cores = 7
 
     init() {}
+
+    static func draws(_ place: CodeGraph.Place, in graph: CodeGraph) -> Bool {
+        place.symbol.view || !place.symbol.container.isEmpty && graph.inherits(place, from: views)
+    }
+
+    static func title(_ place: CodeGraph.Place, view: Bool) -> String {
+        let symbol = place.symbol
+        if symbol.name == "body", view { return symbol.container }
+        return (symbol.container.isEmpty ? "" : symbol.container + ".") + (symbol.shown ?? CodeGraph.base(symbol.name)) + (symbol.kind == .function ? "()" : "")
+    }
 
     init(before: [FileFacts], after: [FileFacts], changed: [String], architecture: Architecture = Architecture(), moved: [String: String] = [:]) {
         layers = architecture.layers(changed)
@@ -128,10 +156,10 @@ struct FlowChart: Equatable, Sendable {
             return ((one ?? []) + (two ?? [])).filter { seen.insert($0).inserted && place($0).map { !test($0) } == true }
         }
         let callers = { (id: String) in union(new.callers[id], old.callers[id]) }, callees = { (id: String) in union(new.callees[id], old.callees[id]) }
-        func isView(_ id: String) -> Bool {
-            guard let place = place(id) else { return false }
-            if place.symbol.view { return true }
-            return !place.symbol.container.isEmpty && (new.places[id] != nil ? new : old).inherits(place, from: Self.views)
+        func isView(_ id: String) -> Bool { place(id).map { Self.draws($0, in: new.places[id] != nil ? new : old) } ?? false }
+        changes = roles.keys.sorted().compactMap { id in
+            place(id).map { FunctionChange(id: id, title: Self.title($0, view: isView(id)), path: $0.path, before: old.places[id]?.symbol.print ?? "",
+                                           after: new.places[id]?.symbol.print ?? FunctionChange.gone) }
         }
 
         // What changed and is connected is one flow.
@@ -189,9 +217,8 @@ struct FlowChart: Equatable, Sendable {
             var nodes = chosen.compactMap { id -> Flow.Node? in
                 guard let place = place(id) else { return nil }
                 let view = isView(id), symbol = place.symbol
-                let title = symbol.name == "body" && view ? symbol.container : (symbol.container.isEmpty ? "" : symbol.container + ".") + (symbol.shown ?? CodeGraph.base(symbol.name)) + (symbol.kind == .function ? "()" : "")
                 let used = Set((new.callers[id] ?? []).filter { new.places[$0].map(test) == true })
-                return Flow.Node(id: id, title: title, path: place.path, line: symbol.line, end: symbol.end, role: roles[id] ?? .near, view: view, entry: callers(id).isEmpty, tests: used.count, place: architecture.place(place.path, type: symbol.container))
+                return Flow.Node(id: id, title: Self.title(place, view: view), path: place.path, line: symbol.line, end: symbol.end, role: roles[id] ?? .near, view: view, entry: callers(id).isEmpty, tests: used.count, place: architecture.place(place.path, type: symbol.container))
             }
             var edges: [Flow.Edge] = []
             for one in chosen { for two in chosen where one != two { if let edge = edge(one, two) { edges.append(edge) } } }

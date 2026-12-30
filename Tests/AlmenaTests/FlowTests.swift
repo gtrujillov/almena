@@ -334,3 +334,102 @@ private let server = [
         window.close()
     }
 }
+
+/// When a task ends its line is ready, and the project tells what you have not looked at.
+@MainActor @Test func theEndOfATaskTellsWhatYouHaveNotSeen() async throws {
+    let folder = try project(server), git = Git(), path = "src/services/checkout.service.ts"
+    let work = Workspace(agents: AgentCatalog(), library: PromptLibrary(), interaction: Still(), defaults: try #require(UserDefaults(suiteName: "almena-\(UUID().uuidString)")))
+    let session = Session(Program(name: "Claude Code", executable: URL(fileURLWithPath: "/usr/local/bin/claude")), folder: folder)
+    let knowledge = work.knowledge(of: session)
+    defer {
+        knowledge.book?.change { $0 = Book.Pages() }
+        session.history.forget()
+        try? FileManager.default.removeItem(at: folder)
+    }
+    for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"], ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: folder) }
+    await session.history.mark("fix it").value
+    try Data(server[path]!.replacingOccurrences(of: ".sum()", with: ".total()").utf8).write(to: folder.appendingPathComponent(path))
+    await session.examine()
+    // Only when it ends.
+    await work.brief(session)
+    #expect(session.flow.chart.changes.isEmpty)
+    session.receive(AgentEvent(activity: .finished), watched: true)
+    await work.brief(session)
+    let chart = session.flow.chart, change = try #require(chart.changes.first)
+    #expect(chart.changes.count == 1 && change.title == "CheckoutService.pay()" && FlowNote.parts(chart) == [Architecture.Part.service.name])
+    #expect(knowledge.waits(change) && chart.flows[0].guessable)
+
+    await session.flow.look(session.history.snapshots)
+    let survey = try #require(session.flow.survey)
+    #expect(survey.functions.values.filter(knowledge.waits).map(\.title) == ["CheckoutService.pay()"])
+    #expect(survey.layers.flatMap(\.pieces).flatMap(\.files).count == server.count && survey.unknown.isEmpty)
+    let function = try #require(survey.functions[change.id])
+    #expect(await session.flow.code(of: function, session.history.snapshots).map(\.text).contains { $0.contains("cart.total()") })
+    knowledge.look(change.id, print: change.after)
+    #expect(!knowledge.waits(change) && !survey.functions.values.contains(where: knowledge.waits))
+}
+
+/// ALMENA_SNAPSHOTS=folder swift test --filter picturesOfWhatYouHaveNotSeen
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["ALMENA_SNAPSHOTS"] != nil)) func picturesOfWhatYouHaveNotSeen() async throws {
+    let output = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ALMENA_SNAPSHOTS"]!), git = Git(), path = "src/services/checkout.service.ts"
+    NSApplication.shared.setActivationPolicy(.accessory)
+    let folder = try project(server), previous = Localizer.shared.code
+    let work = Workspace(agents: AgentCatalog(), library: PromptLibrary(), interaction: Still(), defaults: try #require(UserDefaults(suiteName: "almena-\(UUID().uuidString)")))
+    let session = Session(Program(name: "Claude Code", executable: URL(fileURLWithPath: "/usr/local/bin/claude")), folder: folder)
+    let knowledge = work.knowledge(of: session), active = Attentive.active
+    Attentive.active = { false }
+    defer {
+        Attentive.active = active
+        Localizer.shared.use(previous)
+        knowledge.book?.change { $0 = Book.Pages() }
+        session.history.forget()
+        try? FileManager.default.removeItem(at: folder)
+    }
+    for command in [["init", "-q", "-b", "main"], ["config", "user.email", "demo@example.org"], ["config", "user.name", "Demo"], ["add", "."], ["commit", "-qm", "start"]] { try await git.run(command, in: folder) }
+    await session.history.mark("fix it").value
+    try Data(server[path]!.replacingOccurrences(of: ".sum()", with: ".total()").utf8).write(to: folder.appendingPathComponent(path))
+    for event in [["hook_event_name": "UserPromptSubmit", "prompt": "El pago cobra de más. Corrígelo."],
+                  ["hook_event_name": "PostToolUse", "tool_name": "Edit", "tool_use_id": "1", "tool_input": ["file_path": folder.path + "/" + path]]] as [[String: Any]] {
+        session.talk.receive(try JSONSerialization.data(withJSONObject: event))
+    }
+    session.receive(AgentEvent(activity: .finished), watched: true)
+    await session.examine()
+    await work.brief(session)
+    for (language, scheme) in [("es", ColorScheme.dark), ("en", .light)] {
+        Localizer.shared.use(language)
+        let palette = Theme.almena.palette(scheme), style = TerminalStyle(palette: palette, typeface: .system, size: 14, metaKey: false)
+        func picture(_ name: String, _ view: some View, then: (NSWindow) async throws -> Void = { _ in }) async throws {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 720), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+            let host = NSHostingView(rootView: view.frame(width: 1240, height: 720).tint(palette.tint).environment(\.colorScheme, scheme).environment(\.locale, Localizer.shared.locale))
+            window.contentView = host
+            window.orderFrontRegardless()
+            try await Task.sleep(for: .milliseconds(1_800))
+            try draw(host, to: output.appendingPathComponent("seen-\(name)-\(language).png"))
+            try await then(window)
+            window.close()
+        }
+        try await picture("note", ConsoleView(session: session, work: work, style: style))
+        try await picture("project", ProjectMap(session: session, work: work, style: style).background(palette.canvas))
+        session.flow.guessing = true
+        try await picture("guess", FlowView(session: session, work: work, style: style)) { window in
+            window.makeKey()
+            window.sendEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                           characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53)))
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!session.flow.guessing)
+        }
+        session.flow.guessing = false
+        let change = try #require(session.flow.chart.changes.first)
+        try await picture("flow", FlowView(session: session, work: work, style: style)) { _ in
+            // It only counts while Almena is in use.
+            #expect(knowledge.waits(change))
+            Attentive.active = { true }
+            try await Task.sleep(for: .milliseconds(3_200))
+            Attentive.active = { false }
+            #expect(!knowledge.waits(change))
+            knowledge.look(change.id, print: change.before)
+        }
+    }
+}

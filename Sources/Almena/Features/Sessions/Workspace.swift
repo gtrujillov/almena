@@ -212,7 +212,7 @@ final class Workspace {
 
     private func handle(_ session: Session, alert: Bool) {
         let proof = session.verification
-        if session.activity != .working, session.program.executable != nil { Task { await session.examine() } }
+        if session.activity != .working, session.program.executable != nil { Task { await session.examine(); await brief(session) } }
         if session.activity == .working { proof.workStarted() }
         else if session.activity == .finished, !session.ended, !proof.agreement.commands.isEmpty, checksByThemselves {
             check(session, onlyPending: true)
@@ -227,6 +227,15 @@ final class Workspace {
         save()
     }
 
+    /// When a task ends, what it changed is already drawn: nobody has to ask for it. It is read on this Mac.
+    func brief(_ session: Session) async {
+        guard session.activity == .finished, !session.examiner.changes.isEmpty else { return }
+        await session.flow.refresh(session.examiner, session.history.snapshots)
+        let knowledge = knowledge(of: session)
+        await knowledge.refresh()
+        knowledge.meet(session.flow.chart.changes)
+    }
+
     // MARK: Checks
 
     private var checksByThemselves: Bool { defaults.object(forKey: "autoChecks") as? Bool ?? true }
@@ -237,6 +246,7 @@ final class Workspace {
             // One notice, with the result, instead of one when it ends and another when it is checked.
             let ended = await checks.value
             await session.examine()
+            await brief(session)
             if ended, session.checksEnded() { announce(session) }
             notifier?.badge(inbox.count)
             pulse += 1

@@ -11,6 +11,9 @@ struct FlowView: View {
     @State private var past = false
     @State private var chosen: String?
     @State private var code: [CodeRow] = []
+    @State private var project = false
+    /// What you said, and the function that shows the answer.
+    @State private var verdict: (about: String, text: String)?
     @AppStorage("flowDetailWidth") private var detailWidth = 420.0
     @AppStorage("flowDetailHeight") private var detailHeight = 280.0
     @Environment(\.accessibilityReduceMotion) private var still
@@ -24,11 +27,46 @@ struct FlowView: View {
     private func refresh() async {
         await session.examine()
         guard !Task.isCancelled else { return }
-        await work.knowledge(of: session).load()
+        let knowledge = work.knowledge(of: session)
+        await knowledge.load()
         await reader.refresh(session.examiner, session.history.snapshots)
+        await knowledge.refresh()
+        knowledge.meet(reader.chart.changes)
         if let chosen, flow?.node(chosen) == nil { self.chosen = nil }
-        if chosen == nil { chosen = flow?.focus }
+        if chosen == nil { begin() }
     }
+
+    /// It opens where there is something that you have not looked at.
+    private func begin() {
+        if reader.guessing {
+            guard let first = flows.firstIndex(where: { $0.guessable }) else { reader.guessing = false; return begin() }
+            place = first
+            chosen = flow?.focus
+            return
+        }
+        let waiting = Set(reader.chart.changes.filter { work.knowledge(of: session).waits($0) }.map(\.id))
+        for (index, item) in flows.enumerated() {
+            guard let node = waiting.contains(item.focus) ? item.focus : item.nodes.first(where: { waiting.contains($0.id) })?.id else { continue }
+            place = index
+            chosen = node
+            return
+        }
+        chosen = flow?.focus
+    }
+
+    private func answer(_ id: String?) {
+        guard let flow else { return }
+        let node = id.flatMap(flow.node), right = node?.different == true, shown = right ? id! : flow.focus
+        verdict = node.map { (shown, right ? L("Yes, it was there.") : L("You said {0}, and the change is here.", $0.title)) }
+        withAnimation(still ? nil : .easeInOut(duration: 0.35)) {
+            reader.guessing = false
+            stage = .understand
+            past = false
+            chosen = shown
+        }
+    }
+
+    private func change(_ node: Flow.Node) -> FunctionChange? { reader.chart.changes.first { $0.id == node.id } }
 
     private func go(_ next: Flow.Stage) {
         withAnimation(still ? nil : .easeInOut(duration: 0.35)) {
@@ -39,7 +77,13 @@ struct FlowView: View {
         }
     }
 
+    private func looked(_ flow: Flow) -> Set<String> {
+        let knowledge = work.knowledge(of: session)
+        return Set(reader.chart.changes.filter { !knowledge.waits($0) }.map(\.id))
+    }
+
     private func step(_ move: Int) {
+        guard !reader.guessing, !project else { return }
         guard let stages = flow?.stages, let index = stages.firstIndex(of: stage), stages.indices.contains(index + move) else { return }
         go(stages[index + move])
     }
@@ -47,7 +91,15 @@ struct FlowView: View {
     var body: some View {
         VStack(spacing: 0) {
             if session.activity.blocks { waiting; Divider() }
-            if let flow {
+            if !reader.guessing {
+                Picker(L("What is drawn"), selection: $project) {
+                    Text(L("This change")).tag(false)
+                    Text(L("The whole project")).tag(true)
+                }.pickerStyle(.segmented).labelsHidden().fixedSize().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22).padding(.top, 14)
+            }
+            if project { ProjectMap(session: session, work: work, style: style) } else if let flow, reader.guessing {
+                guess(flow)
+            } else if let flow {
                 GeometryReader { proxy in
                     let wide = proxy.size.width > 860
                     HStack(spacing: 0) {
@@ -55,7 +107,7 @@ struct FlowView: View {
                         VStack(spacing: 0) {
                             heading(flow)
                             layers(flow.node(chosen ?? flow.focus)?.place)
-                            FlowCanvas(flow: flow, lit: flow.lit(stage, about: chosen), stage: stage, past: past, chosen: $chosen, palette: palette, reader: reader)
+                            FlowCanvas(flow: flow, lit: flow.lit(stage, about: chosen), stage: stage, past: past, looked: looked(flow), chosen: $chosen, palette: palette, reader: reader)
                             if !wide, let node = flow.node(chosen ?? flow.focus) {
                                 PanelDivider(size: $detailHeight, usual: 280, limits: heights, side: .below)
                                 detail(flow, node).frame(height: PanelDivider.fit(detailHeight, heights))
@@ -79,11 +131,22 @@ struct FlowView: View {
             if press.characters == "0" { reader.zoomToFit() } else { reader.zoom(by: press.characters == "-" ? 1 / 1.2 : 1.2) }
             return .handled
         }
+        .onKeyPress(.escape) {
+            guard reader.guessing else { return .ignored }
+            answer(nil)
+            return .handled
+        }
         .onAppear { focused = true }
+        .onDisappear { reader.guessing = false }
         .task(id: "\(flow?.node(chosen ?? flow?.focus ?? "").map { "\($0)" } ?? "") \(session.examiner.version ?? "")") {
             guard let flow, let node = flow.node(chosen ?? flow.focus) else { code = []; return }
             let next = await reader.code(of: node, session.examiner, session.history.snapshots)
-            if !Task.isCancelled { code = next }
+            guard !Task.isCancelled else { return }
+            code = next
+        }
+        .task(id: "\(reader.guessing) \(project) \(code.isEmpty) \(flow?.node(chosen ?? flow?.focus ?? "").flatMap(change).map { "\($0)" } ?? "")") {
+            guard !reader.guessing, !project, !code.isEmpty, let node = flow?.node(chosen ?? flow?.focus ?? ""), let change = change(node), await Attentive.wait() else { return }
+            work.knowledge(of: session).look(change.id, print: change.after)
         }
         .task(id: work.pulse + work.disk) {
             // An agent changes many files in a row.
@@ -100,6 +163,22 @@ struct FlowView: View {
             Spacer(minLength: 4)
             Button(L("Answer")) { session.flowing = false; work.focusCurrent() }.buttonStyle(.borderedProminent)
         }.padding(.horizontal, 20).padding(.vertical, 8)
+    }
+
+    /// The project as it was, without saying what has changed.
+    private func guess(_ flow: Flow) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("Where do you think the change is?")).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Text(L("This is how it was before. Choose a function. Nobody keeps your answer.")).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Button(L("Show it to me")) { answer(nil) }.help("esc")
+            }.padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 6)
+            FlowCanvas(flow: flow, lit: Set(flow.nodes.map(\.id)), stage: .locate, past: true, guessing: true,
+                       chosen: Binding(get: { nil }, set: { answer($0) }), palette: palette, reader: reader)
+        }
     }
 
     private var empty: some View {
@@ -197,7 +276,8 @@ struct FlowView: View {
             var parts: [String] = []
             if node?.role == .changed, !news.gone.isEmpty { parts.append(L("It no longer calls {0}.", names(news.gone))) }
             if node?.role == .changed, !news.new.isEmpty { parts.append(L("Now it calls {0}.", names(news.new))) }
-            if parts.isEmpty, node?.role == .changed { parts.append(L("It changes inside, and what is drawn around it stays the same.")) }
+            if let verdict, verdict.about == node?.id { parts.insert(verdict.text, at: 0) }
+            else if parts.isEmpty, node?.role == .changed { parts.append(L("It changes inside, and what is drawn around it stays the same.")) }
             if flow.hidden > 0 { parts.append(L("{0} more changes of this flow do not fit.", String(flow.hidden))) }
             return parts.joined(separator: " ")
         case .reach:
@@ -245,6 +325,13 @@ struct FlowView: View {
                     Text(verbatim: node.title).font(.system(.title3, design: .monospaced).weight(.semibold)).textSelection(.enabled)
                     Button { work.open(knowledge.url(node.path)) } label: { Text(verbatim: "\(node.path):\(node.line)").truncationMode(.head).lineLimit(1) }
                         .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary).disabled(node.role == .removed).help(node.path)
+                }
+                if let change = change(node) {
+                    let waits = knowledge.waits(change)
+                    Button { knowledge.look(change.id, print: waits ? change.after : change.before) } label: {
+                        Label(waits ? L("Not looked at yet") : L("You have looked at it"), systemImage: waits ? "circle" : "checkmark.circle.fill").contentShape(Rectangle())
+                    }.buttonStyle(.plain).foregroundStyle(waits ? palette.signal : .secondary)
+                        .disabled(knowledge.states[node.path] == .reviewed).help(L("It is marked by itself after two seconds. Press it to change it."))
                 }
                 if let part = node.place {
                     VStack(alignment: .leading, spacing: 2) {
@@ -308,6 +395,9 @@ private struct FlowCanvas: View {
     let lit: Set<String>
     let stage: Flow.Stage
     let past: Bool
+    /// Everything looks the same, so the drawing does not give the answer away.
+    var guessing = false
+    var looked: Set<String> = []
     @Binding var chosen: String?
     let palette: Palette
     let reader: FlowReader
@@ -419,8 +509,9 @@ private struct FlowCanvas: View {
         let absent = past ? edge.state == .added : edge.state == .removed
         if !absent, points.count > 1 {
             let on = lit.contains(edge.from) && lit.contains(edge.to)
-            let color = edge.state == .added ? palette.added : edge.state == .removed ? palette.removed : on ? palette.tint : .secondary
-            ArrowView(points: points, style: StrokeStyle(lineWidth: edge.state == .same ? 1.5 : 2.5, lineCap: .round, lineJoin: .round, dash: edge.possible ? [2, 6] : edge.state == .removed ? [7, 6] : []),
+            let state = guessing ? Flow.Edge.State.same : edge.state
+            let color = state == .added ? palette.added : state == .removed ? palette.removed : on ? palette.tint : .secondary
+            ArrowView(points: points, style: StrokeStyle(lineWidth: state == .same ? 1.5 : 2.5, lineCap: .round, lineJoin: .round, dash: edge.possible ? [2, 6] : state == .removed ? [7, 6] : []),
                       color: color, dot: on && !still, start: Double(flow.node(edge.from)?.column ?? 0) / last, end: Double(flow.node(edge.to)?.column ?? 0) / last, progress: progress)
                 .opacity(on ? 1 : 0.22).accessibilityHidden(true).transition(.opacity)
         }
@@ -429,10 +520,12 @@ private struct FlowCanvas: View {
     // MARK: Boxes
 
     private func label(_ node: Flow.Node) -> (text: String, color: Color)? {
+        if guessing { return nil }
+        let mark = looked.contains(node.id) ? " ✓" : ""
         switch node.role {
-        case .changed: return (L("Changed"), palette.signal)
-        case .added: return (L("New"), palette.added)
-        case .removed: return (L("Gone"), palette.removed)
+        case .changed: return (L("Changed") + mark, palette.signal)
+        case .added: return (L("New") + mark, palette.added)
+        case .removed: return (L("Gone") + mark, palette.removed)
         case .way, .near: return node.view && node.place == nil ? (L("View"), .secondary) : node.entry ? (L("Beginning"), .secondary) : nil
         }
     }
@@ -441,16 +534,17 @@ private struct FlowCanvas: View {
         // Below what reads well, the letters get smaller with their box.
         let small = min(1, scale / 0.7), big = max(1, scale)
         let on = lit.contains(node.id), absent = past ? node.role == .added : node.role == .removed && stage != .understand
-        let label = label(node), color = node.different ? label?.color ?? palette.tint : on ? palette.tint : Color.secondary.opacity(0.5)
+        let different = node.different && !guessing
+        let label = label(node), color = different ? label?.color ?? palette.tint : on ? palette.tint : Color.secondary.opacity(0.5)
         return Button { chosen = node.id } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: node.label.name).font(.system(size: max(11, 13 * scale) * small, weight: .semibold, design: .monospaced)).strikethrough(node.role == .removed).truncationMode(.middle)
+                Text(verbatim: node.label.name).font(.system(size: max(11, 13 * scale) * small, weight: .semibold, design: .monospaced)).strikethrough(node.role == .removed && !guessing).truncationMode(.middle)
                 Text(verbatim: node.label.owner).font(.system(size: max(10, 11 * scale) * small)).foregroundStyle(.secondary)
             }
             .lineLimit(1).padding(.horizontal, 13 * scale).frame(width: Self.box.width * scale, height: Self.box.height * scale, alignment: .leading)
             .background(node.id == chosen ? palette.tint.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 11))
             .background(palette.sidebar, in: RoundedRectangle(cornerRadius: 11))
-            .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(color, lineWidth: node.different ? 2 : 1.3))
+            .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(color, lineWidth: different ? 2 : 1.3))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -460,7 +554,8 @@ private struct FlowCanvas: View {
         .overlay(alignment: .topTrailing) {
             if let part = node.place { Text(verbatim: part.label).font(.system(size: 11 * small * big, weight: .medium)).foregroundStyle(.secondary).fixedSize().offset(x: -3, y: -17 * small * big) }
         }
-        .opacity(absent ? 0.08 : on ? 1 : 0.4)
+        .opacity(absent ? guessing ? 0 : 0.08 : on ? 1 : 0.4)
+        .allowsHitTesting(!(absent && guessing)).accessibilityHidden(absent && guessing)
         .help("\(node.title)\n\(node.path):\(node.line)")
         .accessibilityLabel([node.title, label?.text ?? "", node.place?.title ?? "", node.path].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityValue(flow.edges.filter { $0.from == node.id && $0.state != .removed }.compactMap { flow.node($0.to)?.title }.joined(separator: ", "))

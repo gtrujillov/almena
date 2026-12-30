@@ -101,7 +101,12 @@ struct ReviewPanel: View {
     }
 
     private func toggle(_ file: FileChange) {
-        if knowledge.states[file.path] == .reviewed { knowledge.mark(file.path, print: nil); closed.remove(file.id); return }
+        if knowledge.states[file.path] == .reviewed {
+            knowledge.mark(file.path, print: nil)
+            for change in session.flow.chart.changes where change.path == file.path { knowledge.look(change.id, print: change.before) }
+            closed.remove(file.id)
+            return
+        }
         guard let print = prints[file.path] else {
             // It was changing while it was read. It is read again before you say that you know it.
             Task { await refresh() }

@@ -44,6 +44,10 @@ struct PaneArea: View {
                 }
                 if session.flowing, visible { FlowView(session: session, work: work, style: style) }
             }
+            // The other view has it at the end of its text.
+            if !session.friendly, !session.flowing, session.activity == .finished {
+                FlowNote(session: session, work: work, style: style).font(.callout).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+            }
             if session.ended { EndedBar(session: session, work: work) } else { AgentBar(session: session, work: work) }
         }
     }

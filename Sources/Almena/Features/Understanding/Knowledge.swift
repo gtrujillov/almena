@@ -17,6 +17,17 @@ final class Book {
         /// The content of each file when you reviewed it.
         var reviewed: [String: String] = [:]
         var explanations: [Explanation] = []
+        /// The code of each function when you last looked at it. If you never did, as it was before an agent changed it.
+        var seen: [String: String] = [:]
+
+        init() {}
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            reviewed = try values.decode([String: String].self, forKey: .reviewed)
+            explanations = try values.decode([Explanation].self, forKey: .explanations)
+            // It is not in what the first versions saved.
+            seen = try values.decodeIfPresent([String: String].self, forKey: .seen) ?? [:]
+        }
     }
 
     nonisolated static let root = URL.applicationSupportDirectory.appendingPathComponent("Almena/Knowledge")
@@ -116,6 +127,28 @@ final class Knowledge {
         book?.change { $0.reviewed[place] = print }
         states[place] = print.map { _ in .reviewed }
     }
+
+    // MARK: Functions
+
+    /// It is not as you last saw it. In a file that you have reviewed, you have seen everything.
+    func waits(_ change: FunctionChange) -> Bool { book?.pages.seen[change.id] != change.after && states[change.path] != .reviewed }
+
+    /// Of the whole project, only what changed with an agent or what you looked at one day: the rest is not known.
+    func waits(_ function: Survey.Function) -> Bool {
+        guard let last = book?.pages.seen[function.id] else { return false }
+        return last != function.print && states[function.path] != .reviewed
+    }
+
+    /// Remembers how the functions were before the task, and what you have seen by reviewing its file.
+    func meet(_ changes: [FunctionChange]) {
+        book?.change { pages in
+            for change in changes {
+                if states[change.path] == .reviewed { pages.seen[change.id] = change.after } else if pages.seen[change.id] == nil { pages.seen[change.id] = change.before }
+            }
+        }
+    }
+
+    func look(_ id: String, print: String) { book?.change { $0.seen[id] = print } }
 
     /// Without text, the explanation is deleted.
     func explain(_ id: UUID, _ text: String, files: [String]) {

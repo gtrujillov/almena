@@ -26,6 +26,6 @@ Please do not open a public issue. Use [**Report a vulnerability**](https://gith
 ## How it is built
 
 - Few dependencies, all fixed to an exact version or commit: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal, and [tree-sitter](https://github.com/tree-sitter/tree-sitter) with the grammars of thirteen languages to draw the flow of the code.
-- The program that reads the code of a project to draw its flow is apart from the app. macOS does not let it use the network, write, start other programs or open files outside that project. What it finds stays in memory, and no agent receives it.
+- The program that reads the code of a project to draw its flow is apart from the app. macOS does not let it use the network, write, start other programs or open files outside that project. The code that it reads stays in memory, and no agent receives it. To know what you have looked at, Almena keeps the name and a fingerprint of some functions in its own folder, never their code.
 - The hardened runtime of macOS is on.
 - The actions that build it are fixed to an exact commit, and the ones that check changes cannot write to the repository.

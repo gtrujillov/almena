@@ -179,3 +179,39 @@ private func repository(_ files: [String: String]) async throws -> URL {
     for _ in 0..<100 where knowledge.explanation(session.id)?.files.count != 2 { try await Task.sleep(for: .milliseconds(50)) }
     #expect(knowledge.explanation(session.id)?.files == ["Cart.swift", "Pay.swift"])
 }
+
+@MainActor @Test func aFunctionWaitsUntilYouLookAtIt() async throws {
+    let project = try await repository(["Cart.swift": "one"]), store = try folder()
+    defer { for item in [project, store] { try? FileManager.default.removeItem(at: item) } }
+    let knowledge = Knowledge(folder: project, store: store)
+    await knowledge.load()
+    func change(_ before: String, _ after: String) -> FunctionChange { FunctionChange(id: "Cart.total()", title: "Cart.total()", path: "Cart.swift", before: before, after: after) }
+    func now(_ print: String) -> Survey.Function { Survey.Function(id: "Cart.total()", title: "Cart.total()", path: "Cart.swift", line: 1, end: 1, print: print) }
+    // Nothing is said about what is not known.
+    #expect(!knowledge.waits(now("a")))
+    knowledge.meet([change("a", "b")])
+    #expect(knowledge.waits(change("a", "b")) && knowledge.waits(now("b")))
+    // Undone, there is nothing to look at.
+    #expect(!knowledge.waits(now("a")))
+    knowledge.look("Cart.total()", print: "b")
+    #expect(!knowledge.waits(change("a", "b")) && !knowledge.waits(now("b")))
+    // Another task does not forget what you saw, and changes it again.
+    knowledge.meet([change("b", "c")])
+    #expect(knowledge.waits(now("c")))
+    // A file that you have reviewed has nothing left, and only its function changes later.
+    let prints = await Knowledge.prints(["Cart.swift"], in: knowledge.root)
+    knowledge.mark("Cart.swift", print: prints["Cart.swift"])
+    #expect(!knowledge.waits(change("b", "c")))
+    knowledge.meet([change("b", "c")])
+    try "two".write(to: project.appendingPathComponent("Cart.swift"), atomically: true, encoding: .utf8)
+    await knowledge.refresh()
+    #expect(!knowledge.waits(now("c")) && knowledge.waits(now("d")))
+}
+
+/// What the first versions saved does not have the functions, and your words are not lost.
+@Test func theOldBookCanBeRead() throws {
+    let old = Data(#"{"reviewed":{"a":"1"},"explanations":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","text":"why","files":["a"],"date":0}]}"#.utf8)
+    let pages = try JSONDecoder().decode(Book.Pages.self, from: old)
+    #expect(pages.reviewed == ["a": "1"] && pages.explanations.first?.text == "why" && pages.seen.isEmpty)
+    #expect(try JSONDecoder().decode(Book.Pages.self, from: JSONEncoder().encode(pages)) == pages)
+}
