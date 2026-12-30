@@ -228,7 +228,6 @@
   "Press keys…": "Pressione as teclas…",
   "Press ⌃⌘Space here to see all of them": "Pressione ⌃⌘Espaço aqui para ver todos",
   "Press ⌃⌘Space in the field to see all of them": "Pressione ⌃⌘Espaço no campo para ver todos",
-  "Previous": "Anterior",
   "Previous pane": "Painel anterior",
   "Previous result": "Resultado anterior",
   "Previous session": "Sessão anterior",
@@ -376,5 +375,11 @@
   "{0} of {1}": "{0} de {1}",
   "{0} of {1} checks": "{0} de {1} verificações",
   "{0}% used. Renews: {1}": "{0}% usado. Renova: {1}",
-  "“{0}” failed, so the task has not started.": "“{0}” falhou, então a tarefa não começou."
+  "“{0}” failed, so the task has not started.": "“{0}” falhou, então a tarefa não começou.",
+  "Show all the panes": "Mostrar todos os painéis",
+  "Hide pane. Its session keeps running.": "Ocultar painel. A sessão continua em execução.",
+  "{0} is running in an ordinary terminal.": "{0} está aberto em um terminal comum.",
+  "The button starts a new conversation. This one stays open.": "O botão começa uma nova conversa. Esta continua aberta.",
+  "Open with the Almena view": "Abrir com a visão do Almena",
+  "Write a command, or start with an agent:": "Escreva um comando ou comece com um agente:"
 }

@@ -7,6 +7,13 @@ struct WorkspaceToolbar: ToolbarContent {
 
     private func tip(_ command: Command) -> String { "\(command.title) · \(ShortcutStore.shared[command].label)" }
 
+    private func programs(_ action: @escaping (Program) -> Void) -> some View {
+        // Agents first: a terminal is what you already had.
+        ForEach(work.agents.agents + [.shell]) { program in
+            Button(program.name, systemImage: program.symbol) { action(program) }
+        }
+    }
+
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             Button { if work.concentrating { work.perform(.concentrate) } else { work.toggleSidebar() } } label: {
@@ -56,16 +63,35 @@ struct WorkspaceToolbar: ToolbarContent {
                     }.help(L("Writes the prompt in the terminal without sending it"))
                 }
                 if let session = work.current, session.talks {
-                    Button { work.perform(.conversation) } label: {
-                        Label(Command.conversation.title, systemImage: session.friendly ? "terminal" : "text.alignleft")
-                    }.help(tip(.conversation))
+                    Picker(Command.conversation.title, selection: Binding(get: { session.friendly }, set: { if $0 != session.friendly { work.perform(.conversation) } })) {
+                        Text(verbatim: "Almena").tag(true)
+                        Text(verbatim: "Terminal").tag(false)
+                    }.pickerStyle(.segmented).fixedSize().help(tip(.conversation))
                 }
                 if work.current != nil {
                     Button { work.perform(.review) } label: { Label(Command.review.title, systemImage: Command.review.symbol) }
                         .help(tip(.review))
                 }
-                Button { work.perform(.newTask) } label: { Label(Command.newTask.title, systemImage: "plus") }
-                    .help(tip(.newTask))
+                if work.current != nil {
+                    Menu {
+                        Menu(Command.splitRight.title, systemImage: Command.splitRight.symbol) { programs { work.split(.horizontal, with: $0) } }
+                        Menu(Command.splitDown.title, systemImage: Command.splitDown.symbol) { programs { work.split(.vertical, with: $0) } }
+                        if work.available(.zoomPane) {
+                            Divider()
+                            Button(work.zoomed ? L("Show all the panes") : Command.zoomPane.title) { work.perform(.zoomPane) }
+                            Button(Command.hidePane.title) { work.perform(.hidePane) }
+                        }
+                    } label: { Label(L("Panes"), systemImage: "rectangle.split.2x1") }
+                        .help(L("Panes"))
+                }
+                Menu {
+                    Button(Command.newTask.title, systemImage: Command.newTask.symbol) { work.perform(.newTask) }
+                    Divider()
+                    programs { work.add($0) }
+                    Divider()
+                    Button(Command.openFolder.title, systemImage: Command.openFolder.symbol) { work.perform(.openFolder) }
+                } label: { Label(L("New session"), systemImage: "plus") }
+                    .help(L("New session"))
             }
         }
     }
