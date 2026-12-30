@@ -4,6 +4,8 @@ What changes for the people who use Almena. Versions follow [Semantic Versioning
 
 ## Unreleased
 
+## 0.6.0 · 2026-12-30
+
 ### New
 - **The flow of the change, drawn.** Next to **Almena** and **Terminal** there is now **Flow** (`⇧⌘E`), with any agent. It draws who calls what changed, from where it begins: a screen, an address of a server, a command…, and compares before and after: which call is gone and which one is new. Go through it as you would think it: locate, trace, narrow down, understand and reach. It reads TypeScript, JavaScript, Python, Java, Kotlin, Go, Rust, Ruby, C#, PHP, C, C++ and Swift. A call that is only decided when the program runs cannot be seen. It is made on your Mac from the code: it does not ask a model and does not use tokens.
 - **Which part of your project it is.** Above the flow you see the scheme of your architecture, such as `M · V · VM`, with the pieces that the change touches lit. Each function also says its part: the `VM` of MVVM, the `I` of VIPER, a service… Almena knows by names, types and folders, tells you which one gave it away, and does not guess when nothing says so. It recognizes MVC, layers of controllers, services and repositories, hexagonal and clean architectures, MVVM, MVVM-C, VIPER, MVP and TCA, one for each module if needed. Pages, components, hooks, routes, jobs, commands, migrations and others also have their name.
