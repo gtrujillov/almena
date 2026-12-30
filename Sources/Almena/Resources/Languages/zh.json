@@ -385,5 +385,22 @@
   "The button starts a new conversation. This one stays open.": "此按钮会开始新的对话。当前对话保持打开。",
   "Open with the Almena view": "用 Almena 视图打开",
   "Write a command, or start with an agent:": "输入命令，或选择一个智能体开始：",
-  "New line": "换行"
+  "New line": "换行",
+  "Find a file": "查找文件",
+  "Hide the files": "隐藏文件",
+  "It has not touched any file yet.": "尚未触及任何文件。",
+  "This folder is empty.": "此文件夹为空。",
+  "Working here": "正在此处工作",
+  "Files: {0}": "文件：{0}",
+  "Show only the files it has touched": "仅显示它触及的文件",
+  "The agent has changed it in this request": "智能体在本次请求中修改了它",
+  "The agent has read it in this request": "智能体在本次请求中读取了它",
+  "Open folder": "已展开的文件夹",
+  "Closed folder": "已折叠的文件夹",
+  "Changed": "已修改",
+  "Write its path in the terminal": "在终端中写入其路径",
+  "Mention it to the agent": "向智能体提及",
+  "Copy path": "拷贝路径",
+  "Show or hide the files": "显示或隐藏文件",
+  "Finished": "已完成"
 }

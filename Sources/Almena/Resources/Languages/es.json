@@ -385,5 +385,22 @@
   "The button starts a new conversation. This one stays open.": "El botón empieza una conversación nueva. Esta sigue abierta.",
   "Open with the Almena view": "Abrir con la vista de Almena",
   "Write a command, or start with an agent:": "Escribe un comando o empieza con un agente:",
-  "New line": "Línea nueva"
+  "New line": "Línea nueva",
+  "Find a file": "Busca un archivo",
+  "Hide the files": "Ocultar los archivos",
+  "It has not touched any file yet.": "Aún no ha tocado ningún archivo.",
+  "This folder is empty.": "Esta carpeta está vacía.",
+  "Working here": "Trabajando aquí",
+  "Files: {0}": "Archivos: {0}",
+  "Show only the files it has touched": "Mostrar solo los archivos que ha tocado",
+  "The agent has changed it in this request": "El agente lo ha cambiado en esta petición",
+  "The agent has read it in this request": "El agente lo ha leído en esta petición",
+  "Open folder": "Carpeta abierta",
+  "Closed folder": "Carpeta cerrada",
+  "Changed": "Cambiado",
+  "Write its path in the terminal": "Escribir su ruta en la terminal",
+  "Mention it to the agent": "Mencionarlo al agente",
+  "Copy path": "Copiar ruta",
+  "Show or hide the files": "Mostrar u ocultar los archivos",
+  "Finished": "Ha terminado"
 }

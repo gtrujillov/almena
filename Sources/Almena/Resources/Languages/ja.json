@@ -385,5 +385,22 @@
   "The button starts a new conversation. This one stays open.": "ボタンを押すと新しい会話が始まります。この会話は開いたままです。",
   "Open with the Almena view": "Almena の表示で開く",
   "Write a command, or start with an agent:": "コマンドを入力するか、エージェントを選んで始めます：",
-  "New line": "改行"
+  "New line": "改行",
+  "Find a file": "ファイルを検索",
+  "Hide the files": "ファイルを隠す",
+  "It has not touched any file yet.": "まだどのファイルにも触れていません。",
+  "This folder is empty.": "このフォルダは空です。",
+  "Working here": "ここで作業中",
+  "Files: {0}": "ファイル：{0}",
+  "Show only the files it has touched": "触れたファイルだけを表示",
+  "The agent has changed it in this request": "この依頼でエージェントが変更しました",
+  "The agent has read it in this request": "この依頼でエージェントが読みました",
+  "Open folder": "開いたフォルダ",
+  "Closed folder": "閉じたフォルダ",
+  "Changed": "変更あり",
+  "Write its path in the terminal": "パスをターミナルに入力",
+  "Mention it to the agent": "エージェントに伝える",
+  "Copy path": "パスをコピー",
+  "Show or hide the files": "ファイルを表示／隠す",
+  "Finished": "完了"
 }

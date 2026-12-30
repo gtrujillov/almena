@@ -122,6 +122,15 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         work.sessions[0].terminal.feed(text: "\u{1b}[1m> \(request)\u{1b}[0m\r\n\r\n"
             + steps.enumerated().map { "\u{1b}[\($0 < 2 ? "32m✓" : "34m●")\u{1b}[0m \($1)\r\n" }.joined())
         for event in talkExample(spanish, project).dropLast() { work.sessions[0].talk.receive(try JSONSerialization.data(withJSONObject: event)) }
+        for (event, more) in [
+            ("UserPromptSubmit", [:]),
+            ("PreToolUse", ["tool_use_id": "h", "tool_name": "Agent", "tool_input": ["subagent_type": "Explore", "description": spanish ? "Buscar los descuentos" : "Look for discounts"]]),
+            ("SubagentStart", ["agent_id": "a", "agent_type": "Explore"]),
+            ("PreToolUse", ["agent_id": "a", "agent_type": "Explore", "tool_use_id": "r", "tool_name": "Read", "tool_input": ["file_path": project.path + "/Package.swift"]]),
+            ("PreToolUse", ["tool_use_id": "e", "tool_name": "Edit", "tool_input": ["file_path": file.path]])
+        ] as [(String, [String: Any])] {
+            work.sessions[0].crew.receive(try JSONSerialization.data(withJSONObject: more.merging(["hook_event_name": event]) { old, _ in old }))
+        }
         let proof = work.sessions[0].verification
         proof.replace([Criterion("sh test.sh", runs: true), Criterion("sh lint.sh", runs: true),
                        Criterion(spanish ? "El total nunca baja de cero" : "The total never goes below zero")])
@@ -134,6 +143,10 @@ private func talkExample(_ spanish: Bool, _ project: URL) -> [[String: Any]] {
         work.reviewing = true
         try await Task.sleep(for: .milliseconds(900))
         try save(window, to: folder.appendingPathComponent("workspace-\(suffix).png"))
+        work.reviewing = false
+        try await Task.sleep(for: .milliseconds(900))
+        try save(window, to: folder.appendingPathComponent("files-\(suffix).png"))
+        work.reviewing = true
         let asked = spanish ? ["Añade un descuento al carrito", "Evita los totales negativos", "Escribe las pruebas"]
             : ["Add a discount to the cart", "Prevent negative totals", "Write the tests"]
         for (index, text) in asked.enumerated() {

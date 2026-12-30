@@ -61,6 +61,12 @@ struct ConsoleView: View {
         }
         .font(style.font()).foregroundStyle(palette.text).tint(palette.tint).background(palette.canvas)
         .onChange(of: session.focusRequests, initial: true) { if session.active { writing += 1 } }
+        .onChange(of: session.handed) {
+            guard let text = session.handed else { return }
+            draft += (draft.isEmpty || draft.last?.isWhitespace == true ? "" : " ") + text
+            session.handed = nil
+            writing += 1
+        }
         .environment(\.openURL, OpenURLAction { url in TerminalPolicy.ask(toOpen: url.absoluteString); return .handled })
     }
 
